@@ -128,3 +128,6 @@ Things only the owner can do, collected from the briefs as they finished.
 - **Enter waits for the keyboard** (2026-11-24). Built, local on `main`, not deployed: the recipient field and the
   label search ignore Enter and Tab while a phone keyboard composes a word (`web/src/lib/ime.ts`). Owner step: the
   Android check after the deploy (brief 07).
+- **AI tells in the UI text and look** (2026-12-01). Researched, nothing changed: 15 Change, 3 Owner and 20 Keep
+  findings for the words, none to change in the look. Owner step: read [ai-tells.md](ai-tells.md) and give the go (or
+  not) on [the todo](../todos/unslop-the-ui.md).
