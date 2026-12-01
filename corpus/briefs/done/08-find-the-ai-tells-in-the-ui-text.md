@@ -176,3 +176,9 @@ rule. The owner calls stay on the wiki page.
 - Widened 2026-12-01 (owner, choosing "Add the look first"): the briefs cover the look too. The controller made these
   calls: impeccable's detector on the source, its product slop test as the judged half, and the rule that a change to
   the approved look is an Owner call.
+
+## Outcome (2026-12-01)
+
+Done as research only. `corpus/wiki/ai-tells.md` and `corpus/todos/unslop-the-ui.md` hold the result. Words: 38
+findings, 15 Change, 3 Owner, 20 Keep. Look: the detector gave 1 hit on 315 files (a key cap, Keep); 18 judged findings,
+17 Keep, 1 Owner, 0 Change. `bash corpus/lint.sh` is clean. Commit 2ab279f.

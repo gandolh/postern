@@ -5,7 +5,7 @@ updated: 2026-12-01
 
 # AI tells in Postern's text and look
 
-Research for [brief 08](../briefs/todo/08-find-the-ai-tells-in-the-ui-text.md). Nothing outside `corpus/` changed. The 15
+Research for [brief 08](../briefs/done/08-find-the-ai-tells-in-the-ui-text.md). Nothing outside `corpus/` changed. The 15
 Change findings for the words are in [the todo](../todos/unslop-the-ui.md), which waits for the owner's go. Quoted
 strings are copied from the source as of 2026-12-01, so they keep its apostrophes (straight or curly) and HTML entities.
 Message subjects, bodies and addresses are mail data, not UI text, and no mail data was opened.
@@ -30,7 +30,7 @@ the one detector hit is a key cap, and no gradient, glow, eyebrow, bounce or emo
 ## What was searched
 
 - **Words.** `web/src/`, `web/index.html`, `web/vite.config.ts` (manifest name and description), and in `jmap/src/` the
-  messages that reach the screen: `search/parse.ts` (shown in the search notes), `auth/errors.ts`, `errors.ts` and
+  messages that reach the screen: `jmap/src/search/parse.ts` (shown in the search notes), `jmap/src/auth/errors.ts`, `errors.ts` and
   `http.ts` (shown raw after `: ${e.message}` in toasts such as `Couldn't empty Trash: ...`, drawn on the board). Not
   searched: tests, comments, the corpus, `web/dist`, and the demo and fixture data (`web/src/actions/fakeMail.ts`,
   `web/src/contacts/fakeContacts.ts`, `web/src/filters/fakeScripts.ts`, `web/src/send/testServer.ts`,
@@ -50,7 +50,7 @@ the one detector hit is a key cap, and no gradient, glow, eyebrow, bounce or emo
   no `DESIGN.md`, so no ignores loaded. The detector reads `.tsx .jsx .ts .js .css .html`, which are all 315 files here
   (`jmap/` is not a look path). The JSON stayed in the session scratchpad. Then `web/src/styles/index.css` and the main
   components were read against impeccable's product slop test (operate.md) and `design/estate-redesign/` (README, the
-  board notes, tokens-map, the critic and the controller's rulings, the twins in `work/postern/twins/`, which hold the
+  board notes, tokens-map, the critic and the controller's rulings, the twins in `design/estate-redesign/work/postern/twins/`, which hold the
   drawn words).
 - **Left out.** Rendered checks (contrast at real sizes, overflow, motion) need a running app.
 
@@ -171,10 +171,10 @@ Both strings date from 2026-10-20, before the board, so the twin diverged and th
 
 ## What the pass would do
 
-- **Files.** `web/src/live/title.ts`, `send/ScheduledRoute.tsx`, `invites/InviteCard.tsx`, `list/ConversationList.tsx`,
-  `labels/LabelManager.tsx`, `shell/Nav.tsx`, `contacts/ContactsRoute.tsx`, `contacts/SenderHoverCard.tsx`,
-  `filters/BlockSender.tsx`, `filters/FiltersSettings.tsx`, `settings/VacationForm.tsx`, `settings/AccountsSettings.tsx`,
-  `settings/GeneralSettings.tsx`, `settings/useSaved.tsx`, `auth/messages.ts`, `auth/SignInForm.tsx` and
+- **Files.** `web/src/live/title.ts`, `web/src/send/ScheduledRoute.tsx`, `web/src/invites/InviteCard.tsx`, `web/src/list/ConversationList.tsx`,
+  `web/src/labels/LabelManager.tsx`, `web/src/shell/Nav.tsx`, `web/src/contacts/ContactsRoute.tsx`, `web/src/contacts/SenderHoverCard.tsx`,
+  `web/src/filters/BlockSender.tsx`, `web/src/filters/FiltersSettings.tsx`, `web/src/settings/VacationForm.tsx`, `web/src/settings/AccountsSettings.tsx`,
+  `web/src/settings/GeneralSettings.tsx`, `web/src/settings/useSaved.tsx`, `web/src/auth/messages.ts`, `web/src/auth/SignInForm.tsx` and
   `jmap/src/search/parse.ts`. The owner calls add their own files.
 - **Tests that move.** `web/src/live/title.test.ts:7,32`; `web/src/send/ScheduledRoute.test.tsx:64,65`;
   `web/src/filters/BlockSender.test.tsx:121` and `FiltersSettings.test.tsx:165` (the filters-off sentence);
