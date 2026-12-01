@@ -696,3 +696,7 @@ composition check, unlike the global shortcuts. Unverified; the
 (`event.nativeEvent.isComposing`, or keyCode 229 for Safari), through one `isComposingKey` helper in `web/src/lib/ime.ts`.
 Component tests cover both. Unverified on a phone: the owner's Android check follows the deploy. By
 [brief 07](briefs/done/07-enter-waits-for-the-keyboard-to-finish-a-word.md).
+
+## [2026-12-01] todo | Task 08: Find the AI tells in Postern's UI text
+
+Filed from the owner's ask of 2026-12-01 to unslop the UIs, one research brief per project with an interface. It reads the UI text against the unslop skill's patterns, presents the findings in `wiki/ui-text.md`, and puts the proposed changes in a todo for the owner's go. No code changes. See [briefs/todo/08-find-the-ai-tells-in-the-ui-text.md](briefs/todo/08-find-the-ai-tells-in-the-ui-text.md).
