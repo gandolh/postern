@@ -1,6 +1,4 @@
 // @vitest-environment jsdom
-// The Scheduled page: what waits, soonest first with its time,
-// Cancel send, and a message that went out leaving for Sent.
 
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";

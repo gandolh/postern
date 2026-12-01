@@ -1,6 +1,3 @@
-// Unit tests for sign-in, the token holder, refresh, expiry, sign-out and the
-// idle timeout, against a scripted Stalwart.
-
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FakeServer, SESSION, json, type Recorded } from "../../test/unit/helpers.js";
 import { JmapClient, JmapNetworkError, JmapUnauthorizedError } from "../index.js";
@@ -32,7 +29,6 @@ function form(req: Recorded): Record<string, string> {
   return Object.fromEntries(new URLSearchParams(req.body ?? ""));
 }
 
-/** A FakeServer playing Stalwart's sign-in endpoints. */
 function stalwart(options: { mfa?: boolean; sub?: string } = {}) {
   const server = new FakeServer();
   let issued = 0;
@@ -262,7 +258,7 @@ describe("AuthSession: refresh", () => {
     const server = stalwart();
     const auth = session(server);
     await auth.signIn("alice@postern.test", PASSWORD);
-    vi.setSystemTime(Date.now() + 60 * 60_000); // the access token has expired
+    vi.setSystemTime(Date.now() + 60 * 60_000);
     const results = await Promise.all([
       auth.authorization(),
       auth.authorization(),
@@ -304,9 +300,8 @@ describe("AuthSession: refresh", () => {
     expect(auth.account?.username).toBe("alice@postern.test");
     await expect(auth.authorization()).rejects.toBeInstanceOf(SessionExpiredError);
     await expect(auth.authorization()).rejects.toBeInstanceOf(JmapUnauthorizedError);
-    expect(vi.getTimerCount()).toBe(1); // only the idle timeout
+    expect(vi.getTimerCount()).toBe(1);
 
-    // Signing in again restores the same holder, so a client built on it keeps working.
     expect(await auth.signIn("alice@postern.test", PASSWORD)).toBe("signedIn");
     expect(auth.status).toBe("active");
     expect(events).toEqual(["active", "expired", "active"]);
@@ -367,7 +362,7 @@ describe("AuthSession: signing out", () => {
     const events: AuthStatusEvent[] = [];
     auth.onStatus((e) => events.push(e));
     await auth.signIn("alice@postern.test", PASSWORD);
-    expect(vi.getTimerCount()).toBe(2); // refresh + idle
+    expect(vi.getTimerCount()).toBe(2);
     await auth.signOut();
     expect(auth.status).toBe("signedOut");
     expect(auth.account).toBeUndefined();
@@ -419,7 +414,7 @@ describe("AuthSession: signing out", () => {
     const server = stalwart();
     const auth = session(server, { idleTimeoutMs: 60 * 60_000 });
     await auth.signIn("alice@postern.test", PASSWORD);
-    vi.setSystemTime(Date.now() + 2 * 60 * 60_000); // no timer has fired yet
+    vi.setSystemTime(Date.now() + 2 * 60 * 60_000);
     await expect(auth.authorization()).rejects.toBeInstanceOf(SignedOutError);
     expect(auth.status).toBe("signedOut");
   });
@@ -473,7 +468,7 @@ describe("security review fixes", () => {
     const idle = new IdleTimeout({ timeoutMs: 1000, onIdle });
     idle.start();
     expect(idle.check()).toBe(false);
-    vi.setSystemTime(Date.now() + 5000); // asleep: no timer has fired
+    vi.setSystemTime(Date.now() + 5000);
     idle.activity();
     expect(onIdle).toHaveBeenCalledOnce();
     expect(idle.running).toBe(false);
@@ -582,7 +577,6 @@ describe("before sign-out hooks", () => {
     });
     await vi.advanceTimersByTimeAsync(IDLE_TIMEOUT_MS);
     expect(reasons).toEqual(["idle"]);
-    // Eight hours outlived the access token: the hook got a refreshed one.
     expect(authorizations).toEqual([expect.stringMatching(/^Bearer A\d+$/)]);
     expect(auth.status).toBe("signedOut");
     expect(events.at(-1)).toEqual({ status: "signedOut", reason: "idle" });
@@ -720,7 +714,6 @@ describe("the store: a reload keeps the session", () => {
     expect(await refused.refresh()).toBe(false);
     expect(refused.status).toBe("expired");
     expect(store.current).toBeUndefined();
-    // Signing in again in the session-expired dialog keeps it again.
     await refused.signIn("alice@postern.test", PASSWORD);
     expect(store.current?.refreshToken).toBe("R1");
     await refused.signOut();
@@ -773,7 +766,6 @@ describe("the store: a reload keeps the session", () => {
       name: "Alice Archer",
       lastActivity,
     });
-    // Six hours left on the clock, not eight.
     await vi.advanceTimersByTimeAsync(IDLE_TIMEOUT_MS - 2 * 60 * 60_000 - 1000);
     expect(auth.status).toBe("active");
     await vi.advanceTimersByTimeAsync(1000);
@@ -870,8 +862,6 @@ describe("the store: a reload keeps the session", () => {
   });
 
   it("two tabs holding the same refresh token: one tab's renewal never signs the other out", async () => {
-    // A duplicated tab copies sessionStorage. Stalwart's tokens are stateless, so an old refresh
-    // token works until it expires (checked against the dev server, 2026-10-28).
     const server = stalwart();
     const kept = { refreshToken: "R1", username: "alice@postern.test", lastActivity: Date.now() };
     const a = memorySessionStore(kept);

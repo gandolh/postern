@@ -1,8 +1,3 @@
-// A small Sieve reader (RFC 5228 §2 and §8): tokens, then commands and tests
-// as a tree. It knows the grammar, not the meaning; ./parse decides whether
-// the tree is one Postern wrote. Multi-line `text:` strings are refused
-// (Postern never writes them).
-
 export class SieveSyntaxError extends Error {
   readonly line: number;
   constructor(message: string, line: number) {
@@ -16,11 +11,9 @@ export type Token =
   | { kind: "identifier"; value: string; line: number }
   | { kind: "tag"; value: string; line: number }
   | { kind: "number"; value: number; unit: "" | "K" | "M" | "G"; line: number }
-  /** `raw`: the content with `\\` and `\"` undone, before any "${...}" decoding. */
   | { kind: "string"; raw: string; line: number }
   | { kind: "punct"; value: "[" | "]" | "(" | ")" | "{" | "}" | "," | ";"; line: number };
 
-/** Split Sieve source into tokens. Comments are dropped. */
 export function tokenize(source: string): Token[] {
   const tokens: Token[] = [];
   let i = 0;
@@ -102,7 +95,6 @@ export type Argument =
 export interface Test {
   name: string;
   args: Argument[];
-  /** The tests of allof / anyof, the one test of not. */
   tests: Test[];
   line: number;
 }
@@ -110,9 +102,7 @@ export interface Test {
 export interface Command {
   name: string;
   args: Argument[];
-  /** The test of if / elsif. */
   tests: Test[];
-  /** The block of if / elsif / else, or null for a plain command. */
   block: Command[] | null;
   line: number;
 }
@@ -221,7 +211,6 @@ function readCommands(r: Reader, inBlock: boolean): Command[] {
   }
 }
 
-/** The script as a list of top-level commands. */
 export function parseSyntax(source: string): Command[] {
   return readCommands(new Reader(tokenize(source)), false);
 }

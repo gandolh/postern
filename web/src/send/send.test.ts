@@ -37,7 +37,6 @@ describe("saving a draft", () => {
     const second = await saveDraft(client, draft("two"), [first.id]);
     expect(server.emails.has(first.id)).toBe(false);
     expect(server.emails.get(second.id)?.["bodyValues"]).toEqual({ text: { value: "two" } });
-    // Same Message-ID: the copy stays in the conversation.
     expect(second.threadId).toBe(first.threadId);
     const last = server.calls[server.calls.length - 1]!;
     expect(last[0]).toBe("Email/set");

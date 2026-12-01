@@ -1,21 +1,3 @@
-// The label menu: Gmail's Labels button (a checkbox per label, with
-// a search box and "Create new") and its Move to twin. The toolbar
-// renders it for the selection; the keyboard shortcuts' `l` and `v` render
-// <LabelMenuPopover> for the focused conversation.
-//
-//   <LabelMenu conversationIds emailIds current mode onDone />   the toolbar button + its menu
-//   <LabelMenuPanel ... onClose />                                just the menu's content
-//   <LabelMenuPopover open onClose ... />                         the panel in a floating box (keyboard)
-//
-// Both boxes are Base UI popovers: the placement, Escape, a press outside and
-// focus back on the button are Base UI's; the panel keeps its own search box,
-// list and arrow keys.
-//
-// Choices apply at once (optimistic, with the toast and Undo of the conversation list's
-// actions) and the Labels menu stays open, so several labels can be set in a
-// row; Move to closes. A label carried by only some of the selected
-// conversations shows as indeterminate; clicking it puts it on all of them.
-
 import type { Id } from "@postern/jmap";
 import { Popover } from "../components/ui/Popover";
 import { ArrowRightToLine, Plus, Search, Tag } from "lucide-react";
@@ -36,21 +18,15 @@ import { Button } from "../components/ui/Button";
 import { Input, inputClass } from "../components/ui/Input";
 
 export interface LabelMenuProps {
-  /** The selected conversations (JMAP Thread ids). */
   conversationIds: readonly Id[];
-  /** Their messages (JMAP Email ids): what the `mailboxIds` patches apply to. */
   emailIds: readonly Id[];
-  /** The label being viewed, for "Move to" (which removes it) and to leave it out of the list; null in search results. */
   current: LabelRoute | null;
-  /** `label` (apply/remove, Gmail's Labels button) or `move` (Gmail's Move to). Default `label`. */
   mode?: "label" | "move";
-  /** Called after the menu applied a change or closed. */
   onDone?: () => void;
 }
 
 export function LabelMenu({ conversationIds, emailIds, current, mode = "label", onDone }: LabelMenuProps) {
   const [open, setOpen] = useState(false);
-  // Move to closes on its choice and leaves focus where the list puts it; anything else hands it back to the button.
   const refocus = useRef(true);
 
   const close = (back: boolean) => {
@@ -80,7 +56,6 @@ export function LabelMenu({ conversationIds, emailIds, current, mode = "label", 
           positionerClassName="z-popup"
           className="w-72 max-w-[calc(100vw-1rem)] rounded-lg border border-border bg-surface-raised shadow-md"
           aria-label={mode === "move" ? "Move to" : "Labels"}
-          // The panel puts focus in its search box.
           initialFocus={false}
           finalFocus={() => refocus.current}
         >
@@ -100,18 +75,11 @@ export function LabelMenu({ conversationIds, emailIds, current, mode = "label", 
 
 export interface LabelMenuPopoverProps extends LabelMenuProps {
   open: boolean;
-  /** Escape, a click outside, or the choice made (Move to). */
   onClose: () => void;
 }
 
-/** Where the keyboard's menu goes when no row has focus (in a conversation): centred, a fifth of the way down. */
 const TOP_CENTRE = { getBoundingClientRect: () => new DOMRect(window.innerWidth / 2, window.innerHeight * 0.2, 0, 0) };
 
-/**
- * The menu for the keyboard (`l`, `v`), with no button: beside the focused
- * conversation row in a list, else centred near the top. Its opener puts focus
- * back where it was.
- */
 export function LabelMenuPopover({ open, onClose, ...props }: LabelMenuPopoverProps) {
   const [anchor] = useState(() => document.activeElement?.closest("[role=row]") ?? TOP_CENTRE);
   const row = anchor !== TOP_CENTRE;
@@ -139,7 +107,6 @@ export function LabelMenuPopover({ open, onClose, ...props }: LabelMenuPopoverPr
 }
 
 interface PanelProps extends LabelMenuProps {
-  /** Close the menu; `refocus` returns focus to its button. */
   onClose: (refocus: boolean) => void;
 }
 
@@ -147,7 +114,6 @@ type Mode = "label" | "move";
 
 function optionsFor(labels: readonly Label[], mode: Mode, currentId: Id | undefined): Label[] {
   if (mode === "label") return labels.filter((l) => l.system === null);
-  // Move to: Inbox, Spam, Trash and the user labels, but not where you already are.
   const wanted = new Set(["inbox", "spam", "trash"]);
   return labels.filter((l) => l.id !== currentId && (l.system === null || (l.system !== null && wanted.has(l.system))));
 }
@@ -179,7 +145,6 @@ export function LabelMenuPanel({ conversationIds, current, mode = "label", onDon
   );
   const all = isAllSelected(conversationIds);
 
-  // What the selection carries now (the label menu's checkboxes).
   const idsKey = conversationIds.join(",");
   useEffect(() => {
     if (mode !== "label") return;
@@ -202,7 +167,6 @@ export function LabelMenuPanel({ conversationIds, current, mode = "label", onDon
     return () => {
       live = false;
     };
-    // The checkboxes are read once per open (and when the selection changes), then kept by the clicks.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [idsKey, mode, all]);
 
@@ -388,7 +352,6 @@ interface CreateFormProps {
   onCreate: (name: string, parentId: Id | null) => Promise<void>;
 }
 
-/** "Create new": a name, and optionally the label to nest it under (Gmail's dialog, inline). */
 function CreateForm({ initialName, mode, onCancel, onCreate }: CreateFormProps) {
   const labels = useLabels();
   const [name, setName] = useState(initialName);

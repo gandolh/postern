@@ -1,25 +1,9 @@
-// Which conversations a label route lists, as an Email/query filter plus the
-// same test on the client (so a row can leave at once when it no longer
-// belongs), and how the view presents them. Pure.
-//
-//   Inbox, Sent, Spam, Trash           inMailbox: the role's mailbox
-//   Drafts                             inMailbox, less messages waiting to be sent
-//                                      ($scheduled, schedule send: they are in Scheduled)
-//   Inbox                              woken conversations first ($woken),
-//                                      then newest first
-//   Snoozed                            inMailbox: the Snoozed label
-//   Starred                            $flagged, outside Spam and Trash
-//   All Mail                           everything outside Spam and Trash (Gmail's meaning,
-//                                      not just the archive-role mailbox)
-//   a user label                       inMailbox: the label
-
 import type { EmailFilter, EmailFilterCondition, Id } from "@postern/jmap";
 import { FLAGGED, type ConversationScope, type MailboxRoles } from "../actions/conversation";
 import { WOKEN } from "../snooze/keyword";
 import type { ResolvedLabel } from "../labels/labelsStore";
 import type { ListPresentation, ListQuery, RowMessage } from "./types";
 
-/** A draft the server is holding to send later (send/schedule.ts SCHEDULED; not imported, to keep this module pure). */
 const SCHEDULED = "$scheduled";
 
 export interface LabelListView {
@@ -33,7 +17,6 @@ function inSome(message: RowMessage, ids: readonly Id[]): boolean {
   return Object.keys(message.mailboxIds).some((id) => !ids.includes(id));
 }
 
-/** The list for a label, or null when its mailbox is missing (an account without Sent, say). */
 export function labelListView(
   label: Pick<ResolvedLabel, "view" | "mailboxId">,
   roles: MailboxRoles,
@@ -43,7 +26,6 @@ export function labelListView(
   const presentation: ListPresentation = {
     currentLabelId: label.mailboxId,
     senderMode: view === "sent" || view === "drafts" ? "to" : "from",
-    // Nothing in Snoozed is in the Inbox to archive (Unsnooze is in the snooze menu).
     canArchive: view !== "trash" && view !== "spam" && view !== "snoozed",
     deleteForever: view === "trash" || view === "spam",
     notSpam: view === "spam",
@@ -62,7 +44,6 @@ export function labelListView(
     }
     return {
       query: { filter: notJunkOrTrash, scope, matches: (m) => inSome(m, others) },
-      // All Mail's own mailbox is a system label: chips never show it anyway.
       presentation,
     };
   }
@@ -70,7 +51,6 @@ export function labelListView(
   const mailboxId = label.mailboxId;
   if (mailboxId === undefined) return null;
   if (view === "inbox") {
-    // A woken conversation comes back on top, as Gmail's does: receivedAt can't move, so $woken sorts first.
     return {
       query: {
         filter: { inMailbox: mailboxId },

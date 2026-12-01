@@ -1,6 +1,3 @@
-// The keyboard-shortcut sheet: a modal Base UI dialog (components/ui/Modal), grouped as in
-// Gmail, with a search box. The shell renders it once; useHelpSheet().open() shows it.
-
 import { Fragment, useId, useState, useSyncExternalStore } from "react";
 import { X } from "lucide-react";
 import { iconButtonClass } from "../shell/IconButton";
@@ -20,7 +17,6 @@ export function HelpSheet() {
   const enabled = useShortcutsEnabled();
   const searchId = useId();
 
-  // Every way out clears the search, so the sheet opens fresh next time.
   const dismiss = () => {
     setQuery("");
     close();

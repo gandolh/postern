@@ -1,9 +1,3 @@
-// The Scheduled page at #scheduled: the messages Schedule send is
-// holding on the server, soonest first, each with its send time. Opening one
-// shows its recipients and text and offers "Cancel send", which leaves it a
-// draft in Drafts. It looks again when it opens, on focus, after any mail
-// change, and a little after the next send time, filing in Sent what went.
-
 import type { Id } from "@postern/jmap";
 import { Clock, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
@@ -37,7 +31,6 @@ export function ScheduledRoute() {
   const load = useCallback((): Promise<void> => {
     loading.current ??= (async () => {
       try {
-        // What went out since the last look is filed in Sent first.
         await composer?.scheduled.run();
         const next = await listScheduled(client);
         setItems(next);
@@ -64,7 +57,6 @@ export function ScheduledRoute() {
     };
   }, [load]);
 
-  // A message leaves the page when it goes: look again a little after the soonest.
   const soonest = items[0]?.sendAt;
   useEffect(() => {
     if (!soonest) return;

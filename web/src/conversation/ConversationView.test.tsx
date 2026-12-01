@@ -1,8 +1,4 @@
 // @vitest-environment jsdom
-// The conversation view over the fake JMAP server: message HTML only ever in
-// sandboxed srcdoc frames, never in the app's DOM; collapsed and open
-// messages, the fold, mark read on open (without an undo), images on
-// request, plain text with links and its quote, the keyboard controller.
 
 import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -37,7 +33,6 @@ function part(partId: string, type: string): EmailBodyPart {
   };
 }
 
-/** A message with a body, as Email/get returns it with the body properties. */
 function message(
   id: string,
   threadId: string,
@@ -141,7 +136,6 @@ describe("the conversation view", () => {
       expect(frame.getAttribute("srcdoc")).toContain("NEWEST_HTML_TEXT");
       expect(frame.getAttribute("referrerpolicy")).toBe("no-referrer");
     }
-    // The text of HTML bodies is nowhere in the app's own document.
     expect(document.body.textContent).not.toContain("NEWEST_HTML_TEXT");
     expect(document.querySelector("script")).toBeNull();
     expect((window as { __POSTERN_PWNED?: unknown }).__POSTERN_PWNED).toBeUndefined();
@@ -154,7 +148,6 @@ describe("the conversation view", () => {
     expect(lines[0]!.textContent).toContain("Bob Baker");
     expect(lines[0]!.textContent).toContain("bob@postern.test");
     expect(screen.getByText(/The name says/).textContent).toContain("attacker@evil.test");
-    // The real address is always next to the name, each isolated.
     const open = document.getElementById("conv-message-e3")!;
     expect(
       within(open)
@@ -423,7 +416,6 @@ describe("messages that arrive while the conversation is open", () => {
 });
 
 describe("a conversation opened from search results", () => {
-  /** A client on `mail` whose Mailbox/get (the labels) waits for `release()`. */
   async function slowLabels(mail: FakeMail) {
     let release!: () => void;
     const gate = new Promise<void>((resolve) => (release = resolve));
@@ -505,7 +497,6 @@ describe("a conversation opened from search results", () => {
     renderSearch(client, { kind: "search", query: "plans", conversationId: "T8" });
     expect(screen.getByRole("status", { name: "Loading the conversation" })).toBeTruthy();
     await new Promise((r) => setTimeout(r, 50));
-    // Nothing is fetched or marked before the labels say which messages are in Trash or Drafts.
     expect(mail.calls().flat()).not.toContain("Thread/get");
     release();
     await screen.findByRole("heading", { level: 1, name: "Plans" });

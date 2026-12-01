@@ -1,11 +1,6 @@
-// RFC 8621 §6-8: Identity, EmailSubmission and VacationResponse.
-
 import type { Comparator, GetArgs, Id, PatchObject, QueryArgs, QueryChangesArgs, SetArgs, UTCDate } from "./core.js";
 import type { EmailAddress } from "./mail.js";
 
-// ---- Identity (RFC 8621 §6) ------------------------------------------------
-
-/** An address the user can send as, with its signatures. */
 export interface Identity {
   id: Id;
   name: string;
@@ -20,9 +15,6 @@ export interface Identity {
 export type IdentityCreate = Partial<Omit<Identity, "id" | "mayDelete">> & { email: string };
 export type IdentitySetArgs = SetArgs<Identity, IdentityCreate>;
 
-// ---- EmailSubmission (RFC 8621 §7) -----------------------------------------
-
-/** An SMTP address with optional ESMTP parameters. */
 export interface SubmissionAddress {
   email: string;
   parameters: Record<string, string | null> | null;
@@ -56,7 +48,6 @@ export interface EmailSubmission {
 
 export interface EmailSubmissionCreate {
   identityId: Id;
-  /** An Email id, or `#creationId` of an Email created earlier in the request. */
   emailId: Id;
   /**
    * To send later (FUTURERELEASE, RFC 4865): `mailFrom.parameters` `HOLDUNTIL`
@@ -73,9 +64,7 @@ export interface EmailSubmissionCreate {
 }
 
 export interface EmailSubmissionSetArgs extends SetArgs<EmailSubmission, EmailSubmissionCreate> {
-  /** Patch the Email when its submission succeeds: key is the submission id or `#creationId`. */
   onSuccessUpdateEmail?: Record<Id, PatchObject> | null;
-  /** Destroy the Email when its submission succeeds. */
   onSuccessDestroyEmail?: Id[] | null;
 }
 
@@ -96,9 +85,6 @@ export type EmailSubmissionQueryChangesArgs = QueryChangesArgs<
   EmailSubmissionComparator
 >;
 
-// ---- VacationResponse (RFC 8621 §8) ----------------------------------------
-
-/** The vacation responder. There is exactly one, with id `singleton`. */
 export interface VacationResponse {
   id: "singleton";
   isEnabled: boolean;

@@ -1,10 +1,3 @@
-// The search results: the conversation list over the filter the
-// parser builds, with SearchSnippet highlights, every list action, and the
-// parser's warnings as a quiet hint above the rows.
-//
-// The shell renders it for #search/<query>, and beside an open conversation
-// when the reading pane is on.
-
 import { useMemo } from "react";
 import type { ConversationScope } from "../actions/conversation";
 import { rowNoun } from "../actions/copy";
@@ -18,7 +11,6 @@ import { ListSkeleton } from "../shell/states";
 import { useParsedSearch } from "./useParsedSearch";
 
 export interface SearchRouteProps {
-  /** The query, and `conversationId` when a result is open beside the list. */
   route: SearchResultsRoute;
 }
 
@@ -29,10 +21,7 @@ export function SearchRoute({ route }: SearchRouteProps) {
   const scope = parsed?.scope ?? "normal";
   const query = useMemo<ListQuery | null>(() => {
     if (!parsed) return null;
-    // Roles are read when the parse (which depends on them) changes.
     const scopeInfo: ConversationScope = { kind: scope, roles: rolesFrom(store) };
-    // No `matches`: full-text search cannot be decided on the client, so a
-    // row leaves when the server says so, a moment after an action.
     return { filter: parsed.filter, scope: scopeInfo, searchSnippets: true };
   }, [parsed, scope, store]);
 

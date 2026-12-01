@@ -1,9 +1,3 @@
-// Against the dev Stalwart: the list loads alice's Inbox page by
-// page, archive takes a conversation out of the Inbox (keeping its other
-// label, or landing in All Mail), and undo puts every message back exactly.
-// The account is left as dev/seed/manifest.json says; anything a failed test
-// changed is put back in afterAll.
-
 import { JmapClient, type Id, type Mailbox, type PatchObject } from "@postern/jmap";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { BASE, basicAuth, live, manifest } from "../../../jmap/test/integration/live";
@@ -55,7 +49,6 @@ describe.skipIf(!live)("against the dev Stalwart: the list and archive", () => {
 
   afterAll(async () => {
     store?.dispose();
-    // Put back anything a failed test left changed, then check the Inbox is whole.
     const now = await stateOf(touched);
     const update: Record<Id, PatchObject> = {};
     for (const [id, was] of Object.entries(before)) {
@@ -117,7 +110,6 @@ describe.skipIf(!live)("against the dev Stalwart: the list and archive", () => {
     }
     expect(await inboxThreads()).toBe(manifest.accounts.alice.labels["inbox"]!.threads - 2);
 
-    // The list catches up with the server: both rows gone, two fewer conversations.
     await store.refresh();
     expect(store.getSnapshot().rows.some((r) => r.id === plain!.id || r.id === labelled!.id)).toBe(false);
     expect(store.getSnapshot().total).toBe(manifest.accounts.alice.labels["inbox"]!.threads - 2);

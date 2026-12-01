@@ -1,25 +1,10 @@
-// Touch gestures on the conversation list, as pure logic so they
-// can be tested without a screen. useListGestures.tsx feeds them touch points
-// and moves the DOM.
-//
-//   classify()       after the first few pixels: a row swipe, a pull to refresh, or the page's own scroll
-//   SwipeTracker     a horizontal swipe on a row: offset, and whether release commits it
-//   PullTracker      a pull down at the top of the list: distance, and whether release refreshes
-//   swipeOutcome()   what a swipe does in this list, from the per-device prefs
-
 import type { SwipeAction } from "../prefs/prefs";
 
 export type Direction = "left" | "right";
 export type Gesture = "pending" | "swipe" | "pull" | "scroll";
 
-/** Movement before a gesture is decided. Below it a touch is still a tap. */
 export const LOCK_DISTANCE = 10;
 
-/**
- * Decide what a touch is, once it has moved LOCK_DISTANCE: mostly sideways on
- * a row is a swipe; downwards with the list at its top is a pull; anything
- * else is the browser's scroll, left alone.
- */
 export function classify(dx: number, dy: number, scrollTop: number, onRow: boolean): Gesture {
   if (Math.hypot(dx, dy) < LOCK_DISTANCE) return "pending";
   if (Math.abs(dx) > Math.abs(dy) * 1.2) return onRow ? "swipe" : "scroll";
@@ -28,17 +13,13 @@ export function classify(dx: number, dy: number, scrollTop: number, onRow: boole
 }
 
 export interface SwipeOptions {
-  /** Release past this share of the row's width to commit. */
   commitFraction: number;
-  /** Or flick: this fast (px/ms) ... */
   flingVelocity: number;
-  /** ... and at least this far. */
   flingDistance: number;
 }
 
 export const SWIPE_DEFAULTS: SwipeOptions = { commitFraction: 0.35, flingVelocity: 0.6, flingDistance: 48 };
 
-/** A row swipe from its first sideways move to release. */
 export class SwipeTracker {
   #x0 = 0;
   #lastX = 0;
@@ -63,7 +44,6 @@ export class SwipeTracker {
     this.#offset = 0;
   }
 
-  /** The row's offset for this point. A direction with no action resists and never commits. */
   move(x: number, t: number): number {
     const dt = t - this.#lastT;
     if (dt > 0) this.#velocity = (x - this.#lastX) / dt;
@@ -83,7 +63,6 @@ export class SwipeTracker {
     return this.#offset < 0 ? "left" : this.#offset > 0 ? "right" : null;
   }
 
-  /** Far enough (or fast enough) that letting go now commits. */
   get armed(): boolean {
     const direction = this.direction;
     if (!direction || !this.#allowed[direction]) return false;
@@ -96,24 +75,19 @@ export class SwipeTracker {
     );
   }
 
-  /** Letting go: the direction to act on, or null to spring back. */
   end(): Direction | null {
     return this.armed ? this.direction : null;
   }
 }
 
 export interface PullOptions {
-  /** Pull this far (after resistance) to refresh on release. */
   threshold: number;
-  /** The indicator stops here. */
   max: number;
-  /** The indicator moves this fraction of the finger. */
   resistance: number;
 }
 
 export const PULL_DEFAULTS: PullOptions = { threshold: 64, max: 96, resistance: 0.5 };
 
-/** A pull down at the top of the list. */
 export class PullTracker {
   #y0 = 0;
   #distance = 0;
@@ -141,19 +115,16 @@ export class PullTracker {
     return this.#distance >= this.#o.threshold;
   }
 
-  /** Letting go: refresh? */
   end(): boolean {
     return this.armed;
   }
 }
 
-/** What the list allows: the presentation. */
 export interface SwipeContext {
   canArchive: boolean;
   deleteForever: boolean;
 }
 
-/** The action a swipe in `direction` performs here, or null when it does nothing (Archive in Trash, say). */
 export function swipeOutcome(
   direction: Direction,
   actions: Readonly<Record<Direction, SwipeAction>>,
@@ -165,7 +136,6 @@ export function swipeOutcome(
   return action;
 }
 
-/** The words on the colour behind a swiped row. */
 export function swipeLabel(action: Exclude<SwipeAction, "none">, unread: boolean, context: SwipeContext): string {
   switch (action) {
     case "archive":

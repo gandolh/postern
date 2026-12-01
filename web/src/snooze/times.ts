@@ -1,9 +1,3 @@
-// Snooze's choices, in this browser's time zone (Postern keeps no
-// time zone for the account): Later today (+3 h, to the nearest hour),
-// Tomorrow 08:00, This weekend (Saturday 08:00), Next week (Monday 08:00).
-// A choice that doesn't fit today is left out: Later today once it would fall
-// tomorrow, This weekend on a Saturday or Sunday. Pure.
-
 export interface SnoozePreset {
   id: "later" | "tomorrow" | "weekend" | "week";
   label: string;
@@ -30,7 +24,6 @@ export function snoozePresets(now: Date): SnoozePreset[] {
   return out;
 }
 
-/** "Tue 08:00" within the coming week, "Nov 12, 08:00" further off. */
 export function formatSnoozeTime(at: Date, now: Date = new Date(), locale?: string): string {
   const inWeek = at.getTime() - now.getTime() < 6 * 86_400_000 && at.getTime() > now.getTime() - 86_400_000;
   const options: Intl.DateTimeFormatOptions = inWeek
@@ -39,7 +32,6 @@ export function formatSnoozeTime(at: Date, now: Date = new Date(), locale?: stri
   return new Intl.DateTimeFormat(locale, options).format(at);
 }
 
-/** Why a picked time can't be used, or null: it must be in the future. */
 export function checkSnoozeTime(at: Date, now: Date): string | null {
   if (Number.isNaN(at.getTime())) return "Choose a date and a time.";
   if (at.getTime() <= now.getTime()) return "Choose a time in the future.";

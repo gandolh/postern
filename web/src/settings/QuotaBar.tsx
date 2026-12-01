@@ -1,6 +1,3 @@
-// Storage used out of the account's quota (Quota/get), as a bar. With no quota,
-// the used amount when the server reports one, else "No storage limit".
-
 import type { Quota } from "@postern/jmap";
 import { useEffect, useId, useState } from "react";
 import { useJmap } from "../auth";
@@ -20,7 +17,6 @@ export function formatBytes(bytes: number): string {
   return `${value >= 100 ? Math.round(value) : Math.round(value * 10) / 10} ${units[unit]}`;
 }
 
-/** The quota that limits stored mail: an octets quota on the account (else the first octets one). */
 export function pickStorageQuota(list: readonly Quota[]): Quota | undefined {
   const octets = list.filter((q) => q.resourceType === "octets");
   return octets.find((q) => q.scope === "account") ?? octets[0];

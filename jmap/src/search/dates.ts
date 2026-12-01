@@ -1,6 +1,3 @@
-// Gmail's date and size forms. Pure.
-
-/** `YYYY/MM/DD`, `YYYY-MM-DD`, `MM/DD/YYYY`, or epoch seconds, as a UTC midnight shifted by the user's offset. */
 export function parseSearchDate(value: string, utcOffsetMinutes = 0): Date | null {
   let y: number, m: number, d: number;
   let match: RegExpExecArray | null;
@@ -22,7 +19,6 @@ export function parseSearchDate(value: string, utcOffsetMinutes = 0): Date | nul
   return new Date(date.getTime() - utcOffsetMinutes * 60_000);
 }
 
-/** `3d`, `2m`, `1y`: how far back from `now`. Months and years are calendar months, clamped to the month's length. */
 export function subtractAge(now: Date, value: string): Date | null {
   const match = /^(\d{1,4})([dmy])$/i.exec(value);
   if (!match) return null;
@@ -39,7 +35,6 @@ export function subtractAge(now: Date, value: string): Date | null {
   return result;
 }
 
-/** `500`, `10K`, `5M`, `1G`, `1.5M` (K = 1024 bytes) to bytes. */
 export function parseSize(value: string): number | null {
   const match = /^(\d+(?:\.\d+)?)([kmg]?)b?$/i.exec(value);
   if (!match) return null;
@@ -48,7 +43,6 @@ export function parseSize(value: string): number | null {
   return Math.round(Number(match[1]) * factor);
 }
 
-/** A JMAP UTCDate: `2026-01-01T00:00:00Z`. */
 export function toUtcDate(date: Date): string {
   return date.toISOString().replace(/\.\d{3}Z$/, "Z");
 }

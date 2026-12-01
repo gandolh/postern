@@ -1,7 +1,3 @@
-// Plain-text bodies: the text cut into runs, with http, https and mailto
-// links (and bare www. hosts and e-mail addresses) as link runs. Rendered as
-// React text nodes and <a> elements, so nothing in the text is ever HTML.
-
 import { safeLinkUrl } from "./urls";
 
 export type TextRun = { kind: "text"; text: string } | { kind: "link"; text: string; href: string };
@@ -15,7 +11,6 @@ const CANDIDATE =
 
 const CLOSERS: Record<string, string> = { ")": "(", "]": "[", "}": "{", ">": "<" };
 
-/** Trailing punctuation is the sentence's, not the URL's; a closing bracket stays if the URL opened one. One pass. */
 function trimTrailing(url: string): string {
   const count = (c: string) => {
     let n = 0;
@@ -42,7 +37,6 @@ function trimTrailing(url: string): string {
   return url.slice(0, end);
 }
 
-/** Cut text into text and link runs. Every href is http:, https: or mailto:. */
 export function linkify(text: string): TextRun[] {
   const runs: TextRun[] = [];
   let at = 0;

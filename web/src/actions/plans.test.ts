@@ -33,7 +33,6 @@ function m(id: string, mailboxIds: string[], keywords: string[] = [], receivedAt
 }
 const conv = (id: string, ...messages: ConversationMessage[]): Conversation => ({ id, messages });
 
-/** Apply a plan to conversations, as the server would. */
 function after(conversations: Conversation[], update: Record<string, Record<string, unknown>>): Conversation[] {
   return conversations.map((c) => ({
     ...c,
@@ -131,7 +130,6 @@ describe("read and unread", () => {
     const plan = planRead([c], normal, true);
     expect(Object.keys(plan.update)).toEqual(["1"]);
     expect(isUnread(after([c], plan.update)[0]!, normal)).toBe(false);
-    // The trashed message is not part of the conversation outside Trash.
     expect(isUnread(c, trashScope)).toBe(true);
     expect(Object.keys(planRead([c], normal, false).update)).toEqual(["2"]);
   });
@@ -203,7 +201,6 @@ describe("the conversation as shown", () => {
 });
 
 describe("a reply draft in the conversation", () => {
-  // Drafts is "d": a reply being written sits there with $draft, next to the messages it answers.
   const withDrafts = { ...roles, drafts: "d" };
   const scope: ConversationScope = { kind: "normal", roles: withDrafts };
   const thread = () => conv("T", m("1", ["a"]), m("2", ["a", "i"]), m("draft", ["d"], ["$draft", "$seen"]));

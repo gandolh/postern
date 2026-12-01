@@ -1,14 +1,3 @@
-// The shortcut registry and the key engine.
-//
-// SHORTCUTS is the one list: the engine matches against it and the help sheet
-// prints it, so they cannot drift. The engine is plain TypeScript (no React):
-// ShortcutsHost feeds it keydown events and supplies the actions.
-//
-// A key is normalised to a token: the typed character for punctuation
-// ("#", "!", "?", "/"), a lower-case letter, or an upper-case letter when
-// Shift is held ("I", "U", "C"). That keeps `#` and `?` working on layouts
-// where they need Shift (or AltGr) and ignores Caps Lock.
-
 export type ShortcutGroup = "Navigation" | "Application" | "Conversations" | "Composing";
 
 export const GROUP_ORDER: readonly ShortcutGroup[] = ["Navigation", "Application", "Conversations", "Composing"];
@@ -49,15 +38,10 @@ export type ActionId =
 export interface Shortcut {
   id: ActionId;
   group: ShortcutGroup;
-  /** What it does, as the help sheet says it. */
   description: string;
-  /** Each way to trigger it: a sequence of key tokens (one token for most). */
   keys: readonly (readonly string[])[];
-  /** Held down, the key repeats the action (j, k, n, p). */
   repeats?: boolean;
-  /** Listed in the help sheet but handled elsewhere (the composer's own Ctrl+Enter). */
   external?: boolean;
-  /** How to show a token that is not the plain character. */
   display?: readonly (readonly string[])[];
 }
 
@@ -122,21 +106,17 @@ export const SHORTCUTS: readonly Shortcut[] = [
   { id: "send", group: "Composing", description: "Send the message", keys: [["Ctrl", "Enter"]], external: true },
 ];
 
-/** Two-key sequences give up after this long. */
 export const SEQUENCE_TIMEOUT_MS = 1500;
 
-/** The tokens a shortcut is drawn with in the help sheet (Shift+I rather than I). */
 export function displayKeys(shortcut: Shortcut): string[][] {
   return (shortcut.display ?? shortcut.keys).map((k) => [...k]);
 }
 
-/** Everything a shortcut matches in the help sheet's search box, lower-cased. */
 export function searchText(shortcut: Shortcut): string {
   const keys = displayKeys(shortcut).map((k) => k.join(" then ").replace(/ then /g, " "));
   return `${shortcut.description} ${keys.join(" ")} ${shortcut.group}`.toLowerCase();
 }
 
-/** The shortcuts matching a search ("archive", "g i", "star"), grouped in Gmail's order; empty groups are dropped. */
 export function filterShortcuts(query: string): { group: ShortcutGroup; items: Shortcut[] }[] {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   const hits = SHORTCUTS.filter((s) => {
@@ -148,14 +128,10 @@ export function filterShortcuts(query: string): { group: ShortcutGroup; items: S
   );
 }
 
-// ---- The key engine ----------------------------------------------------------------
-
-/** True where typing must not trigger shortcuts: fields, editors, menus, dialogs, the composer. */
 export function isTypingTarget(target: EventTarget | null): boolean {
   if (!(target instanceof Element)) return false;
   if (target.closest("input, textarea, select, [contenteditable]:not([contenteditable='false'])")) return true;
   if (target instanceof HTMLElement && target.isContentEditable) return true;
-  // The composer (its buttons too), menus, listboxes, dialogs and the sender hover card keep their own keys.
   if (
     target.closest(
       "[data-compose-key], [role='menu'], [role='listbox'], [role='combobox'], [role='dialog'], [role='alertdialog'], dialog[open], .contacts-hovercard",
@@ -165,7 +141,6 @@ export function isTypingTarget(target: EventTarget | null): boolean {
   return false;
 }
 
-/** The token for a key event, or null for a bare modifier / dead key. */
 export function tokenOf(event: Pick<KeyboardEvent, "key" | "shiftKey">): string | null {
   const key = event.key;
   if (!key || key === "Dead" || key === "Unidentified") return null;
@@ -177,15 +152,11 @@ export function tokenOf(event: Pick<KeyboardEvent, "key" | "shiftKey">): string 
 export type KeyActions = Partial<Record<ActionId, () => boolean | void | Promise<unknown>>>;
 
 export interface KeyEngineOptions {
-  /** Settings' "Keyboard shortcuts on" switch. */
   enabled(): boolean;
-  /** The clock (tests). */
   now?(): number;
-  /** Where a keypress is allowed to count (default: not in a field, menu, dialog or composer). */
   isBlocked?(target: EventTarget | null): boolean;
 }
 
-/** Matches keydown events to SHORTCUTS, with `g` then `i` style sequences. */
 export class KeyEngine {
   private pending: string | null = null;
   private pendingAt = 0;
@@ -210,7 +181,6 @@ export class KeyEngine {
     }
   }
 
-  /** Handle a keydown. Returns true when a shortcut ran (the caller calls preventDefault). */
   handle(event: KeyboardEvent): boolean {
     if (event.defaultPrevented || event.isComposing) return false;
     if (!this.options.enabled()) {
@@ -236,21 +206,18 @@ export class KeyEngine {
         const hit = SHORTCUTS.find(
           (s) => !s.external && s.keys.some((k) => k.length === 2 && k[0] === first && k[1] === token),
         );
-        // A key that does not finish the sequence ends it and does nothing else.
         return hit ? this.run(hit.id) : token === first ? this.begin(token) : false;
       }
     }
 
     const candidates = this.firstKeys.get(token);
     if (!candidates) return false;
-    // A sequence starts on its first key only when no shortcut is just that key.
     const single = candidates.find((s) => s.keys.some((k) => k.length === 1 && k[0] === token));
     if (!single) return this.begin(token);
     if (event.repeat && !single.repeats) return false;
     return this.run(single.id);
   }
 
-  /** Forget a half-typed sequence (route changes, blur). */
   reset(): void {
     this.pending = null;
   }

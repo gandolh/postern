@@ -1,9 +1,3 @@
-// Settings → Filters: the filters (create, edit, delete), the blocked
-// addresses (unblock), and a word on spam. Postern keeps all of it in one
-// Sieve script on the mail server, so it works on every device and while
-// Postern is closed. See ./filterScript.ts for how it shares the server with
-// other scripts and the vacation responder.
-
 import { emptyCriteria, emptyFilterSet, type FilterCriteria, type MailFilter } from "@postern/jmap";
 import { useEffect, useId, useMemo, useState } from "react";
 import { ensureAllMail } from "../actions/allMail";
@@ -37,13 +31,11 @@ export function FiltersSettings() {
   const [confirmReplace, setConfirmReplace] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
-  // Fresh on every visit: the vacation responder or another app may have changed the active script.
   const filtersStore = filters.store;
   useEffect(() => {
     void filtersStore.load(true);
   }, [filtersStore]);
 
-  // "Filter messages like these" while this page is already open.
   useEffect(
     () =>
       subscribePendingCriteria(() => {
@@ -69,14 +61,12 @@ export function FiltersSettings() {
     const ok = await save(async () => {
       held = (await store.save(change, options)).heldByVacation;
     });
-    // A newly included script shows in the list of scripts that run after the filters.
     if (ok)
       setNotice(held ? `Saved, but ${FILTERS_OFF_NOTE.charAt(0).toLowerCase()}${FILTERS_OFF_NOTE.slice(1)}` : null);
     return ok;
   };
 
   const saveFilter = async (index: number | null, filter: MailFilter, applyExisting: boolean) => {
-    // Skip the Inbox files into All Mail; make sure it exists on this account.
     if (filter.actions.archive && labels.store.mailboxIdForRole("archive") === undefined) {
       try {
         await ensureAllMail(client, labels.store);

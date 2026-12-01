@@ -1,8 +1,4 @@
-// The Postern mark: a wall with a small side gate in it. The same drawing as
-// web/public/favicon.svg, coloured from the tokens.
-
 export interface PosternMarkProps {
-  /** Pixel size; default 28. */
   size?: number;
   className?: string;
 }

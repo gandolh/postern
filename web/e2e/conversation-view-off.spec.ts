@@ -1,8 +1,3 @@
-// With conversation view off, a message row opens that message
-// alone and marks only it read; Reply, Archive and j / k act on it; the copy
-// counts messages. Against alice's "Q4 roadmap review", whose three newest
-// Inbox messages are made unread for the run and put back as they were after.
-
 import { expect, test, type Page } from "@playwright/test";
 import { goTo, sawPasswordField, signIn, stubOutsideWorld, watchPasswordField } from "./lib/app.ts";
 import { address, devJmap } from "./lib/devmail.ts";
@@ -18,9 +13,7 @@ interface Original {
 
 let inbox = "";
 let threadId = "";
-/** The conversation's three newest Inbox messages, newest first: [o, n, m]. n is the middle row. */
 let three: Original[] = [];
-/** The seed has a reply draft in it, which opens inline wherever the conversation is read. */
 let hasDraft = false;
 
 async function jmapState(ids: readonly string[]): Promise<Map<string, { inInbox: boolean; seen: boolean }>> {
@@ -37,7 +30,6 @@ async function jmapState(ids: readonly string[]): Promise<Map<string, { inInbox:
 }
 
 test.describe.configure({ mode: "serial" });
-// Tall enough that the middle message's row is drawn without scrolling.
 test.use({ viewport: { width: 1280, height: 1200 } });
 
 test.beforeAll(async () => {
@@ -79,7 +71,6 @@ test.afterAll(async () => {
   await jmap.one("Email/set", { update });
 });
 
-/** Sign in with conversation view off on this device. */
 async function start(page: Page): Promise<void> {
   await stubOutsideWorld(page.context());
   await page.addInitScript(([key, value]) => window.localStorage.setItem(key, value), [
@@ -91,7 +82,6 @@ async function start(page: Page): Promise<void> {
   await expect(page.getByRole("grid", { name: "Messages in Inbox" })).toBeVisible();
 }
 
-/** After a reload: the session resumes, the route with it, and the form never shows. */
 async function expectResumed(page: Page): Promise<void> {
   await expect(page.getByRole("button", { name: "Main menu" })).toBeVisible({ timeout: 20_000 });
   expect(await sawPasswordField(page), "the password field appeared during the reload").toBe(false);
@@ -105,7 +95,6 @@ test("a message row opens alone, marks only itself read, and survives a reload; 
 }) => {
   const [o, n, m] = three as [Original, Original, Original];
   await start(page);
-  // Three unread rows of one conversation (m is further down the list, past the rows drawn).
   await expect(row(page, o.id)).toHaveAttribute("data-unread");
   await expect(row(page, n.id)).toHaveAttribute("data-unread");
 
@@ -145,8 +134,6 @@ test("Reply quotes the open message, j / k open the next and previous rows, Arch
   await row(page, n.id).click();
   await expect(page.locator(`#conv-message-${n.id}`)).toBeVisible();
 
-  // Reply on the open message (Dave's) quotes it, not the conversation's newest (Carol's).
-  // The seed's reply draft in this conversation opens inline first: the new composer is the other one.
   const keys = () =>
     page.locator("[data-compose-key]").evaluateAll((els) => els.map((e) => e.getAttribute("data-compose-key") ?? ""));
   if (hasDraft) await expect(page.locator("[data-compose-key]")).toBeVisible();
@@ -164,7 +151,6 @@ test("Reply quotes the open message, j / k open the next and previous rows, Arch
   await page.getByRole("button", { name: "Discard", exact: true }).click();
   await expect(composer).toHaveCount(0);
 
-  // j opens the row below, k the one above.
   await page.locator("h1#conv-subject").focus();
   await page.keyboard.press("j");
   await expect(page).toHaveURL(new RegExp(`/${below}$`));
@@ -173,7 +159,6 @@ test("Reply quotes the open message, j / k open the next and previous rows, Arch
   await page.keyboard.press("k");
   await expect(page).toHaveURL(new RegExp(`#inbox/${threadId}/${n.id}$`));
 
-  // Archive moves this message only; Undo puts it back.
   await page.getByRole("toolbar", { name: "Conversation actions" }).getByRole("button", { name: "Archive" }).click();
   await expect(page).toHaveURL(/#inbox$/);
   await expect(page.getByRole("region").getByText("Message archived.")).toBeVisible();

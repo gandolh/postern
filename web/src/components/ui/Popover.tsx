@@ -1,12 +1,3 @@
-// Base UI's Popover with the app's presets: portalled, placed `bottom` /
-// `start` with a 4px gap, 8px from the window's edge. The Positioner is part of
-// `Popover.Popup`, so a caller writes Root, Trigger and Popup.
-//
-//   <Popover.Root open={open} onOpenChange={setOpen}>
-//     <Popover.Trigger aria-label="Search options">…</Popover.Trigger>
-//     <Popover.Popup className="…" positionerClassName="…">…</Popover.Popup>
-//   </Popover.Root>
-
 import { Popover as BasePopover } from "@base-ui/react/popover";
 import type { ComponentProps, Ref } from "react";
 
@@ -17,9 +8,7 @@ type PositionerProps = Pick<
 >;
 
 export interface PopoverPopupProps extends PopupProps, PositionerProps {
-  /** The Positioner's own class. */
   positionerClassName?: string;
-  /** Where the popup is portalled. Default <body>. */
   container?: ComponentProps<typeof BasePopover.Portal>["container"];
   ref?: Ref<HTMLDivElement>;
 }

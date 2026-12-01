@@ -1,16 +1,3 @@
-// The worker's push decisions, pure so they can be tested without a
-// worker. sw.ts calls them. Nothing here imports React, the router or the JMAP
-// client: all of it ends up in sw.js, which never holds a token.
-//
-// What a push can be (Stalwart 0.16.25):
-//   PushVerification   the code for a new subscription: hand it to the page
-//   EmailPush          new Inbox mail, with id, threadId, from and subject in
-//                      the (end-to-end encrypted) payload: Stalwart's
-//                      `urn:ietf:params:jmap:emailpush` extension
-//   StateChange        states only (a server without emailPush, or a
-//                      subscription made without it): a generic "New mail"
-//   anything else      a DevTools test push, say: the generic one too
-
 import { describeNewMail, NEW_MAIL_TAG, type NoticeMessage } from "../notify/show";
 import {
   isNotificationHash,
@@ -43,7 +30,6 @@ function addressList(value: unknown): NoticeMessage["from"] {
   return list.length ? list : null;
 }
 
-/** Reads a push's JSON (already decrypted by the browser). */
 export function parsePushPayload(data: unknown): PushPayload {
   if (!isRecord(data)) return { kind: "unknown" };
   switch (data["@type"]) {
@@ -87,13 +73,11 @@ export interface WorkerNotification {
   options: NotificationOptions & { data: { hash: string } };
 }
 
-/** The route a notification opens: the conversation when known, else the Inbox. */
 export function hashFor(threadId: string | undefined): string {
   const hash = threadId ? `#inbox/${threadId}` : "#inbox";
   return isNotificationHash(hash) ? hash : "#inbox";
 }
 
-/** What to show for a push, before the "is anyone looking?" check. */
 export function notificationsFor(payload: PushPayload, images: { icon: string; badge: string }): WorkerNotification[] {
   const base = { icon: images.icon, badge: images.badge };
   switch (payload.kind) {
@@ -109,7 +93,6 @@ export function notificationsFor(payload: PushPayload, images: { icon: string; b
       }));
     case "delivery":
     case "unknown":
-      // No token, so no way to look up who sent it: the generic one, coalesced by tag.
       return [
         {
           title: "New mail in Postern",
@@ -126,14 +109,12 @@ export function notificationsFor(payload: PushPayload, images: { icon: string; b
   }
 }
 
-/** What the worker sees of a window: `WindowClient`'s url, visibility and focus. */
 export interface WindowLike {
   url: string;
   visibilityState: DocumentVisibilityState;
   focused: boolean;
 }
 
-/** Postern's own windows: same origin and inside the scope (another estate app's tab is not ours). */
 export function appWindows<T extends WindowLike>(windows: readonly T[], origin: string, scope: string): T[] {
   return windows.filter((w) => {
     try {
@@ -145,17 +126,14 @@ export function appWindows<T extends WindowLike>(windows: readonly T[], origin: 
   });
 }
 
-/** Someone is looking at Postern: the open app shows new mail itself, so the worker stays quiet. */
 export function anyVisible(windows: readonly WindowLike[]): boolean {
   return windows.some((w) => w.visibilityState === "visible" || w.focused);
 }
 
-/** Which window a click goes to: a focused one, else a visible one, else any; null opens a new one. */
 export function windowForClick<T extends WindowLike>(windows: readonly T[]): T | null {
   return windows.find((w) => w.focused) ?? windows.find((w) => w.visibilityState === "visible") ?? windows[0] ?? null;
 }
 
-/** The click's route from the notification's data; the Inbox for anything unexpected. */
 export function clickHash(data: unknown): string {
   const hash = isRecord(data) ? data["hash"] : undefined;
   return typeof hash === "string" && isNotificationHash(hash) ? hash : "#inbox";

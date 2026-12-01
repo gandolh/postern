@@ -1,5 +1,3 @@
-// What the top bar says about the connection. Quiet: nothing while it works.
-
 import type { PushStatus } from "@postern/jmap";
 
 export function statusMessage(status: PushStatus, pollIntervalMs = 30_000): string | null {

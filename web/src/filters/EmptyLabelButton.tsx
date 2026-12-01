@@ -1,6 +1,3 @@
-// "Delete all spam messages now" (Spam) and "Empty Trash now" (Trash), at the
-// top of those lists as in Gmail. Counts first, asks, then deletes forever.
-
 import { useState } from "react";
 import { publishMailChange, publishPending } from "../actions/bus";
 import { isQuietError } from "../actions/runner";
@@ -34,7 +31,6 @@ export function EmptyLabelButton({ label }: { label: EmptyableLabel }) {
       if (p.destroy.length === 0 && p.release.length === 0) toast.show({ message: `${where} is already empty.` });
       else setPlan(p);
     } catch (e) {
-      // Session trouble is the sign-in layer's to show.
       if (!isQuietError(e))
         toast.show({
           message: `Couldn't empty ${where}: ${e instanceof Error ? e.message : "unknown error"}`,
@@ -45,10 +41,8 @@ export function EmptyLabelButton({ label }: { label: EmptyableLabel }) {
     }
   };
 
-  // The dialog stays up, saying so, until the server has answered.
   const run = async (p: EmptyPlan) => {
     setBusy(true);
-    // Hide them at once in every list; "settled" below brings back anything the server kept.
     const answered = publishPending(Object.fromEntries(p.destroy.map((id) => [id, { mailboxIds: {} }])));
     try {
       const result = await emptyLabel(client, p);

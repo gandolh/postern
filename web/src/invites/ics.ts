@@ -1,14 +1,3 @@
-// The few iCalendar (RFC 5545) facts a calendar invite's card needs,
-// read by hand: METHOD, and from the first VEVENT SUMMARY, DTSTART / DTEND,
-// LOCATION, ORGANIZER, ATTENDEE (address, name, PARTSTAT), UID and SEQUENCE.
-// Nothing else is read, and nothing here is ever HTML: every value is text the
-// card shows as text. The invite is untrusted input like any message. Pure.
-//
-// Times: UTC ("...Z"), a date (all day), or a TZID. A TZID that is an IANA zone
-// (the usual case) is worked out with Intl; one that isn't (Outlook's "W.
-// Europe Standard Time") uses the offset its VTIMEZONE gives for that time of
-// year; failing both it is read as this browser's local time and says so.
-
 export type InviteMethod = "REQUEST" | "CANCEL" | "REPLY" | "PUBLISH" | string;
 export type PartStat = "NEEDS-ACTION" | "ACCEPTED" | "DECLINED" | "TENTATIVE" | "DELEGATED" | string;
 
@@ -22,12 +11,9 @@ export interface Attendee extends Person {
 }
 
 export interface EventTime {
-  /** The instant (for an all-day event, midnight UTC of the date). */
   at: Date;
   allDay: boolean;
-  /** The TZID as given, when there was one. */
   tzid: string | null;
-  /** The TZID could not be worked out: `at` is the wall time read as local time. */
   floating: boolean;
 }
 
@@ -43,7 +29,6 @@ export interface Invite {
   attendees: Attendee[];
 }
 
-/** An invite larger than this is not read. */
 export const MAX_ICS_BYTES = 256 * 1024;
 
 interface Line {
@@ -58,7 +43,6 @@ function contentLines(text: string): Line[] {
   const out: Line[] = [];
   for (const raw of unfolded.split(/\r?\n/)) {
     if (!raw) continue;
-    // The name and parameters end at the first ":" outside a quoted parameter value.
     let quoted = false;
     let colon = -1;
     for (let i = 0; i < raw.length; i++) {
@@ -85,7 +69,6 @@ function contentLines(text: string): Line[] {
   return out;
 }
 
-/** TEXT values: \n, \, \; \\ unescaped. */
 function text(value: string): string {
   return value.replace(/\\([\\;,nN])/g, (_, c: string) => (c === "n" || c === "N" ? "\n" : c));
 }
@@ -98,7 +81,6 @@ function person(line: Line | undefined): Person | null {
 }
 
 interface Zone {
-  /** STANDARD and DAYLIGHT: when each starts (month, day, hour) and the offset it brings, in minutes. */
   rules: { month: number; day: number; offsetMinutes: number }[];
 }
 
@@ -108,7 +90,6 @@ function offsetMinutes(value: string): number | null {
   return (m[1] === "-" ? -1 : 1) * (Number(m[2]) * 60 + Number(m[3]));
 }
 
-/** Is it a zone Intl knows? */
 function isIana(tzid: string): boolean {
   try {
     new Intl.DateTimeFormat("en-US", { timeZone: tzid });
@@ -118,7 +99,6 @@ function isIana(tzid: string): boolean {
   }
 }
 
-/** The offset of an IANA zone at an instant, in ms (wall time minus UTC). */
 function ianaOffset(ms: number, tz: string): number {
   const parts = new Intl.DateTimeFormat("en-US", {
     timeZone: tz,
@@ -137,7 +117,6 @@ function ianaOffset(ms: number, tz: string): number {
   );
 }
 
-/** The UTC instant of a wall time in an IANA zone. */
 export function zonedToUtc(wall: number, tz: string): number {
   let guess = wall;
   for (let i = 0; i < 3; i++) {
@@ -148,7 +127,6 @@ export function zonedToUtc(wall: number, tz: string): number {
   return guess;
 }
 
-/** The offset a VTIMEZONE gives at a wall time: the rule that started last before it in the year. */
 function zoneOffset(zone: Zone, month: number, day: number): number | null {
   if (zone.rules.length === 0) return null;
   const key = (r: { month: number; day: number }) => r.month * 100 + r.day;
@@ -182,11 +160,9 @@ function eventTime(line: Line | undefined, zones: ReadonlyMap<string, Zone>): Ev
   const zone = tzid ? zones.get(tzid) : undefined;
   const offset = zone ? zoneOffset(zone, mo, d) : null;
   if (offset !== null) return { at: new Date(wall - offset * 60_000), allDay: false, tzid, floating: false };
-  // No zone to go by: the wall time, as this browser's local time.
   return { at: new Date(y, mo - 1, d, h, mi, s), allDay: false, tzid, floating: true };
 }
 
-/** Read an invite's facts, or null when it has no VEVENT. Never throws on bad input. */
 export function parseInvite(ics: string): Invite | null {
   if (ics.length > MAX_ICS_BYTES) return null;
   const lines = contentLines(ics);
@@ -209,7 +185,6 @@ export function parseInvite(ics: string): Invite | null {
     if (line.name === "END") {
       const what = stack.pop();
       if (what === "VEVENT" && current) {
-        // The master event, not a changed instance of a recurring one.
         if (!current.some((l) => l.name === "RECURRENCE-ID")) event = current;
         current = null;
       }
@@ -256,14 +231,10 @@ export function parseInvite(ics: string): Invite | null {
   };
 }
 
-// ---- The reply (RFC 5546 §3.2.3) ---------------------------------------------------
-
-/** A TEXT value written back: \ ; , and newlines escaped. */
 function escapeText(value: string): string {
   return value.replace(/([\\;,])/g, "\\$1").replace(/\r?\n/g, "\\n");
 }
 
-/** A parameter value, quoted when it holds ; : or , (and never a quote or a line break). */
 function param(value: string): string {
   const clean = value.replace(/["\r\n]/g, "");
   return /[;:,]/.test(clean) ? `"${clean}"` : clean;
@@ -287,7 +258,6 @@ function utcStamp(d: Date): string {
     .replace(/\.\d{3}/, "");
 }
 
-/** The METHOD:REPLY an attendee sends the organiser. */
 export function buildReply(
   invite: Invite,
   me: Person,

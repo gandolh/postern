@@ -1,8 +1,3 @@
-// A question the composer asks before going on ("Did you mean to attach
-// files?", "Discard this draft?"): a modal confirmation (Base UI's
-// AlertDialog, through components/ui/Modal) with Cancel focused first. It opens inside
-// the composer window when that is full screen (components/ui/Modal's layer).
-
 import { useId } from "react";
 import { Modal } from "../components/ui/Modal";
 import { Button } from "../components/ui/Button";
@@ -11,7 +6,6 @@ export interface QuestionProps {
   title: string;
   body: string;
   confirmLabel: string;
-  /** Discard is destructive (red); Send is not. */
   tone?: "primary" | "danger";
   onConfirm: () => void;
   onCancel: () => void;
@@ -27,7 +21,6 @@ export function Question({ title, body, confirmLabel, tone = "primary", onConfir
       describedBy={`${id}-body`}
       onClose={onCancel}
       onKeyDown={(event) => {
-        // Keep Escape here: the composer window around it would close too.
         if (event.key === "Escape") {
           event.preventDefault();
           event.stopPropagation();

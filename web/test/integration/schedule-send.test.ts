@@ -1,11 +1,3 @@
-// Against the dev Stalwart: alice schedules two messages to bob 20 s
-// ahead with HOLDUNTIL and cancels one. Both wait as $scheduled drafts and the
-// Scheduled list shows them; bob has neither before the time; the kept one
-// arrives at the time, not before, and the reconciler files it in Sent; the
-// canceled one never arrives and is a plain draft again. Everything it makes
-// is destroyed afterwards and the counts are checked against
-// dev/seed/manifest.json.
-
 import { buildDraftEmail, JmapClient, type Email, type Id } from "@postern/jmap";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { BASE, basicAuth, live, manifest } from "../../../jmap/test/integration/live";
@@ -45,10 +37,6 @@ async function find(client: JmapClient, word: string): Promise<Email[]> {
   return res.list;
 }
 
-// Stalwart's search index trails writes by a few milliseconds, so a subject
-// search right after a write can miss the new message. Read what the test
-// wrote by id, and fail when an id is missing; `inInbox` filters by mailbox,
-// which is not indexed in the background.
 const PROPS = ["id", "mailboxIds", "keywords", "subject", "receivedAt"] as const;
 
 async function read(client: JmapClient, ids: Id[]): Promise<Email[]> {
@@ -156,12 +144,10 @@ describe.skipIf(!live)("against the dev Stalwart: schedule send", () => {
       }
 
       expect(await cancelScheduled(a, two.submissionId, dropped.id)).toBe("canceled");
-      // Not yet: the time has not come.
       expect((await reconcileScheduled(a, aRoles)).next).toBe(Date.parse(one.sendAt));
       await sleep(5_000);
       expect(await inInbox(b, TAG)).toEqual([]);
 
-      // It arrives at its time, not before.
       let arrived: Email | undefined;
       for (const end = Date.now() + 60_000; !arrived && Date.now() < end; await sleep(1_000))
         arrived = (await find(b, TAG))[0];
@@ -177,7 +163,6 @@ describe.skipIf(!live)("against the dev Stalwart: schedule send", () => {
       expect(after.get(dropped.id)?.mailboxIds).toEqual({ [aRoles.drafts]: true });
       expect(after.get(dropped.id)?.keywords).toEqual({ $draft: true, $seen: true });
 
-      // The canceled one never comes.
       await sleep(5_000);
       expect((await inInbox(b, TAG)).map((e) => e.subject)).toEqual([`${TAG} kept`]);
     },

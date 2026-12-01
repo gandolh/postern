@@ -1,18 +1,12 @@
-// Reading and writing the owner's address book. Thin over `MethodCaller`
-// (the JmapClient): the shapes are in ./jscontact.ts.
-
 import type { MethodCaller } from "../methods/caller.js";
 import type { Id } from "../types/core.js";
 import type { ContactCard } from "../types/contacts.js";
 import type { SetResponse } from "../types/core.js";
 import { contactPatch, newContactCard, type ContactDraft } from "./jscontact.js";
 
-/** Cards fetched per `ContactCard/get`. */
 export const CONTACT_PAGE = 200;
-/** The most cards one load reads. */
 export const CONTACT_LIMIT = 5000;
 
-/** Every card in the account: contacts and groups, with the state to ask `changes` from. */
 export async function loadContactCards(
   caller: MethodCaller,
   signal?: AbortSignal,
@@ -32,7 +26,6 @@ export async function loadContactCards(
   return { cards, state };
 }
 
-/** The address book new contacts go in: the default one, else the first. Null when there are none. */
 export async function defaultAddressBookId(caller: MethodCaller, signal?: AbortSignal): Promise<Id | null> {
   const r = await caller.call("AddressBook/get", {}, { signal });
   return (r.list.find((b) => b.isDefault) ?? r.list[0])?.id ?? null;
@@ -46,7 +39,6 @@ function failure(
   return e ? new Error(e.description || e.type) : null;
 }
 
-/** Add a contact to the default address book; returns the stored card's id. */
 export async function createContact(caller: MethodCaller, draft: ContactDraft, signal?: AbortSignal): Promise<Id> {
   const bookId = await defaultAddressBookId(caller, signal);
   if (!bookId) throw new Error("There is no address book to add the contact to");

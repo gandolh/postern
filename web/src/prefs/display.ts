@@ -1,7 +1,3 @@
-// Theme, density and reading pane persist here, device-wide (they apply before
-// anyone signs in, so they are not keyed by account). The theme store itself
-// (the shell) holds no storage; this restores and saves it.
-
 import {
   DEFAULT_DISPLAY_SETTINGS,
   getDisplaySettings,
@@ -19,7 +15,6 @@ let started = false;
 export function loadDisplaySettings(): Partial<DisplaySettings> {
   const raw = readRaw(DISPLAY_KEY);
   if (!isRecord(raw) || raw["version"] !== DISPLAY_VERSION) return {};
-  // setDisplaySettings ignores values it does not know.
   return {
     theme: raw["theme"] as DisplaySettings["theme"],
     density: raw["density"] as DisplaySettings["density"],
@@ -31,7 +26,6 @@ export function saveDisplaySettings(settings: DisplaySettings = getDisplaySettin
   writeRaw(DISPLAY_KEY, { version: DISPLAY_VERSION, ...settings });
 }
 
-/** Restore the saved values and save every later change. Idempotent. */
 export function startDisplayPersistence(): void {
   if (started) return;
   started = true;

@@ -33,13 +33,10 @@ import { sentPatch } from "./submit";
 export const SCHEDULED = "$scheduled";
 export const SUBMISSION_CAPABILITY = "urn:ietf:params:jmap:submission";
 
-/** How long after its time a message is looked for in the queue again: Stalwart released one 11 s late. */
 export const RECONCILE_MARGIN_MS = 15_000;
-/** A message past its time and still in the queue (late, or a delivery being retried): look again after this, doubling. */
 const OVERDUE_FIRST_MS = 30_000;
 const OVERDUE_MAX_MS = 15 * 60_000;
 
-/** The furthest ahead the account may schedule, in ms; 0 when it cannot (no FUTURERELEASE). */
 export function maxDelayedSendMs(client: JmapClient): number {
   if (!client.hasSession) return 0;
   const cap = client.session.accountCapability<{ maxDelayedSend?: number }>(
@@ -50,12 +47,9 @@ export function maxDelayedSendMs(client: JmapClient): number {
   return typeof seconds === "number" && seconds > 0 ? seconds * 1000 : 0;
 }
 
-/** HOLDUNTIL's value: UTC, to the second. */
 export function holdUntil(at: Date): string {
   return new Date(Math.ceil(at.getTime() / 1000) * 1000).toISOString().replace(/\.\d{3}Z$/, "Z");
 }
-
-// ---- Choosing a time ------------------------------------------------------------------------
 
 export interface SchedulePreset {
   id: "tomorrow-morning" | "tomorrow-afternoon" | "monday-morning";
@@ -67,7 +61,6 @@ function atHour(day: Date, offsetDays: number, hour: number): Date {
   return new Date(day.getFullYear(), day.getMonth(), day.getDate() + offsetDays, hour, 0, 0, 0);
 }
 
-/** Gmail's three choices, in this browser's time zone: tomorrow 08:00 and 13:00, and the next Monday 08:00. */
 export function schedulePresets(now: Date): SchedulePreset[] {
   const toMonday = (8 - now.getDay()) % 7 || 7;
   return [
@@ -77,7 +70,6 @@ export function schedulePresets(now: Date): SchedulePreset[] {
   ];
 }
 
-/** "Wed, Oct 28, 8:00 AM": a send time, in this browser's time zone. */
 export function formatSendTime(at: Date | string, locale?: string): string {
   return new Intl.DateTimeFormat(locale, {
     weekday: "short",
@@ -88,7 +80,6 @@ export function formatSendTime(at: Date | string, locale?: string): string {
   }).format(new Date(at));
 }
 
-/** Why a picked time cannot be used, or null. At least a minute ahead, and no further than the server allows. */
 export function checkSendTime(at: Date, now: Date, maxMs: number): string | null {
   if (Number.isNaN(at.getTime())) return "Choose a date and a time.";
   if (at.getTime() < now.getTime() + 60_000) return "Choose a time at least a minute from now.";
@@ -97,13 +88,9 @@ export function checkSendTime(at: Date, now: Date, maxMs: number): string | null
   return null;
 }
 
-// ---- Scheduling and cancelling --------------------------------------------------------------
-
 export interface ScheduleArgs {
-  /** The saved draft. */
   emailId: Id;
   identityId: Id;
-  /** The identity's address: the envelope's MAIL FROM. */
   from: string;
   at: Date;
 }
@@ -111,11 +98,9 @@ export interface ScheduleArgs {
 export interface Scheduled {
   submissionId: Id;
   emailId: Id;
-  /** When the server will send it (the submission's `sendAt`). */
   sendAt: string;
 }
 
-/** Every recipient of the draft, once each: an envelope given by the client must name them all, Bcc included. */
 function envelopeRecipients(email: {
   to?: EmailAddress[] | null;
   cc?: EmailAddress[] | null;
@@ -129,10 +114,6 @@ function envelopeRecipients(email: {
   return [...seen.values()];
 }
 
-/**
- * Hand a saved draft to the server to send at `at`. It stays in Drafts with
- * `$scheduled`. @throws JmapSetError when the server refuses (the draft stays as it was).
- */
 export async function scheduleDraft(client: JmapClient, args: ScheduleArgs, signal?: AbortSignal): Promise<Scheduled> {
   const got = await client.call("Email/get", { ids: [args.emailId], properties: ["to", "cc", "bcc"] }, { signal });
   const email = got.list[0];
@@ -169,12 +150,6 @@ export async function scheduleDraft(client: JmapClient, args: ScheduleArgs, sign
   return { submissionId: created.id, emailId: args.emailId, sendAt: created.sendAt ?? holdUntil(args.at) };
 }
 
-/**
- * Cancel send: the submission is canceled and the message is a plain draft
- * again. "sent" when it had already gone (the reconciler then files it).
- * (onSuccessUpdateEmail does nothing on an update in Stalwart 0.16.25, so the
- * keyword goes in a second call.)
- */
 export async function cancelScheduled(client: JmapClient, submissionId: Id, emailId: Id): Promise<"canceled" | "sent"> {
   const res = await client.call("EmailSubmission/set", { update: { [submissionId]: { undoStatus: "canceled" } } });
   const refused = res.notUpdated?.[submissionId];
@@ -190,8 +165,6 @@ export async function cancelScheduled(client: JmapClient, submissionId: Id, emai
   return "canceled";
 }
 
-// ---- The Scheduled view -------------------------------------------------------------------
-
 export interface ScheduledMessage {
   submissionId: Id;
   emailId: Id;
@@ -202,7 +175,6 @@ export interface ScheduledMessage {
   to: EmailAddress[];
 }
 
-/** The messages waiting to go, soonest first: pending submissions whose message carries `$scheduled`. */
 export async function listScheduled(client: JmapClient): Promise<ScheduledMessage[]> {
   const r = client.request();
   const q = r.call("EmailSubmission/query", { filter: { undoStatus: "pending" } });
@@ -233,29 +205,19 @@ export async function listScheduled(client: JmapClient): Promise<ScheduledMessag
   return out.sort((a, b) => (a.sendAt < b.sendAt ? -1 : a.sendAt > b.sendAt ? 1 : 0));
 }
 
-// ---- Filing what went out -----------------------------------------------------------------
-
 export interface ScheduledRoles {
   drafts: Id | undefined;
   sent: Id | undefined;
 }
 
 export interface ReconcileResult {
-  /** Went out: filed in Sent. */
   filed: Id[];
-  /** Canceled, or no submission left: plain drafts again. */
   unscheduled: Id[];
-  /** The next send time still waiting (ms since epoch), or null. */
   next: number | null;
 }
 
 const RECONCILE_LIMIT = 256;
 
-/**
- * Look at every message marked `$scheduled`: one whose submission is final is
- * filed in Sent (as an ordinary send is), one whose submissions are all
- * canceled, or gone, is a plain draft again, and one still pending waits.
- */
 export async function reconcileScheduled(client: JmapClient, roles: ScheduledRoles): Promise<ReconcileResult> {
   const result: ReconcileResult = { filed: [], unscheduled: [], next: null };
   const marked = await client.call("Email/query", { filter: { hasKeyword: SCHEDULED }, limit: RECONCILE_LIMIT });
@@ -294,11 +256,6 @@ export interface ScheduledSyncOptions {
   now?: () => number;
 }
 
-/**
- * Runs reconcileScheduled while Postern is open: at start, when the window
- * regains focus, a little after the next send time, and when asked. One run
- * at a time. Only for accounts that can schedule.
- */
 export class ScheduledSync {
   readonly #client: JmapClient;
   readonly #roles: () => ScheduledRoles;
@@ -338,13 +295,11 @@ export class ScheduledSync {
     this.#clearTimer();
   }
 
-  /** A message was just scheduled here for `sendAt`: look again a little after it. */
   expect(sendAt: string | number): void {
     const at = typeof sendAt === "number" ? sendAt : Date.parse(sendAt);
     if (!Number.isNaN(at)) this.#arm(at);
   }
 
-  /** Reconcile now (a second call during a run runs once more after it). */
   run(): Promise<void> {
     if (this.#running) {
       this.#again = true;
@@ -374,14 +329,12 @@ export class ScheduledSync {
     if (!this.#started) return;
     let at = sendAt + this.#margin;
     if (at <= this.#now()) {
-      // Past its time and still waiting: back off rather than ask again at once.
       at = this.#now() + this.#overdue;
       this.#overdue = Math.min(this.#overdue * 2, OVERDUE_MAX_MS);
     } else this.#overdue = OVERDUE_FIRST_MS;
     if (this.#timerAt !== null && this.#timerAt <= at && this.#timerAt > this.#now()) return;
     this.#clearTimer();
     this.#timerAt = at;
-    // setTimeout's delay is a 32-bit count of ms (about 24.8 days); a later time re-arms on the way.
     const delay = Math.min(Math.max(0, at - this.#now()), 2_000_000_000);
     this.#timer = setTimeout(() => {
       this.#timer = null;

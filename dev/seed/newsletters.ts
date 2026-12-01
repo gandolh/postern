@@ -1,7 +1,3 @@
-// HTML newsletters with remote images. Every image host is a reserved
-// example domain: nothing here is meant to load, and Postern blocks remote
-// content by default anyway.
-
 import { PEOPLE as P, escapeHtml, seed } from "./people.ts";
 import type { Person } from "./people.ts";
 import { daysBefore } from "./types.ts";
@@ -14,7 +10,6 @@ interface Newsletter {
   host: string;
   days: number;
   unread: boolean;
-  /** Alice's labels for it. Bob, when he gets one, has it in his Inbox. */
   where: MailboxRef[];
   bobToo?: boolean;
   headline: string;

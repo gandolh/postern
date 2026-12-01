@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import { CID_ATTR } from "./sanitize";
 import { serializeEditor } from "./serialize";
 
-/** Build editor DOM from literal test markup (not message HTML). */
 function editor(html: string): HTMLDivElement {
   const root = document.createElement("div");
   const parsed = new DOMParser().parseFromString(`<body>${html}</body>`, "text/html");

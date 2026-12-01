@@ -1,7 +1,3 @@
-// Reads back a script ./generate wrote, and nothing else: anything outside
-// that layout is an error, so Postern never claims to understand a script it
-// would then rewrite differently. Whitespace and comments are free.
-
 import { decodeSieveText, DOLLAR_VARIABLE, SieveStringError } from "./escape.js";
 import { SPAM_PERCENT, VAR } from "./generate.js";
 import {
@@ -16,7 +12,6 @@ import {
 } from "./model.js";
 import { parseSyntax, SieveSyntaxError, type Argument, type Command, type Test } from "./syntax.js";
 
-/** The script is not one Postern wrote, or was changed by hand. */
 export class FilterScriptParseError extends Error {
   readonly line: number | null;
   constructor(message: string, line: number | null = null) {
@@ -30,7 +25,6 @@ function fail(message: string, at?: { line: number }): never {
   throw new FilterScriptParseError(message, at?.line ?? null);
 }
 
-/** A person's text from a string token. */
 function text(raw: string, at: { line: number }): string {
   try {
     return decodeSieveText(raw);
@@ -40,7 +34,6 @@ function text(raw: string, at: { line: number }): string {
   }
 }
 
-/** The arguments' shape as a short signature, e.g. `:contains "s" [..]`, to compare with what Postern writes. */
 function shape(args: readonly Argument[]): string {
   return args
     .map((a) => (a.kind === "tag" ? `:${a.name}` : a.kind === "number" ? "N" : a.kind === "string" ? "S" : "L"))
@@ -60,7 +53,6 @@ function rawIs(arg: Argument | undefined, ...values: string[]): boolean {
   return false;
 }
 
-/** `string :is "${name}" "1"`, or `not` of it; returns the variable name. */
 function setTest(test: Test | undefined): { name: string; negated: boolean } | null {
   if (!test) return null;
   if (test.name === "not" && test.args.length === 0 && test.tests.length === 1) {
@@ -73,8 +65,6 @@ function setTest(test: Test | undefined): { name: string; negated: boolean } | n
   const name = m?.[1];
   return name !== undefined && one.raw === "1" ? { name, negated: false } : null;
 }
-
-// ---- Criteria --------------------------------------------------------------
 
 function readCriterion(test: Test, c: FilterCriteria, seen: Set<string>): void {
   const once = (key: string) => {
@@ -122,7 +112,6 @@ function readCriterion(test: Test, c: FilterCriteria, seen: Set<string>): void {
     };
     return;
   }
-  // anyof (header :contains "subject" W, body :text :contains W): one of "has the words".
   if (test.name === "anyof" && test.args.length === 0 && test.tests.length === 2) {
     const [h, b] = test.tests as [Test, Test];
     if (
@@ -139,7 +128,6 @@ function readCriterion(test: Test, c: FilterCriteria, seen: Set<string>): void {
       return;
     }
   }
-  // not anyof (header :contains "subject" L, body :text :contains L): "doesn't have".
   if (test.name === "not" && test.args.length === 0 && test.tests.length === 1) {
     const inner = test.tests[0];
     if (inner?.name === "anyof" && inner.args.length === 0 && inner.tests.length === 2) {
@@ -172,16 +160,12 @@ function readCriteria(test: Test | undefined, at: { line: number }): FilterCrite
   return c;
 }
 
-// ---- The script -------------------------------------------------------------
-
 interface PendingFilter {
   filter: MailFilter;
-  /** Variables its block sets: label / forward wait for the delivery part. */
   wantsLabel: boolean;
   wantsForward: boolean;
 }
 
-/** `if allof (...) { addflag ...; set ...; }`: the delivery part's `if allof` holds keep and stop instead. */
 function isFilterBlock(cmd: Command): boolean {
   const block = cmd.block ?? [];
   return (
@@ -224,7 +208,6 @@ function readFilterBlock(cmd: Command, n: number): PendingFilter {
   return { filter, wantsLabel, wantsForward };
 }
 
-/** Is it exactly `fileinto [:flags "$junk"] :specialuse "<use>" "<name>"` (any fallback name)? */
 function isSpecialFileinto(cmd: Command | undefined, use: string, flags: string | null): boolean {
   if (!cmd || cmd.name !== "fileinto" || cmd.block !== null || cmd.tests.length > 0) return false;
   const expected = flags === null ? ":specialuse S S" : ":flags S :specialuse S S";
@@ -243,10 +226,6 @@ function blockIs(cmd: Command, ...checks: ((c: Command | undefined) => boolean)[
   return b.length === checks.length && checks.every((check, i) => check(b[i]));
 }
 
-/**
- * Read a script Postern wrote back into its filter set.
- * @throws FilterScriptParseError when the script is not in Postern's layout.
- */
 export function parseFilterScript(source: string): FilterSet {
   if (!isGenerated(source)) fail(`The script doesn't start with "${GENERATED_MARKER}".`);
   const format = /^# Postern filters, format (\d+)\s*$/m.exec(source);
@@ -266,7 +245,6 @@ export function parseFilterScript(source: string): FilterSet {
   let i = 0;
   const at = () => commands[i];
 
-  // require [...];
   const r = at();
   if (r?.name === "require") {
     if (
@@ -279,7 +257,6 @@ export function parseFilterScript(source: string): FilterSet {
     i++;
   }
 
-  // State: set "postern_..." ""; and set "postern_dollar" "$";
   const declared = new Set<string>();
   for (let s = at(); s?.name === "set" && s.block === null; s = at()) {
     const name = shape(s.args) === "S S" ? (s.args[0] as { raw: string }).raw : "";
@@ -292,7 +269,6 @@ export function parseFilterScript(source: string): FilterSet {
     i++;
   }
 
-  // Blocked senders.
   const blocked = at();
   if (
     blocked &&
@@ -313,7 +289,6 @@ export function parseFilterScript(source: string): FilterSet {
     i++;
   }
 
-  // Filters.
   const pending: PendingFilter[] = [];
   for (let cmd = at(); cmd && isFilterBlock(cmd); cmd = at()) {
     pending.push(readFilterBlock(cmd, pending.length + 1));
@@ -321,7 +296,6 @@ export function parseFilterScript(source: string): FilterSet {
   }
   if (pending.length > 0 && !declared.has(VAR.skip)) fail("The filters' state variables are missing.");
 
-  // Delivery.
   const labels = new Map<number, { id: string; name: string }>();
   const forwards = new Map<number, string>();
   let sawFinal = false;
@@ -393,7 +367,6 @@ export function parseFilterScript(source: string): FilterSet {
       if (forwards.has(n)) fail(`Filter ${n} has two forwarding rules.`, cmd);
       forwards.set(n, text((r.args[1] as { raw: string }).raw, r));
     } else if (v && !v.negated && v.name === VAR.skip) {
-      // if skip { if not filed { All Mail } } elsif nospam { Inbox } elsif filed { keep }
       const inner = (cmd.block ?? [])[0];
       const innerOk =
         inner &&
@@ -430,7 +403,6 @@ export function parseFilterScript(source: string): FilterSet {
   if (pending.length === 0 && (labels.size > 0 || forwards.size > 0 || sawFinal))
     fail("Delivery rules without filters.");
 
-  // include :personal :optional "name";
   for (let inc = at(); inc?.name === "include"; inc = at()) {
     if (inc.block !== null || inc.tests.length > 0 || shape(inc.args) !== ":personal :optional S")
       fail("An include Postern doesn't write.", inc);

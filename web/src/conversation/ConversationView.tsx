@@ -1,19 +1,3 @@
-// The open conversation, Gmail-style: the subject with its label chips, the
-// messages oldest first (collapsed to a line except the unread ones and the
-// newest; a long run of collapsed ones folds behind "N older messages"),
-// each message's body in a sandboxed frame, and a toolbar that acts on the
-// whole conversation. The shell renders it full width or in the reading pane.
-//
-// When the route names a message (a message row opened with
-// conversation view off), it shows that message alone, open, under the
-// conversation's subject; the toolbar, the keys and mark-read act on it alone,
-// and `j` / `k` open the next and previous message rows (list/openMessage.ts).
-// The route decides, not the pref: a link naming only the conversation (a
-// notification, "View message" after sending) shows all of it.
-//
-// Every message body is hostile: HTML only ever reaches the screen through
-// render/ (sanitised, then a sandboxed srcdoc frame). See render/srcdoc.ts.
-
 import type { Id } from "@postern/jmap";
 import { Archive, ArrowLeft, Inbox, MailOpen, ShieldAlert, ShieldCheck, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -66,18 +50,9 @@ import { useConversationStore } from "./useConversationStore";
 import { buttonClass } from "../components/ui/Button";
 
 export interface ConversationViewProps {
-  /** Where it was opened from; `route.conversationId` equals `conversationId`. `route.messageId`, if any, is the one message shown. */
   route: MailRoute;
-  /** The JMAP Thread id. */
   conversationId: string;
-  /** The label it was opened from, or null when opened from search results. */
   label: ResolvedLabel | null;
-  /**
-   * Opened from search results: the search's own scope (`in:trash` and
-   * `in:spam` show only those messages, every other search leaves them out),
-   * as the results list has it. Default "normal". A label route takes it from
-   * the label instead.
-   */
   scope?: ConversationScope["kind"];
 }
 
@@ -87,7 +62,6 @@ export function ConversationView({ route, conversationId, label, scope }: Conver
   const backHref = formatRoute(withoutConversation(route));
   const backLabel = label ? `Back to ${label.title}` : "Back to search results";
   const kind = label ? scopeKind(label) : (scope ?? "normal");
-  // One message alone, when the route names it.
   const messageId = route.messageId;
   const noun: RowNoun = messageId ? "message" : "conversation";
 
@@ -144,7 +118,6 @@ export function ConversationView({ route, conversationId, label, scope }: Conver
   );
 }
 
-/** The screen while the conversation (or the labels it needs) loads; `noun` "message" for one shown alone. */
 export function ConversationLoading({
   backHref,
   backLabel,
@@ -174,7 +147,6 @@ export function ConversationLoading({
   );
 }
 
-/** Every state of the screen has its h1; until the subject is known, a hidden one. */
 function PlaceholderHeading({ noun }: { noun: RowNoun }) {
   return (
     <h1 id="conv-subject" className="sr-only">
@@ -183,10 +155,6 @@ function PlaceholderHeading({ noun }: { noun: RowNoun }) {
   );
 }
 
-/**
- * The reader's head band: the toolbar (icon-only, with names and tooltips) and the subject, on the `row-read`
- * step, hairline-edged, with a 3 px `row-selected` rule on top. The messages scroll under it.
- */
 function ConversationToolbarShell({
   backHref,
   backLabel,
@@ -213,14 +181,12 @@ function ConversationToolbarShell({
   );
 }
 
-/** Which messages a view shows: Trash and Spam show only theirs (actions/conversation.ts). */
 function scopeKind(label: ResolvedLabel | null): ConversationScope["kind"] {
   return label?.view === "trash" ? "trash" : label?.view === "spam" ? "spam" : "normal";
 }
 
 type Item = { kind: "message"; message: ConvMessage; index: number } | { kind: "fold"; count: number; key: string };
 
-/** Fold runs of 2+ collapsed messages between the first and the last three, as Gmail does. */
 export function foldItems(
   messages: readonly ConvMessage[],
   isExpanded: (id: Id) => boolean,
@@ -250,10 +216,8 @@ export function foldItems(
 interface BodyProps {
   route: MailRoute;
   label: ResolvedLabel | null;
-  /** Which messages it shows: the label's view, or the search's scope. */
   kind: ConversationScope["kind"];
   conversationId: Id;
-  /** The one message to show alone (ConversationView checked it is in the conversation). */
   messageId?: Id;
   snapshot: ConversationSnapshot;
   loadBodies: (ids: Id[]) => void;
@@ -290,10 +254,6 @@ function ConversationBody({
     () => ({ id: conversationId, messages: snapshot.messages }),
     [conversationId, snapshot.messages],
   );
-  // A reply draft sits in the conversation it answers. The composer opens the
-  // ones in Drafts inline under the last message, so those are not
-  // also cards here, unless nothing else is left to show. Any draft shown as a
-  // card the composer leaves alone (it gets the ids through the inline slot).
   const inScope = useMemo(() => shownMessages(conversation, scope), [conversation, scope]);
   const conversationShown = useMemo(() => {
     const drafts = roles.drafts;
@@ -302,17 +262,12 @@ function ConversationBody({
     );
     return sent.length > 0 ? sent : inScope;
   }, [inScope, roles.drafts]);
-  // One message alone. Everything below that reads `shown` or
-  // `acted` (the toolbar, the keys, mark-read, the label menus) then acts on it.
   const single = useMemo(
     () => (messageId === undefined ? undefined : snapshot.messages.find((m) => m.id === messageId)),
     [messageId, snapshot.messages],
   );
   const shown = useMemo(() => (single ? [single] : conversationShown), [single, conversationShown]);
   const noun: RowNoun = single ? "message" : "conversation";
-  // The conversation's own actions (archive, delete, spam, mark unread) leave
-  // the hidden reply draft alone: the inline composer holds it, and moving it
-  // would only have its next autosave bring it back.
   const acted = useMemo<Conversation<ConvMessage>>(() => {
     if (single) return { id: conversationId, messages: [single] };
     const hidden = new Set(inScope.filter((m) => !shown.includes(m)).map((m) => m.id));
@@ -331,7 +286,6 @@ function ConversationBody({
     [backRoute],
   );
 
-  // Open at first sight: the unread messages and the newest. Messages that arrive later open too.
   const [initial] = useState(() => ({
     ids: new Set(snapshot.messages.map((m) => m.id)),
     unread: new Set(
@@ -354,16 +308,13 @@ function ConversationBody({
   const [confirmForever, setConfirmForever] = useState(false);
   const [cursor, setCursor] = useState<Id | null>(null);
 
-  // Bodies for the open messages.
   const expandedIds = shown.filter((m) => isExpanded(m.id)).map((m) => m.id);
   const expandedKey = expandedIds.join(",");
   useEffect(() => {
     if (expandedKey) loadBodies(expandedKey.split(","));
-    // loadBodies is a new closure each render; the key is what matters.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [expandedKey]);
 
-  // Mark read on open, once per conversation shown; one message shown alone marks only it.
   const opened = single ? acted : conversation;
   const markedRef = useRef(false);
   useEffect(() => {
@@ -372,12 +323,8 @@ function ConversationBody({
     void markReadOnOpen(client, opened, scope, () => void labels.store.sync());
   }, [client, opened, scope, labels.store]);
 
-  // The label menus and keys find the one message by its own id (labels/conversations.ts).
   useEffect(() => (single ? lendConversation({ id: single.id, messages: [single] }) : undefined), [single]);
 
-  // Messages that arrive while the conversation is open show open (isExpanded),
-  // so they are read too, as in Gmail: marked at once while the tab is visible,
-  // else when it comes back. No undo, as on open.
   const arrivedRef = useRef(new Set<Id>());
   const arrivedKey = shown
     .filter((m) => !initial.ids.has(m.id) && m.keywords[SEEN] !== true && isExpanded(m.id))
@@ -403,10 +350,8 @@ function ConversationBody({
     return () => document.removeEventListener("visibilitychange", onVisible);
   }, [arrivedKey, client, conversationId, conversation, scope, labels.store]);
 
-  // Focus the subject when the conversation takes the whole panel (not when it opens beside the list).
   useEffect(() => {
     if (readingPane === "none") headingRef.current?.focus({ preventScroll: true });
-    // Only on open.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -414,7 +359,6 @@ function ConversationBody({
     (m: ConvMessage): Conversation<ConvMessage>[] => [{ id: conversationId, messages: [m] }],
     [conversationId],
   );
-  // The toolbar follows what is shown: a search in Trash or Spam acts as those labels do.
   const inTrashOrSpam = kind !== "normal";
 
   const openCompose = useCallback(
@@ -425,7 +369,6 @@ function ConversationBody({
     [compose, conversationId, last],
   );
 
-  // The toasts say what is shown, whatever the list's rows are.
   const conversationActions = useMemo(
     () => ({
       archive: () => {
@@ -437,7 +380,6 @@ function ConversationBody({
         goBack(true);
       },
       reportSpam: () => {
-        // Spam's own copy (the server learns from it); roles as they are now, as the runner does.
         void actions.run(
           () => planReportSpam([acted], { kind: scope.kind, roles: rolesFrom(labels.store) }),
           REPORT_SPAM_COPY,
@@ -525,7 +467,6 @@ function ConversationBody({
     },
   });
 
-  // ---- Keyboard: n / p / u / r / a / f and the toolbar keys ----------------
   const focusMessage = useCallback(
     (id: Id) => {
       setCursor(id);
@@ -565,7 +506,6 @@ function ConversationBody({
       trash: () => latest.current.conversationActions.trash(),
       reportSpam: () => latest.current.conversationActions.reportSpam(),
       markUnread: () => latest.current.conversationActions.markUnread(),
-      // One message alone; `j` / `k` step through the message rows.
       ...(messageId === undefined
         ? {}
         : { messageId, openRow: (delta: 1 | -1) => void openNeighbourRow(latest.current.route, delta) }),
@@ -573,8 +513,6 @@ function ConversationBody({
     return setActiveConversation(controller);
   }, [conversationId, messageId]);
 
-  // ---- Header ------------------------------------------------------------------------
-  // The conversation's subject, above one message shown alone too.
   const subject = (conversationShown[0]?.subject ?? snapshot.messages[0]?.subject ?? "").trim() || "(no subject)";
   const chipList = useMemo<ChipLabel[]>(
     () => labels.labels.map((l) => ({ id: l.id, title: l.system ? l.title : l.path, system: l.system })),
@@ -583,7 +521,6 @@ function ConversationBody({
   const chips = chipLabels(labelIdsOf(opened, scope), chipList, label?.mailboxId);
   const current = route.kind === "search" ? null : route;
   const emailIds = shown.map((m) => m.id);
-  // One message alone is labelled alone, by its own id (lent above).
   const labelTargets = single ? [single.id] : [conversationId];
 
   return (

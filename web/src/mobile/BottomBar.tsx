@@ -1,7 +1,3 @@
-// The phone's bottom bar: Inbox, Starred, Sent and Labels, 64 px at the foot of the screen under 600 px.
-// Labels opens the navigation drawer with the whole tree (the top bar has no menu button on a phone), and
-// takes the menu button's place for the drawer's focus return (aria-controls="shell-nav").
-
 import type { LucideIcon } from "lucide-react";
 import { Inbox, Send, Star, Tag } from "lucide-react";
 import { formatRoute, type Route, type SystemView } from "../shell/router";

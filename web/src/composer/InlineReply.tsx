@@ -1,14 +1,3 @@
-// The reply under the last message of the open conversation (Gmail's inline
-// reply). The view calls the renderer registered by ComposerHost with
-// the conversation; this shows the inline composer for it, if one is open.
-// When the conversation holds a draft reply that no window has, the draft
-// opens here, as Gmail shows it; a draft the user closed is offered instead.
-//
-// A draft is never shown twice: the view hides reply drafts in Drafts (they
-// are this slot's), and any draft the view does show as a card
-// (`context.messageIds`) is left to the card here, and a composer holding it
-// moves to a docked window.
-
 import type { Id } from "@postern/jmap";
 import { FilePen } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
@@ -18,7 +7,6 @@ import { ComposeForm } from "./ComposeForm";
 import { COMPOSER_ATTR } from "./shortcuts";
 import { Button } from "../components/ui/Button";
 
-/** The inline reply's frame: when it goes (sent, discarded), focus returns to where it was when the reply opened. */
 function InlineFrame({ label, composeKey, children }: { label: string; composeKey: string; children: ReactNode }) {
   const ref = useRef<HTMLElement>(null);
   const opener = useRef<Element | null>(typeof document === "undefined" ? null : document.activeElement);
@@ -61,12 +49,10 @@ export function InlineReplySlot({ context }: { context: InlineReplyContext }) {
         .some((id) => cardIds.has(id)) ?? false)
     : false;
 
-  // A composer whose draft the view shows as a card goes to a window instead.
   useEffect(() => {
     if (state && shownAsCard) store.setPlacement(state.key, "docked");
   }, [store, state, shownAsCard]);
 
-  // Drafts in this conversation that no composer holds and the view does not show: open the newest here, or offer one closed earlier.
   useEffect(() => {
     if (busy) return;
     const ac = new AbortController();

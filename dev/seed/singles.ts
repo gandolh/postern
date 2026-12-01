@@ -1,7 +1,3 @@
-// One-message conversations: attachments (inline cid: images, PDF, PNG,
-// iCalendar, a ~5 MB CSV), international text, plain text, alice's Sent,
-// drafts, Spam and Trash, and bob's small mailbox.
-
 import { ics, largeCsv, pdf, png } from "./mime.ts";
 import type { Address, MessageSpec } from "./mime.ts";
 import { conversationMessageIds } from "./conversations.ts";
@@ -9,7 +5,6 @@ import { PEOPLE as P, seed } from "./people.ts";
 import { at, daysBefore } from "./types.ts";
 import type { MailboxRef, SeedEmail } from "./types.ts";
 
-/** The large attachment's size in bytes (at least). */
 export const LARGE_ATTACHMENT_BYTES = 5_000_000;
 export const LARGE_MESSAGE_ID = "survey-export@okafor.example.org";
 export const INLINE_IMAGES_MESSAGE_ID = "offsite-photos@postern.test";
@@ -17,7 +12,6 @@ export const INLINE_IMAGES_MESSAGE_ID = "offsite-photos@postern.test";
 function attachments(): SeedEmail[] {
   const out: SeedEmail[] = [];
 
-  // From bob, with inline cid: images and an attachment (`from:bob has:attachment`).
   const offsite: MessageSpec = {
     key: "offsite",
     from: P.bob,
@@ -88,7 +82,6 @@ function attachments(): SeedEmail[] {
   );
   out.push(seed({ ...contract, key: "bob/contract" }, { account: "bob", mailboxes: ["sent"] }));
 
-  // A calendar invitation: the iCalendar as an alternative part and as a file.
   const event = ics("REQUEST", {
     uid: "book-club-2026-11-06@example.org",
     summary: "Book club dinner",
@@ -118,9 +111,6 @@ function attachments(): SeedEmail[] {
     ),
   );
 
-  // An iMIP REQUEST and a CANCEL between the two dev accounts, so a
-  // REPLY reaches an organiser's mailbox the tests can read. The REQUEST's
-  // times are in Lisbon's zone (10:00 there is 10:00 UTC in November).
   const planning = ics("REQUEST", {
     uid: "q1-planning-2026-11-05@postern.test",
     summary: "Q1 planning",
@@ -178,8 +168,6 @@ function attachments(): SeedEmail[] {
     ),
   );
 
-  // The large one, for `larger:` searches and download progress. Built only
-  // when imported.
   out.push(
     seed(
       {
@@ -200,7 +188,6 @@ function attachments(): SeedEmail[] {
     ),
   );
 
-  // A booking, archived: in Receipts and Travel, not in the Inbox.
   out.push(
     seed(
       {
@@ -355,7 +342,6 @@ const ALICE_PLAIN: Simple[] = [
   },
 ];
 
-/** Alice writes to people she has no other mail from: Other contacts. */
 const ALICE_SENT: Simple[] = [
   {
     slug: "to-erin-photos",
@@ -431,7 +417,6 @@ const ALICE_SENT: Simple[] = [
   },
 ];
 
-/** Obvious, harmless junk for the Spam label. */
 const ALICE_SPAM: Simple[] = [
   {
     slug: "spam-socks",
@@ -521,7 +506,6 @@ function drafts(): SeedEmail[] {
       },
       { account: "alice", mailboxes: ["drafts"], keywords: ["$draft", "$seen"] },
     ),
-    // A reply being written in the roadmap conversation: it joins that thread.
     seed(
       {
         key: "alice/draft-roadmap-reply",
@@ -606,7 +590,6 @@ export function singles(): SeedEmail[] {
     ...international(),
     ...ALICE_PLAIN.map((s) => simple("alice", s)),
     ...ALICE_SENT.map((s) => simple("alice", s)),
-    // Bob received alice's slides mail.
     simple("bob", { ...toBob, mailboxes: ["inbox"] }),
     ...ALICE_SPAM.map((s) => simple("alice", s)),
     ...ALICE_TRASH.map((s) => simple("alice", s)),

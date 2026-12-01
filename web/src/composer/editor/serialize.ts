@@ -1,23 +1,11 @@
-// The editor's content as the HTML and text Postern sends. Written by walking
-// the editor's DOM against the same allow-list as the sanitiser, so whatever
-// the browser added while editing (stray spans, styles, ids) never goes out.
-// Images go out as `cid:` references to their parts; links keep http, https
-// and mailto only. The text alternative follows Gmail's: one line per block,
-// "> " for quotes, "- " and "1. " for list items, "[image: name]" for images,
-// "text <url>" for links whose text is not the address.
-
 import { escapeHtml, QUOTE_BLOCK_STYLE } from "@postern/jmap";
 import { safeLinkUrl } from "../../render/urls";
 import { CID_ATTR, KEPT_CLASSES } from "./sanitize";
 
 export interface SerializedBody {
-  /** The HTML body (no <html>/<body> wrapper). */
   html: string;
-  /** The text/plain alternative. */
   text: string;
-  /** Only what the user wrote: no quoted original, no signature (for the "attached" check and the empty check). */
   ownText: string;
-  /** Content-IDs of the images the HTML uses. */
   cids: string[];
 }
 
@@ -90,7 +78,6 @@ function linkHref(el: Element): string | null {
   return url && !url.startsWith("#") ? url : null;
 }
 
-/** Text accumulator that knows where lines end. */
 class TextOut {
   out = "";
   ensureLine(): void {
@@ -204,7 +191,6 @@ function finishText(text: string): string {
     .replace(/\s+$/, "");
 }
 
-/** The editor's content, ready to send. */
 export function serializeEditor(root: Element): SerializedBody {
   const cids = new Set<string>();
   const html = Array.from(root.childNodes, (c) => serializeHtml(c, cids)).join("");

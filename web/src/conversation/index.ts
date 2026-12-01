@@ -1,15 +1,3 @@
-// The conversation view. What other briefs import:
-//
-//   ConversationView                    the shell renders it
-//   applyConversationStateChange        pass every push StateChange
-//   getActiveConversation / useActiveConversation / subscribeActiveConversation
-//                                       N / p / u / r / a / f and the toolbar keys
-//   setInlineReplyRenderer / inlineReplySlotId / messageCardId
-//                                       The inline reply below the last message
-//   quoteAttribution / quotePlainText / forwardHeaderText / htmlBodyText
-//                                       Quoting, as text
-//   ConversationStore                   the data (tests, search if it previews)
-
 export { ConversationView, type ConversationViewProps } from "./ConversationView";
 export {
   applyConversationStateChange,

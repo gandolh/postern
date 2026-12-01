@@ -1,27 +1,13 @@
-// The two-step sign-in form: email and password, then the TOTP code when the
-// account has 2-step verification on. Both forms are method="post", so even a
-// submit that skipped onSubmit could never put the password in a URL. Used by the sign-in page and by the
-// session-expired dialog (where the account is fixed).
-//
-// Every attempt is a click or Enter: nothing here retries on its own, because
-// each failure counts towards Stalwart's ban. The password stays in this
-// component's state only until the code step is done, and goes when it unmounts.
-
 import type { SignInOutcome } from "@postern/jmap";
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { isRejected, signInErrorMessage, type SignInStep } from "./messages";
 
 export interface SignInFormProps {
-  /** One attempt. Resolves `mfaRequired` when the code is needed; throws SignInError otherwise. */
   onSignIn: (username: string, password: string, mfaToken?: string) => Promise<SignInOutcome>;
-  /** The fixed account, in the session-expired dialog. */
   username?: string;
-  /** The password step's heading and line under it. */
   title: string;
   subtitle: ReactNode;
-  /** 1 on the page, 2 in the dialog. */
   headingLevel?: 1 | 2;
-  /** Extra actions beside Next on the password step (Sign out, in the dialog). */
   secondary?: ReactNode;
 }
 
@@ -63,7 +49,6 @@ export function SignInForm({
         setCode("");
         setStep("code");
       }
-      // On success the caller swaps this form out.
     } catch (err) {
       setError(signInErrorMessage(err, mfaToken === undefined ? "password" : "code"));
       if (mfaToken === undefined) {
@@ -179,7 +164,6 @@ export function SignInForm({
       <p className="m-0 mb-3 text-text-muted">{subtitle}</p>
       {fixedUsername ? (
         <>
-          {/* For password managers: the account this password belongs to. */}
           <input
             className="sr-only"
             type="email"

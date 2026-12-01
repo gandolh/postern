@@ -1,15 +1,10 @@
 /* eslint-disable no-console -- a command line tool: the table is its output */
-// Contrast over the built tokens: every text and icon pair of the design, light and dark, from the `@theme` block of
-// web/src/styles/index.css. Prints a markdown table (the one in corpus/wiki/design.md) and exits 1 when a pair falls
-// under its minimum: 4.5 for text, 3 for large text, icons and UI parts.
-//   node scripts/contrast.mjs
 
 import { readFileSync } from "node:fs";
 
 const css = readFileSync(new URL("../web/src/styles/index.css", import.meta.url), "utf8");
 const theme = css.slice(css.indexOf("@theme static"), css.indexOf("@layer base"));
 
-/** token name -> [light, dark] hex. */
 const tokens = new Map();
 for (const m of theme.matchAll(/--color-([a-z-]+):\s*light-dark\(\s*(#[0-9a-fA-F]{6}),\s*(#[0-9a-fA-F]{6})\s*\)/g))
   tokens.set(m[1], [m[2], m[3]]);
@@ -25,7 +20,6 @@ const ratio = (a, b) => {
   return (hi + 0.05) / (lo + 0.05);
 };
 
-// [foreground, background, minimum, note]
 const PAIRS = [
   ["text", "surface", 4.5],
   ["text", "canvas", 4.5],

@@ -1,5 +1,3 @@
-// The cast of the seed and the helpers every curated message uses.
-
 import { buildMessage, rfc5322Date } from "./mime.ts";
 import type { Address, MessageSpec } from "./mime.ts";
 import type { MailboxRef, SeedEmail } from "./types.ts";
@@ -47,11 +45,6 @@ export interface MessageOptions {
   receivedAt?: Date;
 }
 
-/**
- * A SeedEmail from a MessageSpec. Mail from outside postern.test gets the
- * Authentication-Results line Stalwart writes for a clean sender, so "Show
- * original" has something to show.
- */
 export function seed(spec: MessageSpec, opts: MessageOptions): SeedEmail {
   const incoming = !spec.from.email.endsWith("@postern.test");
   const d = domainOf(spec.from.email);

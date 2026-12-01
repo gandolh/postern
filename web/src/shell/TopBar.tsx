@@ -1,6 +1,3 @@
-// The top bar: menu toggle and mark, the search box, the status slot, help,
-// settings and the account menu.
-
 import { CircleHelp, Menu, Settings } from "lucide-react";
 import { useHelpSheet } from "../keys";
 import { SearchBox } from "../search/SearchBox";
@@ -12,7 +9,6 @@ import { StatusSlot } from "./status";
 
 export interface TopBarProps {
   route: Route;
-  /** Under 600 px: no menu button (the bottom bar's Labels opens the navigation), no brand, no help. */
   phone: boolean;
   navExpanded: boolean;
   onToggleNav: () => void;
@@ -55,7 +51,6 @@ export function TopBar({ route, phone, navExpanded, onToggleNav }: TopBarProps) 
       </div>
       <div className="ml-auto flex flex-none items-center gap-1">
         <StatusSlot />
-        {/* shell-help: hidden on phones (mobile.css), where the shortcuts it lists don't apply. */}
         <IconButton className="max-sm:hidden" label="Help" icon={CircleHelp} onClick={help.open} />
         <IconButton
           label="Settings"

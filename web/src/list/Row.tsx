@@ -1,9 +1,3 @@
-// One conversation row, three lines: the senders and the date; the label chips and the subject (which wraps
-// before it is cut); the snippet, faded at the edge. An unread row hangs a patina dot in the gutter beside the
-// checkbox and is bold; star and Important stack in the right padding; archive, delete and read/unread take
-// the date's place on hover. At least `--row-height` tall: a long subject makes the row taller, so the list
-// measures its rows (useVirtualRows).
-
 import type { Id } from "@postern/jmap";
 import { Archive, Bookmark, Mail, MailOpen, Paperclip, Star, Trash2 } from "lucide-react";
 import { Fragment, memo, useMemo, type DragEvent, type MouseEvent, type ReactNode } from "react";
@@ -33,35 +27,26 @@ import { formatSnoozeTime } from "../snooze/times";
 import { getActiveList } from "./registry";
 import type { ConversationRow, RowMessage } from "./types";
 
-/** What every row shares: the view, the account, the clock. */
 export interface RowContext {
   scope: ConversationScope;
-  /** The signed-in address, shown as "me". */
   me: string;
   senderMode: SenderMode;
-  /** The list's own test for a message (Sent: in Sent), to name the recipients of the right messages. */
   matches?: (message: RowMessage) => boolean;
-  /** Every label, in the navigation's order, for the chips. */
   labels: readonly ChipLabel[];
-  /** The label being viewed: no chip for it. */
   currentLabelId: Id | undefined;
   now: Date;
   canArchive: boolean;
   deleteForever: boolean;
-  /** Replace the subject and snippet. */
   renderSubject?: (row: ConversationRow) => ReactNode;
 }
 
-/** The list's handlers, stable for the list's lifetime. */
 export interface RowHandlers {
-  /** The checkbox; `range` with Shift. */
   onSelect(id: Id, index: number, range: boolean): void;
   onOpen(row: ConversationRow): void;
   onFocus(id: Id): void;
   onStar(row: ConversationRow): void;
   onImportant(row: ConversationRow): void;
   onArchive(row: ConversationRow): void;
-  /** Delete, or Delete forever in Trash and Spam. */
   onDelete(row: ConversationRow): void;
   onToggleRead(row: ConversationRow): void;
 }
@@ -70,21 +55,17 @@ export interface RowProps {
   row: ConversationRow;
   index: number;
   selected: boolean;
-  /** The conversation open beside the list. */
   open: boolean;
-  /** Holds the list's tab stop (roving focus). */
   tabbable: boolean;
   context: RowContext;
   handlers: RowHandlers;
 }
 
-/** Clicks on these do their own thing, not open the conversation. */
 function isControl(target: EventTarget, row: HTMLElement): boolean {
   const control = (target as Element).closest?.("button, input, a, label");
   return control !== null && control !== undefined && row.contains(control);
 }
 
-/** A label chip, in the label's colour when the owner gave it one on this device. */
 function Chip({ chip }: { chip: ChipLabel }) {
   const color = useLabelColor(chip.id);
   return (
@@ -97,7 +78,6 @@ function Chip({ chip }: { chip: ChipLabel }) {
   );
 }
 
-/** Dragging a row onto a label in the navigation: the row, or the whole selection when the row is part of it. */
 function startDrag(event: DragEvent, row: ConversationRow, selected: boolean): void {
   const list = getActiveList();
   const picked = selected && list ? [...list.selectedIds] : [];
@@ -170,7 +150,6 @@ export const ConversationRowView = memo(function ConversationRowView({
       important: isImportant(row, scope),
       senders: summarizeSenders(inList.length ? inList : shown, me, senderMode),
       chips: chipLabels(labelIdsOf(row, scope), labels, currentLabelId),
-      // A snoozed conversation says when it comes back.
       snoozed: snoozedUntil(shown),
     };
   }, [row, scope, me, senderMode, matches, labels, currentLabelId]);
@@ -339,7 +318,6 @@ export const ConversationRowView = memo(function ConversationRowView({
   );
 });
 
-/** A row not loaded yet: three still bars where the sender, subject and snippet go. */
 export function PlaceholderRow({ index }: { index: number }) {
   return (
     <div

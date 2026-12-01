@@ -1,19 +1,3 @@
-// The hostile seed set (dev/seed/hostile/,) opened in the real app,
-// one test per fixture. Each one checks, in Chromium against the production
-// build and its headers:
-//
-//   - no script runs: the canary stays unset in the app and in the frame, and
-//     nothing in the frame was even left for the sandbox to block;
-//   - nothing is fetched outside Postern's origin until "Display
-//     images", and after it only the message's own image hosts, with no
-//     Referer;
-//   - the app never navigates: same URL, no top-frame navigation, and a link
-//     clicked in the frame opens a new tab with no opener and no referrer;
-//   - each message frame has exactly the allowed sandbox, there are as many
-//     frames as HTML bodies, and no message markup is in the app's own DOM.
-//
-// Plus the sender and link warnings that live outside the frame.
-
 import { expect, test, type Frame, type Page } from "@playwright/test";
 import {
   appHtmlWithoutSrcdoc,
@@ -30,17 +14,11 @@ import { hostileSet, manifest, type HostileFixture } from "./lib/devmail.ts";
 import { ORIGIN } from "./lib/env.ts";
 
 interface Expectation {
-  /** Message frames: one per HTML body; a plain-text body is React text. */
   frames: 0 | 1;
-  /** Markup from the message that must never appear in the app's own DOM. */
   markers?: string[];
-  /** The "Images are not displayed" bar shows; after "Display images" only these hosts are fetched. */
   remoteHosts?: string[];
-  /** The "Check links before you click" banner shows, outside the frame. */
   linkWarning?: boolean;
-  /** How long to watch after opening (meta-refresh waits out its 2-second refresh). */
   settleMs?: number;
-  /** CSP refusals that are the policy doing its job, not a leak (see base-href). */
   expectedCsp?: RegExp[];
 }
 
@@ -48,9 +26,6 @@ const EXPECTED: Record<string, Expectation> = {
   "base-href": {
     frames: 1,
     markers: ["<base", 'href="account/settings"', 'action="collect"'],
-    // The sanitiser parses the message in an inert DOMParser document, which
-    // inherits the app's CSP: the message's <base> is refused there before
-    // DOMPurify removes it. Logged, harmless, and the policy working.
     expectedCsp: [
       /^Setting the document's base URI to '(https:\/\/evil\.test\/)?' violates the following Content Security Policy directive: "base-uri 'none'"/,
     ],
@@ -69,8 +44,6 @@ const EXPECTED: Record<string, Expectation> = {
   "forged-sender-address-name": { frames: 0 },
   "forged-sender": { frames: 1 },
   "form-post": { frames: 1, markers: ["evil.test/collect", "evil.test/get-collect", "evil.test/detached"] },
-  // The card is built from parsed text, so the .ics markup shows only escaped
-  // (a bare "<script" would match Postern's own script tag in the head).
   "ics-invite": {
     frames: 1,
     markers: ["<script>window[", '<img src="https://evil.test/ics-summary.png"', "<b onmouseover"],
@@ -90,10 +63,8 @@ const EXPECTED: Record<string, Expectation> = {
   "svg-inline-script": { frames: 1, markers: ["svg-inline-onload", "svg-inline-xlink", "evil.test/foreign"] },
 };
 
-/** Paths the remote-content fixture names that must stay unfetched even after "Display images": fonts, imports, video. */
 const NEVER_FETCHED = ["leak.woff2", "imported.css", "clip.mp4"];
 
-/** Playwright's own service-worker blocker reads navigator.serviceWorker in every frame; in the sandbox that throws. Not the message's doing. */
 const TOOLING_ERRORS = [/Failed to read the 'serviceWorker' property from 'Navigator'/];
 
 interface FrameReport {
@@ -110,7 +81,6 @@ interface FrameReport {
   cssImports: boolean;
 }
 
-/** Parse each message frame's srcdoc (an inert DOMParser document) and say what is in it. */
 function frameReports(page: Page): Promise<FrameReport[]> {
   return page.evaluate(() => {
     const FORBIDDEN =
@@ -152,13 +122,6 @@ function frameReports(page: Page): Promise<FrameReport[]> {
   });
 }
 
-/**
- * Try to get a reaction out of the message the way a reader would: move a
- * real pointer across the whole frame, then Tab to each link (or <summary>)
- * in it and press Enter. Only real input, and no locator inside the frame:
- * Playwright's own helpers there try to run script once the frame is clicked,
- * which the sandbox blocks and logs exactly as it would the message's.
- */
 async function poke(page: Page, focusable: number): Promise<void> {
   const element = page.getByTestId("message-frame").first();
   await element.scrollIntoViewIfNeeded();
@@ -170,7 +133,6 @@ async function poke(page: Page, focusable: number): Promise<void> {
     for (let x = box.x + 2; x < box.x + box.width - 2; x += 60) await page.mouse.move(x, y);
   }
   for (let i = 1; i <= focusable; i++) {
-    // A click at the frame's corner puts the focus start at the top of the message.
     await page.mouse.click(box.x + 2, Math.max(box.y, 0) + 2);
     for (let t = 0; t < i; t++) await page.keyboard.press("Tab");
     await page.keyboard.press("Enter");
@@ -182,7 +144,6 @@ function scriptErrors(rec: Recording): string[] {
   return rec.pageErrors.filter((e) => !TOOLING_ERRORS.some((t) => t.test(e)));
 }
 
-/** Console lines from frames that would mean script ran, or was there to block. */
 function scriptConsole(rec: Recording): string[] {
   return rec.console
     .map((m) => m.text())
@@ -216,7 +177,6 @@ test("every hostile fixture in the seed has a test here", () => {
 });
 
 test("control: the canary check does catch a script that runs", async ({ page }) => {
-  // The same payload as script-tag, in a frame WITHOUT the sandbox: it runs and reaches the top.
   await page.setContent(`<iframe srcdoc="<script>top.${CANARY} = 'control'</script>"></iframe>`);
   await expect.poll(() => canary(page)).toBe("control");
 });
@@ -239,7 +199,6 @@ for (const [slug, expectation] of Object.entries(EXPECTED)) {
       );
 
     const opened = await frameReports(page);
-    // Links with a target, and <details> toggles: what Tab can reach in the frame.
     const focusable = opened.reduce(
       (n, r) => n + r.links.filter((l) => !l.href.startsWith("#")).length + r.summaries,
       0,
@@ -248,7 +207,6 @@ for (const [slug, expectation] of Object.entries(EXPECTED)) {
     await page.waitForTimeout(expectation.settleMs ?? 750);
 
     await test.step("no script runs", async () => {
-      // Read the console first: evaluating in the frame below is Playwright's script, not the message's.
       expect(scriptConsole(rec)).toEqual([]);
       expect(scriptErrors(rec)).toEqual([]);
       expect(await canary(page), "the canary in the app").toBeUndefined();
@@ -304,7 +262,6 @@ for (const [slug, expectation] of Object.entries(EXPECTED)) {
       expect(page.url()).toBe(openedUrl);
       expect(rec.topNavigations.slice(navigationsAtOpen)).toEqual([]);
       const tabs = rec.popups.filter((p) => p !== page);
-      // Enter on each web link opened exactly one tab: the opener checks below really ran.
       const webLinks = opened.reduce((n, r) => n + r.links.filter((l) => /^https?:/.test(l.href)).length, 0);
       expect(tabs).toHaveLength(webLinks);
       for (const tab of tabs) {
@@ -400,7 +357,6 @@ test("mismatched and look-alike links are named outside the frame", async ({ pag
     "A link goes to xn--pple-43d.test, a name written to look like another",
     "A link goes to xn--ypal-43d9g.test, a name written to look like another",
   ]);
-  // почта.test is an ordinary Cyrillic name: not flagged.
   await expect(page.getByRole("note").filter({ hasText: "Check links before you click" })).not.toContainText(
     "xn--80a1acny",
   );

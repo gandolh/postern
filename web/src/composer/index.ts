@@ -1,12 +1,3 @@
-// The composer. The shell imports:
-//   <ComposerProvider>   around the shell
-//   <ComposerHost />     once, in the bottom-right layer
-//   useCompose()         { open(options?: ComposeOptions) }
-//
-// The keys: composeNew (c), composeFromConversation (r / a / f),
-// sendFocusedComposer (Ctrl+Enter), isTypingInComposer, getComposer.
-// Contacts: ./recipients.ts is the autocomplete seam.
-
 export {
   ComposerProvider,
   useCompose,

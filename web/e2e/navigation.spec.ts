@@ -1,8 +1,3 @@
-// The phone navigation drawer (Base UI's Drawer): it opens from the menu button
-// and takes focus; Escape, a swipe to the left, a press on the backdrop and a
-// link press close it; focus returns to the menu button. Touch input goes through
-// the DevTools protocol, as a phone's would.
-
 import { expect, test, type Page } from "@playwright/test";
 import { goTo, signIn, stubOutsideWorld } from "./lib/app.ts";
 
@@ -33,32 +28,27 @@ test("the navigation drawer opens, takes focus, and closes four ways with focus 
   const drawer = page.getByRole("dialog", { name: "Navigation" });
   await expect(page.getByRole("grid", { name: "Conversations in Inbox" })).toBeVisible();
 
-  // Open: focus goes to the first control inside, Compose.
   await menu.click();
   await expect(drawer).toBeVisible();
   await expect(drawer.getByRole("button", { name: "Compose" })).toBeFocused();
   await expect(drawer.getByRole("link", { name: /^Starred/ })).toBeVisible();
 
-  // Escape.
   await page.keyboard.press("Escape");
   await expect(drawer).toBeHidden();
   await expect(menu).toBeFocused();
 
-  // A swipe to the left.
   await menu.click();
   await expect(drawer).toBeVisible();
   await swipeLeft(page, 400);
   await expect(drawer).toBeHidden();
   await expect(menu).toBeFocused();
 
-  // A press on the backdrop, to the right of the panel.
   await menu.click();
   await expect(drawer).toBeVisible();
   await page.mouse.click(340, 400);
   await expect(drawer).toBeHidden();
   await expect(menu).toBeFocused();
 
-  // A link press closes it and goes there.
   await menu.click();
   await drawer.getByRole("link", { name: /^Starred/ }).click();
   await expect(drawer).toBeHidden();

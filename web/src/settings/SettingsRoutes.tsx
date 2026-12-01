@@ -1,10 +1,3 @@
-// The settings pages the shell renders for #settings/<section>: General,
-// Accounts, Labels (the manager), Filters.
-// Settings apply as you change them; there is no Save button.
-//
-// Importing this module starts the per-device persistence of the display
-// settings (the shell imports this file statically, so it runs at load).
-
 import { FiltersSettings } from "../filters/FiltersSettings";
 import { LabelManager } from "../labels/LabelManager";
 import { PrefsHost, startDisplayPersistence, startPrefs } from "../prefs";
@@ -16,7 +9,6 @@ startDisplayPersistence();
 startPrefs();
 
 export interface SettingsRoutesProps {
-  /** The section in the URL: general, accounts, labels, filters. Unknown sections show General. */
   section: string;
 }
 

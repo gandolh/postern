@@ -1,6 +1,4 @@
 // @vitest-environment jsdom
-// The shell over a scripted Mailbox/get: labels and counts, the layout states,
-// routes, the account menu, the toast and the theme attributes.
 
 import { JmapNetworkError, type JmapClient, type Mailbox } from "@postern/jmap";
 import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
@@ -120,7 +118,6 @@ describe("the navigation", () => {
     expect(within(nav).getByRole("button", { name: "Less" })).toBeTruthy();
   });
 
-  // A smoke test: the click must not throw.
   // eslint-disable-next-line vitest/expect-expect
   it("calls the composer from Compose", async () => {
     const user = userEvent.setup();

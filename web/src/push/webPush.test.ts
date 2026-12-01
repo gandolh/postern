@@ -1,7 +1,4 @@
 // @vitest-environment jsdom
-// The Web Push flows against fakes: a browser PushManager, Stalwart's
-// PushSubscription methods, and the service worker's verification message
-// delivered the way register.ts receives it.
 
 import { JmapSetError, type Id, type PushSubscription, type PushSubscriptionCreate } from "@postern/jmap";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -55,11 +52,9 @@ class FakeManager implements PushManagerLike {
   }
 }
 
-/** Stalwart's PushSubscription methods, in memory. Sends the verification "push" through the worker path. */
 class FakeServer implements PushServer {
   subs = new Map<Id, Partial<PushSubscription> & { code: string; verified: boolean; url: string }>();
   next = 1;
-  /** How the worker would hand the code to the page; null = the push never arrives. */
   deliver: ((id: Id, code: string) => void) | null = (id, code) =>
     handleWorkerMessage({ type: PUSH_VERIFICATION, pushSubscriptionId: id, verificationCode: code }, []);
   calls: string[] = [];
@@ -96,7 +91,6 @@ class FakeServer implements PushServer {
       code,
       verified: false,
     });
-    // Stalwart pushes the code to the endpoint right away; the worker posts it to the page.
     const deliver = this.deliver;
     if (deliver) queueMicrotask(() => deliver(id, code));
     return { id };
@@ -179,7 +173,7 @@ describe("turning it on", () => {
     const create = server.create.bind(server);
     server.create = async (sub) => {
       const made = await create(sub);
-      await Promise.resolve(); // let the push land first
+      await Promise.resolve();
       return made;
     };
     const push = webPush({ inbox });
@@ -284,7 +278,7 @@ describe("signing in again", () => {
 
   it("makes a new one when the browser re-subscribed, and drops the old one", async () => {
     await webPush().enable();
-    manager.current = null; // e.g. unsubscribed by an idle sign-out
+    manager.current = null;
     server.calls = [];
     await webPush().refresh();
     expect(server.calls).toEqual(["get", "destroy s1", "create s2", "verify s2"]);
@@ -389,7 +383,6 @@ describe("VerificationInbox", () => {
     vi.useFakeTimers();
     const inbox = new VerificationInbox();
     const waiting = inbox.waitFor("s1", 500);
-    // The rejection handler must be attached before the timer fires and awaited after, so the assertion is held, not awaited here.
     // eslint-disable-next-line vitest/valid-expect
     const check = expect(waiting).rejects.toThrow(/No verification code/);
     await vi.advanceTimersByTimeAsync(500);

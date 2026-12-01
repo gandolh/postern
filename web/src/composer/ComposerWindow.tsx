@@ -1,9 +1,3 @@
-// One composer window: docked bottom-right, minimised to its title bar, or
-// full screen. It is a <dialog>: non-modal while docked (the mail stays
-// usable), modal in full screen (the page behind is inert, Escape returns to
-// docked). Switching between them keeps the same element, so the body and its
-// undo history survive.
-
 import { Maximize2, Minimize2, Minus, X } from "lucide-react";
 import { useId, useLayoutEffect, useRef, useState, type DragEvent, type KeyboardEvent } from "react";
 import { IconButton } from "../shell/IconButton";
@@ -29,7 +23,6 @@ export function ComposerWindow({ state }: { state: ComposeSnapshot }) {
   const minimised = placement === "minimised";
   const fullscreen = placement === "fullscreen";
 
-  // Closing returns focus to where it was when the window opened (the list row, the Reply button).
   const opener = useRef<Element | null>(typeof document === "undefined" ? null : document.activeElement);
   useLayoutEffect(() => {
     const from = opener.current;
@@ -45,7 +38,6 @@ export function ComposerWindow({ state }: { state: ComposeSnapshot }) {
     };
   }, []);
 
-  // Modal in full screen, non-modal otherwise; the same element throughout.
   useLayoutEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
@@ -68,7 +60,6 @@ export function ComposerWindow({ state }: { state: ComposeSnapshot }) {
 
   function onKeyDown(event: KeyboardEvent<HTMLDialogElement>): void {
     if (event.key !== "Escape" || event.defaultPrevented) return;
-    // Escape in a question asked over the window (a confirm dialog) is that dialog's.
     if (event.target instanceof Element && event.target.closest("dialog") !== event.currentTarget) return;
     event.preventDefault();
     if (fullscreen) store.setPlacement(state.key, "docked");
@@ -85,7 +76,6 @@ export function ComposerWindow({ state }: { state: ComposeSnapshot }) {
       aria-labelledby={titleId}
       {...{ [COMPOSER_ATTR]: state.key }}
       onCancel={(e) => {
-        // Escape on the modal (full screen) window: back to docked, not closed.
         e.preventDefault();
         store.setPlacement(state.key, "docked");
       }}

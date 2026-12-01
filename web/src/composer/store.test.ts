@@ -1,8 +1,4 @@
 // @vitest-environment jsdom
-// The composer's store and sessions over a fake JMAP server: drafts autosave
-// and replace themselves, close keeps the draft, discard destroys it, send is
-// held for Undo and then submitted with onSuccessUpdateEmail, replies and
-// forwards carry the right recipients, subject, threading, quote and files.
 
 import { JmapClient, SessionExpiredError } from "@postern/jmap";
 import type { ToastOptions } from "../components/ui/Toast";
@@ -116,7 +112,6 @@ describe("a new message", () => {
       keywords: { $draft: true, $seen: true },
       from: [alice],
     });
-    // The invalid chip stays on screen but is never written to the draft.
     expect(s.state.to.map((r) => r.valid)).toEqual([true, false]);
     expect(syncs).toBeGreaterThan(0);
   });
@@ -424,7 +419,6 @@ describe("drafts", () => {
     expect(s.state.inline.map((f) => [f.cid, f.blobId])).toEqual([["pic@postern", "B-img"]]);
     expect(s.cidUrls().get("pic@postern")).toMatch(/^blob:/);
     expect(store.open({ draftId: "D1" })).toBe(s);
-    // Saving again keeps the same Message-ID and the inline image.
     s.setSubject("Half written, now more");
     await store.close(s.key);
     const [draft] = drafts();
@@ -560,7 +554,6 @@ describe("review fixes", () => {
     const d = await savedDraft();
     const inline = store.open({ draftId: d, threadId: "T", display: "inline" });
     await ready(inline.key);
-    // Reply pressed on the draft's card: the same composer, not a second one.
     expect(store.open({ mode: "reply", emailId: d, threadId: "T" })).toBe(inline);
     expect(store.getSnapshot()).toHaveLength(1);
     inline.setSubject("edit A");
@@ -784,7 +777,6 @@ describe("signing out (user or idle) while the tokens still work", () => {
     expect(server.submissions).toHaveLength(1);
     expect(server.emails.get(s.draftId!)!.mailboxIds).toEqual({ [MAILBOXES.sent]: true });
     expect(store.outbox.busy).toBe(false);
-    // No toasts on the way out, and z no longer reaches the send.
     expect(toasts).toHaveLength(shown);
     expect(peekUndo()).toBeNull();
   });
@@ -846,7 +838,6 @@ describe("Undo send in the shared undo list (z and the toast)", () => {
     expect(toasts.at(-1)?.message).toBe("Sending undone.");
     expect(archive.undo).not.toHaveBeenCalled();
     expect(server.submissions).toHaveLength(0);
-    // z undid the most recent action; pressing it again does not reach further back.
     expect(await undoLast()).toBe(false);
   });
 

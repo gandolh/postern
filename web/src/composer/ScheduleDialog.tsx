@@ -1,9 +1,3 @@
-// "Schedule send", from the menu beside Send: Gmail's three
-// choices with their times, and "Pick date and time". Times are this
-// browser's time zone; Postern keeps no time zone of its own for the account.
-// A modal dialog through components/ui/Modal, so it opens inside the composer window
-// when that is full screen.
-
 import { useId, useMemo, useState } from "react";
 import { Modal } from "../components/ui/Modal";
 import { checkSendTime, formatSendTime, schedulePresets } from "../send/schedule";
@@ -11,11 +5,9 @@ import { Button } from "../components/ui/Button";
 import { Input } from "../components/ui/Input";
 
 export interface ScheduleDialogProps {
-  /** How far ahead the server lets a message wait, in ms. */
   maxMs: number;
   onSchedule: (at: Date) => void;
   onCancel: () => void;
-  /** For tests. */
   now?: () => Date;
 }
 
@@ -23,12 +15,10 @@ function pad(n: number): string {
   return String(n).padStart(2, "0");
 }
 
-/** A date input's value (local), YYYY-MM-DD. */
 function dateValue(d: Date): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
-/** The local time the two inputs name. */
 function picked(date: string, time: string): Date {
   const [y, m, d] = date.split("-").map(Number);
   const [hh, mm] = time.split(":").map(Number);
@@ -42,7 +32,6 @@ export function ScheduleDialog({ maxMs, onSchedule, onCancel, now = () => new Da
   const [opened] = useState(now);
   const presets = useMemo(() => schedulePresets(opened), [opened]);
   const [picking, setPicking] = useState(false);
-  /** Back from the picker: focus goes to the first choice again. */
   const [returned, setReturned] = useState(false);
   const tomorrow = presets[0]?.at ?? opened;
   const [date, setDate] = useState(dateValue(tomorrow));
@@ -65,7 +54,6 @@ export function ScheduleDialog({ maxMs, onSchedule, onCancel, now = () => new Da
       disablePointerDismissal
       onClose={onCancel}
       onKeyDown={(event) => {
-        // Escape is this dialog's, not the composer window's around it.
         if (event.key === "Escape") {
           event.preventDefault();
           event.stopPropagation();

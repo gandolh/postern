@@ -1,6 +1,4 @@
 // @vitest-environment jsdom
-// The toast wrapper holds the app's rules: one at a time, Undo, the timer that
-// pauses, and the live region that is in the page before the first toast.
 
 import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";

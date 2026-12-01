@@ -1,6 +1,4 @@
 // @vitest-environment jsdom
-// Modal holds logic of its own: the Escape guard, initial focus, pointer
-// dismissal for forms and the layer a dialog opens in.
 
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -32,7 +30,6 @@ function Host(props: Partial<ModalProps> & { field?: boolean }) {
             aria-label="Field"
             data-autofocus
             onKeyDown={(e) => {
-              // A field's own list uses Escape (a combobox): the dialog isn't asked.
               if (props.field && e.key === "Escape") e.preventDefault();
             }}
           />
@@ -42,7 +39,6 @@ function Host(props: Partial<ModalProps> & { field?: boolean }) {
   );
 }
 
-/** Base UI moves focus in a frame after it mounts. */
 const focusedField = () =>
   waitFor(() => expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Field" })));
 
@@ -106,7 +102,6 @@ describe("Modal", () => {
     const inside = document.createElement("button");
     native.append(inside);
     document.body.append(native);
-    // jsdom's selector engine doesn't know :modal: stand it in for this dialog.
     const matches = Element.prototype.matches;
     const spy = vi.spyOn(Element.prototype, "matches").mockImplementation(function (this: Element, selector: string) {
       return selector === "dialog:modal" ? this === native : matches.call(this, selector);

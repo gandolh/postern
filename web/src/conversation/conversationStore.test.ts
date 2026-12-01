@@ -1,7 +1,3 @@
-// The open conversation's store over the fake JMAP server: a refresh never
-// wipes an optimistic patch whose write is still out (the star does not
-// flicker off and on), and nothing sticks once the write has settled.
-
 import { afterEach, describe, expect, it } from "vitest";
 import { publishMailChange, publishPending } from "../actions/bus";
 import { fakeEmail, FakeMail, MAILBOXES } from "../actions/fakeMail";
@@ -40,11 +36,9 @@ describe("optimistic patches over a refresh", () => {
     const answered = publishPending({ e1: STAR });
     expect(starred("e1")).toBe(true);
 
-    // Another action's "settled" (or a push) refreshes while the star is on the wire.
     await store.refresh();
     expect(starred("e1")).toBe(true);
 
-    // The write lands and settles: the server's copy has it.
     mail.mutate((emails) => {
       emails.get("e1")!.keywords["$flagged"] = true;
       return { updated: ["e1"] };
@@ -53,7 +47,6 @@ describe("optimistic patches over a refresh", () => {
     await store.refresh();
     expect(starred("e1")).toBe(true);
 
-    // Nothing sticks: another device takes the star off later, and it goes.
     mail.mutate((emails) => {
       delete emails.get("e1")!.keywords["$flagged"];
       return { updated: ["e1"] };
@@ -75,7 +68,6 @@ describe("optimistic patches over a refresh", () => {
     const { store, starred } = await open();
     const answered = publishPending({ e1: STAR });
     const refreshing = store.refresh();
-    // The server refuses: release it, then publish the inverse, as the runner does.
     answered();
     publishMailChange({ kind: "patch", update: { e1: UNSTAR } });
     await refreshing;

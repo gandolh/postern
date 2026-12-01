@@ -1,18 +1,10 @@
-// An icon-only button (or link) with an accessible name and a hover tooltip.
-// Every icon-only control in the app uses it, so none ships without a label.
-//
-//   <IconButton label="Archive" icon={Archive} onClick={...} />
-//   <IconButton label="Settings" icon={Settings} href="#settings/general" />
-
 import type { LucideIcon } from "lucide-react";
 import { forwardRef, type AnchorHTMLAttributes, type ButtonHTMLAttributes } from "react";
 import { cn } from "../lib/cn";
 
 interface Common {
-  /** The accessible name, and the tooltip text. */
   label: string;
   icon: LucideIcon;
-  /** Show the tooltip (default true). `start` / `end` align it to that edge, for buttons near the screen's edge. */
   tooltip?: boolean | "start" | "end";
 }
 
@@ -25,7 +17,6 @@ const BASE = [
   "max-sm:size-11",
 ].join(" ");
 
-/** The tooltip under the button, on hover and keyboard focus: a pseudo-element that shows `data-tooltip`. */
 const TOOLTIP = [
   "after:pointer-events-none after:absolute after:top-[calc(100%+0.25rem)] after:left-1/2 after:z-tooltip",
   "after:-translate-x-1/2 after:-translate-y-0.5 after:rounded-sm after:bg-inverse after:px-2 after:py-1",
@@ -39,7 +30,6 @@ const TOOLTIP = [
   "data-[tooltip-align=end]:after:right-0 data-[tooltip-align=end]:after:left-auto data-[tooltip-align=end]:after:translate-x-0",
 ].join(" ");
 
-/** The classes of an icon-only button, for a control that is not an `IconButton` (a Base UI trigger, a tool in a toolbar). */
 export function iconButtonClass(className?: string, tooltip: boolean | "start" | "end" = true): string {
   return cn(BASE, tooltip && TOOLTIP, className);
 }

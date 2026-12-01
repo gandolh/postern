@@ -1,8 +1,3 @@
-// React access to labelPrefs.ts for the signed-in account.
-//
-//   useLabelPrefs()      { prefs, setPref(labelId, patch) }, re-rendering on change
-//   useLabelColor(id)    a label's palette key or undefined (chips, the navigation)
-
 import type { Id } from "@postern/jmap";
 import { useCallback, useMemo, useSyncExternalStore } from "react";
 import { useAccount } from "../auth";

@@ -1,14 +1,3 @@
-// Gmail-style search to an Email/query filter. Pure and deterministic: `now`
-// is injected and nothing throws, whatever the input.
-//
-// Grammar (what Gmail does):
-//   search  := item*                    adjacent items are ANDed
-//   item    := unary ("OR" unary)*      OR binds tighter than the space, as in Gmail
-//   unary   := "-"? atom
-//   atom    := word | "phrase" | name:value | name:"phrase" | name:(a b) | (search) | {a b}
-// `{a b}` is `a OR b`. Bare words and phrases go to `text`. An operator
-// Postern does not know falls back to plain text, with a warning.
-
 import type { Id } from "../types/core.js";
 import type { EmailFilter, EmailFilterCondition } from "../types/mail.js";
 import { parseSearchDate, parseSize, subtractAge, toUtcDate } from "./dates.js";
@@ -25,7 +14,6 @@ const SEEN = "$seen";
 const FLAGGED = "$flagged";
 const IMPORTANT = "$important";
 
-/** Gmail operators Stalwart 0.16 cannot honour (no header search, no classifier, no per-part search). */
 const UNSUPPORTED = new Map<string, string>([
   ["rfc822msgid", "Stalwart can't search message headers"],
   ["list", "Stalwart can't search message headers"],
@@ -71,7 +59,6 @@ class Parser {
   #pos = 0;
   readonly #warnings: SearchWarning[] = [];
   readonly #terms: string[] = [];
-  /** Mailbox ids named by a positive `in:` / `label:`. */
   readonly #named = new Set<Id>();
   #anywhere = false;
 
@@ -116,10 +103,6 @@ class Parser {
     return this.#tokens[this.#pos];
   }
 
-  /**
-   * Items up to the closing token. `or`: every item is an alternative
-   * (braces). `ctx`: an operator name that every bare word inside applies to.
-   */
   #sequence(until: "eof" | "rparen" | "rbrace", or: boolean, ctx: string | null, neg = false): Node | null {
     const items: Node[] = [];
     for (;;) {
@@ -138,7 +121,6 @@ class Parser {
           this.#pos++;
           break;
         }
-        // A closer for something that is not open here.
         this.#pos++;
         this.#warn(
           "unbalanced-parenthesis",
@@ -149,7 +131,7 @@ class Parser {
       }
       if (tok.kind === "or") {
         this.#pos++;
-        continue; // a leading or doubled OR joins nothing
+        continue;
       }
       const first = this.#unary(ctx, neg);
       if (!first) continue;
@@ -179,14 +161,13 @@ class Parser {
         : { t: "and", kids: items };
   }
 
-  /** One atom with its `-`. Null when it says nothing. */
   #unary(ctx: string | null, neg: boolean): Node | null {
     let negated = false;
     while (this.#peek()?.kind === "neg") {
       this.#pos++;
       negated = !negated;
     }
-    const effective = neg !== negated; // parity: is the atom under an odd number of "-"
+    const effective = neg !== negated;
     const tok = this.#peek();
     if (!tok) return null;
     if (tok.kind === "rparen" || tok.kind === "rbrace" || tok.kind === "or") return null;
@@ -224,7 +205,6 @@ class Parser {
     return { t: "cond", c: { text: phrase ? `"${text}"` : text } };
   }
 
-  /** `name:value`. `negated`: the effective parity, for what a positive mention means. */
   #operator(name: string, value: string, quoted: boolean, raw: string, negated: boolean): Node | null {
     const opts = this.#opts;
     const v = value.trim();
@@ -251,7 +231,7 @@ class Parser {
       "smaller",
     ];
     if (!KNOWN.includes(name)) {
-      if (v.startsWith("//") && !UNSUPPORTED.has(name)) return this.#text(raw, false, negated); // a URL
+      if (v.startsWith("//") && !UNSUPPORTED.has(name)) return this.#text(raw, false, negated);
       const why = UNSUPPORTED.get(name);
       if (why) return asText("unsupported", `${name}: isn't supported (${why}); searched as plain words.`);
       return asText("unknown-operator", `${name}: isn't a search operator here; searched as plain words.`);
@@ -318,14 +298,12 @@ class Parser {
           this.#warn("bad-value", raw, `${name}: wants a size like 500, 10K or 5M; it was left out.`);
           return null;
         }
-        // Gmail's larger/smaller are strict; JMAP's minSize is inclusive and maxSize exclusive.
         return { t: "cond", c: name === "larger" ? { minSize: bytes + 1 } : { maxSize: bytes } };
       }
     }
     return null;
   }
 
-  /** `in:` and `label:`: a system place or a label by name. */
   #place(name: string, v: string, raw: string, negated: boolean): Node | null {
     const roles = this.#opts.roles;
     const key = v.toLowerCase();
@@ -359,7 +337,6 @@ class Parser {
   }
 }
 
-/** The Email/query filter for a node: no empty AND, single children unwrapped, NOT of one. */
 function toFilter(node: Node): EmailFilter | null {
   switch (node.t) {
     case "cond":
@@ -376,7 +353,6 @@ function toFilter(node: Node): EmailFilter | null {
       for (const k of node.kids) {
         const f = toFilter(k);
         if (!f) continue;
-        // Flatten an AND in an AND: { AND [ {AND [a,b]}, c ] } is { AND [a,b,c] }.
         if (node.t === "and" && "operator" in f && f.operator === "AND") kids.push(...f.conditions);
         else kids.push(f);
       }

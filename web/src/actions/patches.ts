@@ -1,31 +1,16 @@
-// The one place that turns "add this label, clear that keyword" into JMAP
-// `Email/set` patches, applies them locally, and inverts them for undo. Pure:
-// no client, no React.
-//
-//   const patch = editToPatch(message, { mailboxIds: { [inbox]: false, [archive]: true } });
-//   const inverse = invertPatch(message, patch);       // puts it back exactly
-//   const after = applyPatch(message, patch);          // what the server will hold
-//
-// Patches use JSON-pointer paths (`mailboxIds/<id>`, `keywords/$seen`), so a
-// patch only touches what it names: a label added elsewhere in the meantime
-// survives both the action and its undo.
-
 import { escapePointer, type Id, type PatchObject } from "@postern/jmap";
 
-/** What a patch needs to know about a message. */
 export interface MessageState {
   id: Id;
   mailboxIds: Readonly<Record<Id, true>>;
   keywords: Readonly<Record<string, true>>;
 }
 
-/** What to change on one message: `true` adds, `false` removes; anything unnamed stays as it is. */
 export interface MessageEdit {
   mailboxIds?: Readonly<Record<Id, boolean>>;
   keywords?: Readonly<Record<string, boolean>>;
 }
 
-/** A patch would leave a message in no label, which JMAP forbids. A planner bug, not a user error. */
 export class NoMailboxError extends Error {
   readonly messageId: Id;
   constructor(messageId: Id) {
@@ -39,11 +24,6 @@ function unescapePointer(segment: string): string {
   return segment.replace(/~1/g, "/").replace(/~0/g, "~");
 }
 
-/**
- * The patch that makes `edit` true of `message`, naming only what actually
- * changes. Null when the message already looks like that.
- * @throws NoMailboxError if the result would be in no label.
- */
 export function editToPatch(message: MessageState, edit: MessageEdit): PatchObject | null {
   const patch: PatchObject = {};
   for (const [id, on] of Object.entries(edit.mailboxIds ?? {})) {
@@ -57,11 +37,6 @@ export function editToPatch(message: MessageState, edit: MessageEdit): PatchObje
   return patch;
 }
 
-/**
- * The message as the server will hold it after `patch`. Understands the
- * pointer forms (`mailboxIds/<id>`, `keywords/<kw>`) and whole-property
- * replacement (`mailboxIds`, `keywords`); other properties are ignored.
- */
 export function applyPatch<T extends MessageState>(message: T, patch: PatchObject): T {
   let mailboxIds: Record<Id, true> | null = null;
   let keywords: Record<string, true> | null = null;
@@ -86,10 +61,6 @@ export function applyPatch<T extends MessageState>(message: T, patch: PatchObjec
   return { ...message, ...(mailboxIds ? { mailboxIds } : {}), ...(keywords ? { keywords } : {}) };
 }
 
-/**
- * The patch that undoes `patch` on a message that was `before`: each path it
- * names goes back to its prior value, nothing else is touched.
- */
 export function invertPatch(before: MessageState, patch: PatchObject): PatchObject {
   const inverse: PatchObject = {};
   for (const path of Object.keys(patch)) {
@@ -104,19 +75,13 @@ export function invertPatch(before: MessageState, patch: PatchObject): PatchObje
   return inverse;
 }
 
-/** An action worked out in full before anything is sent. */
 export interface MessagePlan {
-  /** `Email/set` `update`: message id → patch. */
   update: Record<Id, PatchObject>;
-  /** The patches that restore each message exactly as it was. */
   inverse: Record<Id, PatchObject>;
-  /** The conversations (Thread ids) it changes, for the toast's count. */
   conversationIds: Id[];
-  /** Message id → its conversation, to count conversations when some messages fail. */
   conversationOf: Record<Id, Id>;
 }
 
-/** A plan that changes nothing. */
 export function emptyPlan(): MessagePlan {
   return { update: {}, inverse: {}, conversationIds: [], conversationOf: {} };
 }
@@ -125,10 +90,6 @@ export function isEmptyPlan(plan: MessagePlan): boolean {
   return Object.keys(plan.update).length === 0;
 }
 
-/**
- * Build a plan from one edit per message. `edit` returns null to leave a
- * message alone. A conversation counts only if one of its messages changes.
- */
 export function planEdits<M extends MessageState>(
   groups: readonly { id: Id; messages: readonly M[] }[],
   edit: (message: M, group: { id: Id; messages: readonly M[] }) => MessageEdit | null,
@@ -137,7 +98,7 @@ export function planEdits<M extends MessageState>(
   for (const group of groups) {
     let touched = false;
     for (const message of group.messages) {
-      if (plan.update[message.id]) continue; // the same message reached twice
+      if (plan.update[message.id]) continue;
       const change = edit(message, group);
       if (!change) continue;
       const patch = editToPatch(message, change);
@@ -152,7 +113,6 @@ export function planEdits<M extends MessageState>(
   return plan;
 }
 
-/** The part of a plan for some of its messages (those that succeeded, or failed). */
 export function subPlan(plan: MessagePlan, messageIds: Iterable<Id>): MessagePlan {
   const out = emptyPlan();
   const conversations = new Set<Id>();
@@ -170,7 +130,6 @@ export function subPlan(plan: MessagePlan, messageIds: Iterable<Id>): MessagePla
   return out;
 }
 
-/** The plan that undoes `plan` (its inverse as the update, and back). */
 export function reversePlan(plan: MessagePlan): MessagePlan {
   return {
     update: plan.inverse,

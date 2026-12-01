@@ -1,13 +1,9 @@
-// The tab title and favicon badge. Only the Inbox's unread count goes in: no
-// token, no message text.
-
 export const APP_TITLE = "Postern";
 
 export function tabTitle(unread: number): string {
   return unread > 0 ? `Inbox (${unread}) — ${APP_TITLE}` : APP_TITLE;
 }
 
-/** The favicon's shape (a wall with a gate) with a count dot when there is unread mail. */
 export function faviconSvg(unread: number): string {
   const label = unread > 9 ? "9+" : String(unread);
   const dot =
@@ -25,7 +21,6 @@ export function faviconHref(unread: number): string {
   return `data:image/svg+xml,${encodeURIComponent(faviconSvg(unread))}`;
 }
 
-/** Owns the document's title and icon while mounted: set(n) updates, restore() puts the originals back. */
 export function createTabIndicators(doc: Document = document): { set(unread: number): void; restore(): void } {
   const link = doc.querySelector<HTMLLinkElement>('link[rel="icon"]');
   const originalTitle = doc.title;

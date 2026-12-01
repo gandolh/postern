@@ -1,34 +1,14 @@
-// The Email/set create object for a draft: headers, keywords, mailbox, and an
-// explicit bodyStructure.
-//
-//   multipart/mixed                 only with attachments
-//     multipart/alternative         only with an HTML body
-//       text/plain                  always: the text alternative
-//       multipart/related           only with inline images
-//         text/html
-//         image/png  cid:…          inline images the HTML uses
-//     application/pdf               attachments (uploaded, or reused from a forwarded message by blobId)
-//
-// Plain-text mode sends only text/plain (plus attachments). JMAP drafts are
-// immutable: a save creates a new Email and destroys the old one, so the same
-// builder serves every save and the final send.
-
 import type { Id, UTCDate } from "../types/core.js";
 import type { EmailAddress, EmailBodyPart, EmailCreate } from "../types/mail.js";
 
-/** A file in the message, by blob: uploaded, or a part of another message (forward). */
 export interface DraftAttachment {
   blobId: Id;
-  /** Media type, e.g. "application/pdf". */
   type: string;
-  /** File name shown to the recipient. */
   name: string | null;
   size?: number;
-  /** Inline images only: the Content-ID the HTML refers to as `cid:<cid>` (bare, no brackets). */
   cid?: string | null;
 }
 
-/** Everything a draft says. */
 export interface DraftContent {
   from: EmailAddress;
   to: readonly EmailAddress[];
@@ -36,30 +16,21 @@ export interface DraftContent {
   bcc: readonly EmailAddress[];
   replyTo?: readonly EmailAddress[] | null;
   subject: string;
-  /** The HTML body, or null in plain-text mode. Must be sanitised already (the composer's own output). */
   html: string | null;
-  /** The text body: the plain-text alternative, or the whole body in plain-text mode. */
   text: string;
-  /** Files attached. */
   attachments: readonly DraftAttachment[];
-  /** Inline images. Only those the HTML uses (`cid:`) are sent; the rest are dropped. */
   inline?: readonly DraftAttachment[];
-  /** Message-ID without brackets. Keep it across saves so the draft keeps its conversation. */
   messageId?: string | null;
   inReplyTo?: readonly string[] | null;
   references?: readonly string[] | null;
-  /** The Date header. Omit it: Stalwart stamps the time of each save. */
   sentAt?: UTCDate | null;
 }
 
 export interface DraftPlacement {
-  /** The Drafts mailbox id. */
   draftsMailboxId: Id;
-  /** Extra keywords besides `$draft` and `$seen`. */
   keywords?: Record<string, true>;
 }
 
-/** The cids an HTML body refers to (`cid:` URLs in src attributes), bare and lower-cased. */
 export function referencedCids(html: string): Set<string> {
   const out = new Set<string>();
   const re = /\bsrc\s*=\s*(["']?)cid:([^"'\s>]+)\1/gi;
@@ -82,7 +53,6 @@ function blobPart(a: DraftAttachment, disposition: "attachment" | "inline"): Par
   return part;
 }
 
-/** The bodyStructure and bodyValues for a draft. Part ids "text" and "html" carry the bodies. */
 export function buildBody(content: Pick<DraftContent, "html" | "text" | "attachments" | "inline">): {
   bodyStructure: Partial<EmailBodyPart>;
   bodyValues: Record<string, { value: string }>;
@@ -125,7 +95,6 @@ const list = (addresses: readonly EmailAddress[] | null | undefined): EmailAddre
     ? addresses.map((a) => ({ name: a.name?.trim() || null, email: a.email.trim() }))
     : null;
 
-/** The Email/set create object for a draft in the Drafts mailbox, with `$draft` and `$seen`. */
 export function buildDraftEmail(content: DraftContent, placement: DraftPlacement): EmailCreate {
   const { bodyStructure, bodyValues } = buildBody(content);
   const email: EmailCreate = {
@@ -136,8 +105,6 @@ export function buildDraftEmail(content: DraftContent, placement: DraftPlacement
     bodyStructure,
     bodyValues,
   };
-  // Stalwart 0.16.25 refuses `null` for an address header on create
-  // (invalidProperties): leave empty ones out.
   const to = list(content.to);
   const cc = list(content.cc);
   const bcc = list(content.bcc);
@@ -153,7 +120,6 @@ export function buildDraftEmail(content: DraftContent, placement: DraftPlacement
   return email;
 }
 
-/** The parts of a message a forward carries: its attachments, reused by blobId (no download, no upload). */
 export function forwardAttachments(
   parts: readonly Pick<EmailBodyPart, "blobId" | "type" | "name" | "size">[] | null | undefined,
 ): DraftAttachment[] {
@@ -165,11 +131,6 @@ export function forwardAttachments(
   return out;
 }
 
-/**
- * Read a draft's files back from its bodyStructure: inline images (a cid,
- * inside multipart/related) and attachments (everything else that is not one
- * of the two bodies).
- */
 export function draftParts(bodyStructure: EmailBodyPart | null | undefined): {
   attachments: DraftAttachment[];
   inline: DraftAttachment[];

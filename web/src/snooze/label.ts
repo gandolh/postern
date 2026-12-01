@@ -1,22 +1,13 @@
-// The Snoozed label, made on first use: a top-level mailbox named
-// "Snoozed", unsubscribed so an IMAP client leaves it out of its folder list.
-// The server is asked first, not the label cache: another device may have made
-// it. A top-level "Snoozed" folder that exists already is used as it is.
-// Concurrent calls share one creation. The labels store shows it as the
-// Snoozed system entry (labelsStore.ts).
-
 import { JmapSetError, type Id, type Mailbox, type MethodCaller } from "@postern/jmap";
 import { SNOOZED_LABEL } from "./keyword";
 
 export interface SnoozedLabels {
-  /** The Snoozed label's mailbox, if the labels store knows it. */
   snoozedId(): Id | undefined;
   sync(): Promise<void>;
 }
 
 const pending = new WeakMap<MethodCaller, Promise<Id>>();
 
-/** Is this mailbox the Snoozed label? Top level, no role, the name in any case. */
 export function isSnoozedMailbox(m: Pick<Mailbox, "name" | "parentId" | "role">): boolean {
   return m.role === null && m.parentId === null && m.name.toLowerCase() === SNOOZED_LABEL.toLowerCase();
 }

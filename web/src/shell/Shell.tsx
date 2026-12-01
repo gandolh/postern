@@ -1,12 +1,3 @@
-// The app shell: Gmail's arrangement in Postern's own face. A top
-// bar, the navigation with Compose and the labels, and the main panel; the
-// composer layer bottom-right and the toast bottom-left.
-//
-// It renders the later briefs' components from their own folders (list,
-// conversation, search, settings, contacts, composer, keys, live) and never
-// needs editing when they land. Rendered by App inside <SessionProvider>, so
-// everything here goes on sign-out.
-
 import { useCallback, useEffect, useRef, useState } from "react";
 import { NavDrawer } from "../components/ui/NavDrawer";
 import { ComposerHost, ComposerProvider } from "../composer";
@@ -49,7 +40,6 @@ export function Shell() {
   );
 }
 
-/** Rewrite an unknown or non-canonical hash (`#`, `#foo`, `#settings`) in place, without a history entry. */
 function useCanonicalHash(): void {
   useEffect(() => {
     const fix = () => {
@@ -71,7 +61,6 @@ function ShellLayout() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const mainRef = useRef<HTMLElement>(null);
 
-  // The drawer mounts a fresh Nav each time it opens: its label tree and scroll live here.
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set());
   const [showHidden, setShowHidden] = useState(false);
   const scrollTop = useRef(0);
@@ -80,7 +69,6 @@ function ShellLayout() {
   const keepScroll = useCallback((element: HTMLDivElement | null) => {
     drawerContent.current = element;
     if (!element) return;
-    // The panel takes its height a moment after it mounts, and a scroll set before is clamped: set it again as it settles.
     const restore = () => {
       element.scrollTop = scrollTop.current;
     };
@@ -93,17 +81,13 @@ function ShellLayout() {
       observer?.disconnect();
     };
   }, []);
-  /** Close the drawer, noting where it was scrolled to: the next opening starts there. */
   const closeDrawer = () => {
     if (drawerContent.current) scrollTop.current = drawerContent.current.scrollTop;
     setDrawerOpen(false);
   };
 
-  // The navigation inline: names and icons, a rail, or (on a phone) none. Narrower than wide, the menu opens it in a drawer.
   const mode: NavProps["mode"] = wide ? (railOnWide ? "rail" : "expanded") : phone ? "hidden" : "rail";
   const inDrawer = !wide && drawerOpen;
-  // On a phone an open conversation takes the whole screen: its own toolbar replaces the top bar, and the
-  // bottom bar and Compose go.
   const reading = phone && "conversationId" in route && route.conversationId !== undefined;
 
   function toggleNav(): void {
@@ -158,7 +142,6 @@ function ShellLayout() {
           <MainArea route={route} />
         </main>
       </div>
-      {/* A phone has a bottom bar, and Compose floats above it. */}
       {phone && !reading ? <BottomBar route={route} labelsOpen={inDrawer} onLabels={toggleNav} /> : null}
       {phone && !inDrawer && !reading ? <PhoneComposeButton route={route} /> : null}
       <div className="pointer-events-none fixed right-4 bottom-0 z-compose flex items-end gap-4 [&>*]:pointer-events-auto">

@@ -1,7 +1,4 @@
 // @vitest-environment jsdom
-// The sign-in page, the TOTP step, the session-expired dialog, sign-out, the
-// idle timeout, and a reload resuming the session, against a
-// scripted Stalwart behind /webmail-api.
 
 import type { FetchLike, JmapClient } from "@postern/jmap";
 import { SignedOutError } from "@postern/jmap";
@@ -40,7 +37,6 @@ interface Seen {
   authorization: string | undefined;
 }
 
-/** Stalwart's sign-in endpoints and the JMAP session, as Postern reaches them through /webmail-api. */
 function fakeStalwart(options: { mfa?: boolean } = {}) {
   const seen: Seen[] = [];
   const queued = new Map<string, (() => Response | Promise<Response>)[]>();
@@ -129,7 +125,6 @@ describe("the sign-in page", () => {
     expect(screen.getByRole("heading", { name: "Sign in" })).toBeTruthy();
     expect(screen.getByLabelText("Email").getAttribute("autocomplete")).toBe("username");
     expect(screen.getByLabelText("Password").getAttribute("autocomplete")).toBe("current-password");
-    // A submit that skipped onSubmit must never put the password in a GET URL.
     expect(screen.getByLabelText("Password").closest("form")?.getAttribute("method")).toBe("post");
   });
 
@@ -241,7 +236,6 @@ describe("the sign-in page", () => {
     );
     await signIn(user);
     expect((await screen.findByRole("alert")).textContent).toMatch(message);
-    // Only a rejection empties the password.
     expect(screen.getByLabelText<HTMLInputElement>("Password").value).toBe(PASSWORD);
   });
 });
@@ -261,7 +255,6 @@ describe("the signed-in session", () => {
     await user.click(screen.getByRole("button", { name: "Clicked 0" }));
     await user.click(screen.getByRole("button", { name: "Clicked 1" }));
 
-    // The access token has expired and Stalwart refuses the refresh token.
     vi.setSystemTime(Date.now() + 61 * 60_000);
     server.once("POST /webmail-api/auth/token", () => json({ error: "invalid_grant" }, 400));
     await act(async () => {
@@ -271,10 +264,8 @@ describe("the signed-in session", () => {
     const dialog = await screen.findByRole("dialog");
     expect(dialog.textContent).toContain("Your session expired");
     expect(dialog.textContent).toContain("alice@postern.test");
-    // Still mounted underneath, hidden from assistive tech while the dialog is up.
     expect(screen.getByRole("button", { name: "Clicked 2", hidden: true })).toBeTruthy();
 
-    // It cannot be dismissed: neither Escape nor a press on the backdrop closes it.
     await user.keyboard("{Escape}");
     await user.click(document.body);
     expect(screen.getByRole("dialog")).toBe(dialog);
@@ -369,7 +360,6 @@ describe("the signed-in session", () => {
 });
 
 describe("before and after a sign-out", () => {
-  /** The Authorization sent on each session fetch a before-sign-out hook made. */
   function hookThatUsesTheTokens(server: ReturnType<typeof fakeStalwart>) {
     const sent: (string | undefined)[] = [];
     const off = onBeforeSignOut(async () => {
@@ -435,7 +425,6 @@ describe("before and after a sign-out", () => {
     await signIn(user);
     expect(await screen.findByText("Route: #search/secret%20plans/T1")).toBeTruthy();
     setUndo({ label: "Conversation archived.", undo: async () => {} });
-    // A write that never answers before the sign-out.
     publishPending({ M1: { "keywords/$flagged": true } });
     const entries = window.history.length;
 
@@ -448,7 +437,6 @@ describe("before and after a sign-out", () => {
     expect(peekUndo()).toBeNull();
     expect(pendingPatches()).toEqual([]);
 
-    // The next person to sign in on this tab starts at the Inbox.
     await signIn(user);
     expect(await screen.findByText("Route: #inbox")).toBeTruthy();
   });
@@ -477,7 +465,6 @@ describe("a reload", () => {
         new URLSearchParams(s.body ?? "").get("grant_type") === "refresh_token",
     );
 
-  /** Sign in, then load the page again: the old tree goes without its unmount (a reload runs none), the tab's sessionStorage stays. */
   async function signInThenReload(
     options: { idleTimeoutMs?: number; age?: number; prepare?: (server: ReturnType<typeof fakeStalwart>) => void } = {},
   ) {
@@ -491,7 +478,7 @@ describe("a reload", () => {
     await signIn(user);
     await screen.findByText("Signed in as alice@postern.test");
     const kept = JSON.parse(sessionStorage.getItem(SESSION_KEY) ?? "{}") as { lastActivity: number };
-    cleanup(); // its sign-out clears the store, as a reload would not: put it back
+    cleanup();
     lastClient = undefined;
     sessionStorage.setItem(
       SESSION_KEY,

@@ -42,7 +42,7 @@ describe("lookalikeHost", () => {
   it("flags two scripts in one label", () => {
     expect(lookalikeHost(host("аpple.test"))).toBe("mixed-script");
     expect(lookalikeHost(host("раypal.test"))).toBe("mixed-script");
-    expect(lookalikeHost(host("gοogle.com"))).toBe("mixed-script"); // Greek omicron
+    expect(lookalikeHost(host("gοogle.com"))).toBe("mixed-script");
     expect(lookalikeHost(host("bank-аccount.example"))).toBe("mixed-script");
   });
 

@@ -1,9 +1,3 @@
-// The image preview: a modal dialog with the image in a frame sandboxed with
-// nothing allowed (sandbox=""), as a srcdoc page of Postern's own holding the
-// image as a data: URL under a CSP that allows nothing else. The image is
-// fetched with Authorization and checked to really be a raster image by its
-// bytes; its declared type is not trusted.
-
 import { useJmap } from "../auth";
 import { Download, X } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -13,7 +7,6 @@ import { Modal } from "../components/ui/Modal";
 import { VIEWER_FRAME_SANDBOX } from "../render/srcdoc";
 import { fileName, imageDataUrl, saveAttachment, type AttachmentRef } from "./files";
 
-/** The viewer's page: the image centred and fitted. `dataUrl` is base64 (A-Z a-z 0-9 + / =), safe in an attribute. */
 export function viewerSrcdoc(dataUrl: string): string {
   if (!/^data:image\/(png|jpeg|gif|webp|avif|bmp);base64,[A-Za-z0-9+/=]*$/.test(dataUrl))
     throw new Error("not a raster data: URL");

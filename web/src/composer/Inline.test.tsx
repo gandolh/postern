@@ -1,7 +1,4 @@
 // @vitest-environment jsdom
-// The inline reply moving to a window keeps every word typed (even before
-// the next autosave), and HTML dropped on the body is sanitised as a paste:
-// no pasted quote or signature markers.
 
 import { act, cleanup, createEvent, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -82,7 +79,6 @@ describe("the inline reply", () => {
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByRole("textbox", { name: "Message body" }).textContent).toBe("Typed just now");
     expect(screen.queryByRole("region", { name: "Reply" })).toBeNull();
-    // The next autosave writes what is on screen.
     await waitFor(() => expect([...server.emails.values()].some((e) => e.mailboxIds[MAILBOXES.drafts])).toBe(true), {
       timeout: 5000,
     });
@@ -113,7 +109,6 @@ describe("the inline reply", () => {
       await user.click(within(inline).getByRole("button", { name: "Pop out reply" }));
     });
     const dialog = await screen.findByRole("dialog");
-    // An upload that never finishes.
     vi.stubGlobal(
       "XMLHttpRequest",
       class {

@@ -1,9 +1,3 @@
-// The same theme assertions as theme.spec.ts, on the Docker-free stub (`vite preview` of the build).
-// The theme choice on the production build: Light and Dark pin the root's color-scheme, System follows the
-// operating system live, a first visit is light under a dark OS, and a kept choice is on the page before the
-// first paint. The sign-in page is enough: the theme is on <html>, and the colours resolve from it.
-// (lightningcss rewrites light-dark() at build time, so this runs against the build, not in jsdom.)
-
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { openDesk } from "./stub.ts";
 
@@ -49,7 +43,6 @@ test.describe("under a dark operating system", () => {
     await page.addInitScript(() => {
       const seen: string[] = [];
       (window as unknown as { __themes: string[] }).__themes = seen;
-      // Observed from the document, which exists before <html> does.
       new MutationObserver((records) => {
         for (const record of records) seen.push((record.target as HTMLElement).dataset["theme"] ?? "");
       }).observe(document, { attributes: true, subtree: true, attributeFilter: ["data-theme"] });

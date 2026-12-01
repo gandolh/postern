@@ -1,6 +1,3 @@
-// Every method the client knows, with its argument and response types. The
-// request builder is typed from this map.
-
 import type {
   AddressBook,
   AddressBookGetArgs,
@@ -86,7 +83,6 @@ export interface PushSubscriptionSetArgs {
   destroy?: Id[] | null;
 }
 
-/** Stalwart echoes an accountId and omits `state` here. */
 export interface PushSubscriptionGetResponse {
   accountId?: Id;
   list: PushSubscription[];
@@ -98,7 +94,6 @@ export type PushSubscriptionSetResponse = Omit<SetResponse<PushSubscription>, "a
   newState?: string | null;
 };
 
-/** The method registry: name → arguments and response. */
 export interface MethodMap {
   "Core/echo": M<Record<string, unknown>, Record<string, unknown>>;
 

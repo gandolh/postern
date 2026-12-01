@@ -1,10 +1,6 @@
-// "Other contacts": the addresses the user has written to, read from Sent and
-// from this session's sends. They are suggested, never stored as contacts.
-
 import type { EmailAddress, Id, JmapClient } from "@postern/jmap";
 import type { Candidate } from "./ranking";
 
-/** How many Sent messages are read. */
 export const RECENT_SENT_MESSAGES = 250;
 
 export interface SentMessage {
@@ -14,7 +10,6 @@ export interface SentMessage {
   bcc?: readonly EmailAddress[] | null;
 }
 
-/** One entry per address across `messages`, with how often and when it was written to. Pure. */
 export function collectOtherContacts(
   messages: readonly SentMessage[],
   into: Map<string, Candidate> = new Map(),
@@ -47,7 +42,6 @@ export function addRecipients(addresses: readonly EmailAddress[], at: number, in
   }
 }
 
-/** Reads the Sent label once (retrying after a failure) and holds what it found. */
 export class SentRecipients {
   readonly #client: JmapClient;
   readonly #known = new Map<string, Candidate>();
@@ -57,7 +51,6 @@ export class SentRecipients {
     this.#client = client;
   }
 
-  /** Everyone written to. Never throws: a failed load is nobody. */
   async all(signal?: AbortSignal): Promise<Candidate[]> {
     await this.#load(signal);
     return [...this.#known.values()];

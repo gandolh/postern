@@ -1,4 +1,3 @@
-// The recipient seam with contacts: bob from the address book and the people alice wrote to.
 import { describe, expect, it } from "vitest";
 import { recipientSource } from "../composer/recipients";
 import { card, FakeContacts } from "./fakeContacts";

@@ -1,14 +1,9 @@
-// What a dragged conversation row carries, for dropping on a label in the
-// navigation. A custom type, so nothing else on the page reacts to it.
-
 import type { Id } from "@postern/jmap";
 
 export const CONVERSATION_DRAG_TYPE = "application/x-postern-conversations";
 
 export interface ConversationDrag {
-  /** Thread ids: the row, or the selection when the row is part of it. */
   ids: Id[];
-  /** "Select all N" was on: the drop takes every conversation of the list. */
   all: boolean;
 }
 

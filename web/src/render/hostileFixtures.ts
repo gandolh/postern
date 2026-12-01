@@ -1,7 +1,3 @@
-// The hostile seed set (dev/seed/hostile/*.eml) as raw text, for the
-// sanitiser's tests and the security suite's. Vite inlines the files (?raw), so this
-// module must only be imported from tests: never from app code.
-
 const files = import.meta.glob<string>("../../../dev/seed/hostile/*.eml", {
   query: "?raw",
   import: "default",
@@ -20,9 +16,7 @@ export interface HostileFixture {
   slug: string;
   raw: string;
   headers: Record<string, string>;
-  /** Leaf parts in order (multiparts flattened). */
   parts: FixturePart[];
-  /** The text/html parts joined, as the conversation view would sanitise them. */
   html: string | null;
   text: string | null;
 }

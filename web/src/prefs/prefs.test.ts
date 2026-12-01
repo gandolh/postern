@@ -1,6 +1,4 @@
 // @vitest-environment jsdom
-// The per-device prefs: versioning, invalid values, blocked storage, the
-// wiring into the undo-send delay and the image allowance, display persistence.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { allowsImagesFrom } from "../render/allowance";

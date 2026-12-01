@@ -1,6 +1,3 @@
-// Sign-in through Stalwart and the token holder; since 2026-10-28 the
-// refresh token can be kept in a store the app provides, so a reload resumes.
-
 export {
   AuthSession,
   REFRESH_LEAD_MS,

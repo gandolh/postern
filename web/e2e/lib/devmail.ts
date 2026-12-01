@@ -1,8 +1,3 @@
-// The dev Stalwart from Node, for the global setup and the specs: find the
-// hostile fixtures, and put alice's mailbox back the way the run found it.
-// Basic auth with the password from dev/.env (dev/lib.ts); nothing here is
-// printed. Never resets or restarts the server.
-
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { REPO_ROOT } from "./env.ts";
@@ -22,7 +17,6 @@ export function address(name: AccountName): string {
 
 let envLoaded = false;
 
-/** The account's password from dev/.env. Handle it as a secret: never log it or put it in an assertion message. */
 export function password(name: AccountName): string {
   if (!envLoaded) {
     process.loadEnvFile(join(REPO_ROOT, "dev/.env"));
@@ -35,7 +29,6 @@ export function password(name: AccountName): string {
 
 const USING = ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:mail", "urn:ietf:params:jmap:submission"];
 
-/** Raw JMAP with Basic auth, for setup and restore only. */
 export class DevJmap {
   readonly accountId: string;
   readonly #auth: string;
@@ -55,7 +48,6 @@ export class DevJmap {
     return new DevJmap(accountId, auth);
   }
 
-  /** One method call; its arguments. Throws on a method error. */
   async one<T = Record<string, unknown>>(name: string, args: Record<string, unknown>): Promise<T> {
     const res = await fetch(`${STALWART}/jmap/`, {
       method: "POST",
@@ -97,14 +89,12 @@ export interface HostileFixture {
 }
 
 export interface HostileSet {
-  /** The Hostile label's mailbox id. */
   labelId: string;
   bySlug: Map<string, HostileFixture>;
 }
 
 let hostile: Promise<HostileSet> | undefined;
 
-/** alice's Hostile label and each fixture's conversation, found by the X-Postern-Fixture header. */
 export function hostileSet(): Promise<HostileSet> {
   hostile ??= (async () => {
     const jmap = await devJmap("alice");
@@ -134,9 +124,6 @@ export function hostileSet(): Promise<HostileSet> {
   return hostile;
 }
 
-// ---- Leaving dev as we found it -------------------------------------------
-
-/** A conversation in alice's mailbox by its exact subject (the seed's subjects are unique). */
 export async function threadBySubject(subject: string): Promise<{ threadId: string; emailIds: string[] }> {
   const jmap = await devJmap("alice");
   const query = await jmap.one<{ ids: string[] }>("Email/query", { filter: { subject }, limit: 20 });
@@ -149,7 +136,6 @@ export async function threadBySubject(subject: string): Promise<{ threadId: stri
   return { threadId: hit.threadId, emailIds: got.list.filter((e) => e.threadId === hit.threadId).map((e) => e.id) };
 }
 
-/** A label's mailbox id by name (top level). */
 export async function labelId(name: string): Promise<string> {
   const jmap = await devJmap("alice");
   const boxes = await jmap.one<{ list: { id: string; name: string; parentId: string | null }[] }>("Mailbox/get", {
@@ -171,7 +157,6 @@ interface IdentitySnapshot {
 
 export interface MailSnapshot {
   emailState: string;
-  /** Every unread email id in alice's account. */
   unread: string[];
   counts: LabelCounts;
   identities: IdentitySnapshot[];
@@ -215,7 +200,6 @@ export async function labelCounts(): Promise<LabelCounts> {
   };
 }
 
-/** What the seed promises: alice's Inbox and Hostile counts from dev/seed/manifest.json. */
 export function manifestCounts(): LabelCounts {
   const labels = manifest().accounts["alice"]?.labels ?? {};
   const pick = (l: { messages: number; threads: number; unreadThreads: number } | undefined) => ({
@@ -241,16 +225,13 @@ export interface RestoreReport {
   markedUnread: number;
   draftsRemoved: number;
   identitiesRestored: number;
-  /** Mail the run created that is not a draft: left alone, reported. */
   unexpected: string[];
 }
 
-/** Put alice's mailbox back: unread what the run read, destroy drafts it saved. */
 export async function restoreMail(snapshot: MailSnapshot): Promise<RestoreReport> {
   const jmap = await devJmap("alice");
   const report: RestoreReport = { markedUnread: 0, draftsRemoved: 0, identitiesRestored: 0, unexpected: [] };
 
-  // Identities (the signature preview in settings writes one, then clears it).
   const now = await jmap.one<{ list: IdentitySnapshot[] }>("Identity/get", {
     ids: null,
     properties: ["name", "textSignature", "htmlSignature", "replyTo"],
@@ -272,7 +253,6 @@ export async function restoreMail(snapshot: MailSnapshot): Promise<RestoreReport
     report.identitiesRestored = Object.keys(update).length;
   }
 
-  // What the run created, from the changes since the snapshot.
   const created: string[] = [];
   for (let since = snapshot.emailState; ;) {
     const changes = await jmap.one<{ created: string[]; newState: string; hasMoreChanges: boolean }>("Email/changes", {
@@ -296,7 +276,6 @@ export async function restoreMail(snapshot: MailSnapshot): Promise<RestoreReport
     }
   }
 
-  // What the run read.
   const wasUnread = snapshot.unread;
   for (let i = 0; i < wasUnread.length; i += 500) {
     const ids = wasUnread.slice(i, i + 500);
@@ -314,7 +293,6 @@ export async function restoreMail(snapshot: MailSnapshot): Promise<RestoreReport
   return report;
 }
 
-/** Mark one conversation's emails unread again (a spec that opened it on purpose). */
 export async function markUnread(emailIds: readonly string[]): Promise<void> {
   if (emailIds.length === 0) return;
   const jmap = await devJmap("alice");

@@ -1,8 +1,4 @@
 // @vitest-environment jsdom
-// Calendar invites: the parser (times, zones, escapes, hostile
-// values), the REPLY it writes, and the card over the compose test server:
-// Yes sends the REPLY to the organiser and keeps the answer; CANCEL, PUBLISH,
-// someone else's invite and a hostile one.
 
 import type { EmailBodyPart } from "@postern/jmap";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";

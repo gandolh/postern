@@ -1,8 +1,3 @@
-// A menu button: the toolbar's select menu and "More", on Base UI's Menu.
-// Arrow keys and a typed letter move, Escape closes and returns focus, a
-// click outside closes (and still lands where it was aimed). A chosen item
-// runs once focus is back on the button, so one that opens a dialog keeps it.
-
 import { Menu as BaseMenu } from "@base-ui/react/menu";
 import type { LucideIcon } from "lucide-react";
 import { useRef, type ComponentProps, type Ref } from "react";
@@ -16,14 +11,11 @@ type PositionerProps = Pick<
 >;
 
 export interface MenuPopupProps extends PopupProps, PositionerProps {
-  /** The Positioner's own class. */
   positionerClassName?: string;
-  /** Where the popup is portalled. Default <body>; the composer window passes its own layer. */
   container?: ComponentProps<typeof BaseMenu.Portal>["container"];
   ref?: Ref<HTMLDivElement>;
 }
 
-/** The popup, portalled and placed `bottom` / `start`, 4px from its button and 8px from the window's edge. */
 function MenuPopup({
   positionerClassName,
   container,
@@ -50,7 +42,6 @@ function MenuPopup({
   );
 }
 
-/** The parts of a menu a caller builds by hand: Root, Trigger, Popup (with its Portal and Positioner), Item, Separator. */
 export const Menu = {
   Root: BaseMenu.Root,
   Trigger: BaseMenu.Trigger,
@@ -67,11 +58,9 @@ export interface MenuItem {
 }
 
 export interface MenuButtonProps {
-  /** The button's accessible name and tooltip. */
   label: string;
   icon: LucideIcon;
   items: readonly MenuItem[];
-  /** Which edge the menu lines up with. */
   align?: "start" | "end";
   className?: string;
 }

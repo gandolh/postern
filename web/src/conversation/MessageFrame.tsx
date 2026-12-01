@@ -1,9 +1,3 @@
-// A message's HTML on screen: the sanitised document in a sandboxed
-// <iframe srcdoc>, sized by estimate (render/measure.ts) since neither side
-// can read the other. The estimate leans tall and is capped near the
-// viewport's height; past the cap the frame scrolls inside, and "Show full
-// message" lifts the cap. The frame's edge can also be dragged.
-
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { estimateFrameHeight } from "../render/measure";
 import type { SanitizedHtml } from "../render/sanitize";
@@ -15,7 +9,6 @@ export interface MessageFrameProps {
   foldQuote: boolean;
   theme: "light" | "dark";
   allowRemote: boolean;
-  /** The frame's accessible name: "Message from Bob Baker". */
   title: string;
 }
 
@@ -26,7 +19,6 @@ function subscribeViewport(listener: () => void): () => void {
 
 const viewportHeight = () => window.innerHeight;
 
-/** The tallest a frame grows before it scrolls inside, unless the reader asks for all of it. */
 export function frameCap(viewport: number): number {
   return Math.max(480, Math.round(viewport * 1.5));
 }
@@ -46,7 +38,6 @@ export function MessageFrame({ clean, foldQuote, theme, allowRemote, title }: Me
     }
     const observer = new ResizeObserver((entries) => {
       const w = entries[0]?.contentRect.width ?? 0;
-      // Re-estimate only for real width changes (not every pixel of a drag).
       setWidth((prev) => (Math.abs(prev - w) >= 8 ? Math.round(w) : prev));
     });
     observer.observe(el);

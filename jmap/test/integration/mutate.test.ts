@@ -1,6 +1,3 @@
-// Checks that change alice's mailbox, then put it back: every star is
-// unstarred in a finally. Nothing is created or destroyed.
-
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   findByRole,
@@ -21,7 +18,6 @@ describe.skipIf(!live)("against the dev Stalwart: changes", () => {
   const readers: PushReader[] = [];
   const starred = new Set<string>();
 
-  /** Inbox messages that are not starred, skipping `skip`. */
   async function unstarredInInbox(count: number): Promise<string[]> {
     const q = await alice.email.query({
       filter: { inMailbox: inboxId, notKeyword: "$flagged" },
@@ -39,7 +35,6 @@ describe.skipIf(!live)("against the dev Stalwart: changes", () => {
     return res.newState;
   }
 
-  /** Every starred message id in the account, sorted. */
   async function allStarred(): Promise<string[]> {
     const q = await alice.email.query({ filter: { hasKeyword: "$flagged" }, limit: 1000 });
     return [...q.ids].sort();
@@ -58,9 +53,7 @@ describe.skipIf(!live)("against the dev Stalwart: changes", () => {
 
   afterAll(async () => {
     await Promise.all(readers.map((r) => r.stop()));
-    // Belt and braces: unstar anything a failed test left starred.
     if (starred.size > 0) await alice.email.setKeywords([...starred], { $flagged: false });
-    // The server is left as it was found.
     expect(await allStarred()).toEqual(starredBefore);
   });
 

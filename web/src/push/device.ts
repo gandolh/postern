@@ -28,7 +28,6 @@ export function base64UrlToBytes(value: string): Uint8Array<ArrayBuffer> {
   return out;
 }
 
-/** Whether a subscription was made with this server key (a changed VAPID key needs a new one). */
 export function sameKey(current: ArrayBuffer | null | undefined, wanted: Uint8Array): boolean {
   if (!current) return false;
   const a = new Uint8Array(current);

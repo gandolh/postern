@@ -1,6 +1,3 @@
-// The Floor, on every screen in the table: a visible focus ring on every Tab stop, no running animation or
-// transition under reduced motion, and no sideways scroll at 390 px. All against the stub (stub.ts).
-
 import { expect, test, type Page } from "@playwright/test";
 import { hashOf, SCREENS, type Screen } from "./screens.ts";
 import { openDesk, type Desk } from "./stub.ts";
@@ -49,10 +46,6 @@ test.describe("under reduced motion", () => {
   }
 });
 
-/**
- * Whether the focused element draws a ring: its own outline, or the outline or inset shadow of a wrapper that
- * holds it (the search pill and a composer field draw theirs on the wrapper). A drop shadow never counts.
- */
 const RING = () => {
   const draws = (el: Element): boolean => {
     const style = getComputedStyle(el);

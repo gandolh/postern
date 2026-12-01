@@ -1,9 +1,3 @@
-// Feeds the idle timeout: any key, pointer, wheel or touch input counts as
-// activity. `noteActivity` only records the time, so no throttling is needed.
-// When the tab becomes visible or gains focus (the machine woke up, say), the
-// deadline is checked without counting as activity, so a session that slept
-// past it signs out before the first keystroke.
-
 import type { AuthSession } from "@postern/jmap";
 import { useEffect } from "react";
 

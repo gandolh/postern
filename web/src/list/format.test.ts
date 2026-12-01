@@ -107,7 +107,6 @@ describe("formatListDate", () => {
   });
 
   it("decides 'today' in the given time zone", () => {
-    // 23:30 UTC on the 19th is the 20th in Bucharest (UTC+3 in October).
     expect(formatListDate("2026-10-19T23:30:00Z", now, { locale: "en-GB", timeZone: "Europe/Bucharest" })).toBe("2:30");
     expect(formatListDate("2026-10-19T23:30:00Z", now, { locale: "en-GB", timeZone: "UTC" })).toBe("19 Oct");
   });

@@ -1,19 +1,6 @@
-// The per-account half of `npm run dev:mail`, run by dev/setup.sh once the
-// accounts exist: checks each one signs in with its dev/.env password, then
-// makes sure it has every system label, an identity, and (alice) her labels.
-// Idempotent: it looks before it creates, and never renames or deletes.
-//
-//   node dev/accounts.ts
-
 import { ACCOUNTS, Jmap, getMailboxes, mailboxPath, loadDevEnv } from "./lib.ts";
 import type { DevAccount, MailboxInfo } from "./lib.ts";
 
-/**
- * The system labels Postern relies on, by JMAP role. Stalwart 0.16 creates
- * the first five for a new account (as "Inbox", "Sent Items", "Drafts",
- * "Junk Mail", "Deleted Items") but no archive-role mailbox, which is
- * Postern's All Mail. The names below are used only for what is missing.
- */
 const SYSTEM_LABELS: ReadonlyArray<{ role: string; name: string }> = [
   { role: "inbox", name: "Inbox" },
   { role: "sent", name: "Sent Items" },
@@ -23,7 +10,6 @@ const SYSTEM_LABELS: ReadonlyArray<{ role: string; name: string }> = [
   { role: "archive", name: "Archive" },
 ];
 
-/** User labels, as paths. A parent comes before its children. */
 const USER_LABELS: Record<DevAccount["name"], readonly string[]> = {
   alice: ["Work", "Work/Clients", "Receipts", "Travel", "Hostile"],
   bob: [],
@@ -70,11 +56,6 @@ async function createMailbox(
   if (!res.created?.m) throw new Error(`Mailbox/set ${mailbox.name}: ${JSON.stringify(res.notCreated)}`);
 }
 
-/**
- * Stalwart creates an identity for a new account from its description (the
- * display name), so this normally finds one. It creates one only if a user
- * deleted it.
- */
 async function ensureIdentity(jmap: Jmap): Promise<void> {
   const res = await jmap.one<{ list: Array<{ email: string; name: string }> }>("Identity/get", {});
   const own = res.list.find((i) => i.email === jmap.account.email);

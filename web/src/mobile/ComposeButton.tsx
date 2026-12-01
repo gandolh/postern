@@ -1,8 +1,3 @@
-// The floating Compose button on phones, bottom-right above the bottom bar:
-// the navigation, which holds Compose on wider screens, is hidden there until
-// Labels opens it. Shown over mail lists only; an open conversation has
-// Reply and Forward instead. Filled, the screen's one accent button.
-
 import { Pencil } from "lucide-react";
 import { useCompose } from "../composer";
 import type { Route } from "../shell/router";

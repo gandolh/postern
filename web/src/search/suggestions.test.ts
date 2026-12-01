@@ -52,7 +52,7 @@ describe("recent searches", () => {
       { key: "from:bob", label: "from:bob", text: "from:bob", submit: true },
     ]);
     expect((s.suggest(suggestionQuery("bob"), signal) as unknown[]).length).toBe(1);
-    expect((s.suggest(suggestionQuery("budget"), signal) as unknown[]).length).toBe(0); // what is typed already
+    expect((s.suggest(suggestionQuery("budget"), signal) as unknown[]).length).toBe(0);
   });
 });
 
@@ -81,7 +81,7 @@ describe("label source", () => {
 
   it("completes after label: and in:, and says nothing for other operators or an empty word", () => {
     expect(suggest("label:cl").map((s) => s.text)).toEqual(["label:Work/Clients"]);
-    expect(suggest("label:").length).toBe(4); // every label, the system one as in:
+    expect(suggest("label:").length).toBe(4);
     expect(suggest("from:wor")).toEqual([]);
     expect(suggest("budget ")).toEqual([]);
   });

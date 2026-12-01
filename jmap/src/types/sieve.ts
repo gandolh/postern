@@ -1,15 +1,9 @@
-// RFC 9661 (JMAP for Sieve Scripts) and RFC 9425 (JMAP Quotas).
-
 import type { Comparator, GetArgs, Id, QueryArgs, QueryChangesArgs, SetArgs, SetError } from "./core.js";
 
-// ---- SieveScript (RFC 9661) ------------------------------------------------
-
-/** A Sieve script. The source is a blob: upload it, then reference `blobId`. */
 export interface SieveScript {
   id: Id;
   name: string | null;
   blobId: Id;
-  /** At most one script is active. Change it with `onSuccessActivateScript`. */
   isActive: boolean;
 }
 
@@ -17,9 +11,7 @@ export type SieveScriptCreate = { name?: string | null; blobId: Id };
 export type SieveScriptGetArgs = GetArgs<SieveScript>;
 
 export interface SieveScriptSetArgs extends SetArgs<SieveScript, SieveScriptCreate> {
-  /** Activate this script (an id or `#creationId`) if every change succeeds. */
   onSuccessActivateScript?: Id | null;
-  /** Deactivate the active script if every change succeeds. Runs before activation. */
   onSuccessDeactivateScript?: boolean;
 }
 
@@ -42,9 +34,6 @@ export interface SieveScriptValidateResponse {
   error: SetError | null;
 }
 
-// ---- Quota (RFC 9425) ------------------------------------------------------
-
-/** A usage limit, in octets or object counts. */
 export interface Quota {
   id: Id;
   resourceType: "count" | "octets" | (string & {});
@@ -54,7 +43,6 @@ export interface Quota {
   softLimit?: number | null;
   scope: "account" | "domain" | "global" | (string & {});
   name: string;
-  /** The data types this quota applies to (Mail, Calendar, ...). */
   types: string[];
   description?: string | null;
 }
@@ -71,5 +59,4 @@ export type QuotaGetArgs = GetArgs<Quota>;
 export type QuotaQueryArgs = QueryArgs<QuotaFilterCondition, QuotaComparator>;
 export type QuotaQueryChangesArgs = QueryChangesArgs<QuotaFilterCondition, QuotaComparator>;
 
-/** Unused: quotas are server-managed. Kept so the method map is complete. */
 export type QuotaSetArgs = SetArgs<Quota, never>;

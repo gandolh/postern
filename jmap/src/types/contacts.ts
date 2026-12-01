@@ -1,7 +1,3 @@
-// RFC 9610 (JMAP for Contacts).
-// A ContactCard is a JSContact Card (RFC 9553); only the commonly used parts
-// are typed here, and the rest passes through as unknown.
-
 import type { Comparator, GetArgs, Id, QueryArgs, QueryChangesArgs, SetArgs, UTCDate } from "./core.js";
 
 export interface AddressBookRights {
@@ -30,7 +26,6 @@ export interface AddressBookSetArgs extends SetArgs<AddressBook, AddressBookCrea
   onSuccessSetIsDefault?: Id | null;
 }
 
-/** RFC 9553 NameComponent. */
 export interface NameComponent {
   kind:
     "title" | "given" | "given2" | "surname" | "surname2" | "credential" | "generation" | "separator" | (string & {});
@@ -66,7 +61,6 @@ export interface ContactMedia {
   mediaType?: string;
 }
 
-/** A contact (or a group, when `kind` is `group`). JSContact Card plus JMAP's id and address books. */
 export interface ContactCard {
   id: Id;
   addressBookIds: Record<Id, true>;
@@ -82,7 +76,6 @@ export interface ContactCard {
   emails?: Record<string, ContactEmail>;
   phones?: Record<string, ContactPhone>;
   media?: Record<string, ContactMedia>;
-  /** Group members: uid → true. */
   members?: Record<string, true>;
   notes?: Record<string, { note: string }>;
   [property: string]: unknown;

@@ -1,6 +1,3 @@
-// The label tree (nesting, role mapping, counts, hidden labels) and the store
-// that keeps it current with Mailbox/get and Mailbox/changes.
-
 import {
   JmapMethodError,
   JmapNetworkError,
@@ -39,7 +36,6 @@ function mailbox(m: Partial<Mailbox> & Pick<Mailbox, "id" | "name">): Mailbox {
   };
 }
 
-/** Alice on the dev server (dev/seed/manifest.json), in Stalwart's order and names. */
 const ALICE: Mailbox[] = [
   mailbox({
     id: "j",
@@ -154,7 +150,6 @@ describe("buildLabels", () => {
     expect(b.system.snoozed.title).toBe("Snoozed");
     expect(b.labels.find((l) => l.id === "s")?.system).toBe("snoozed");
     expect([...b.tree, ...b.hidden].map((n) => n.label.id)).not.toContain("s");
-    // A sublabel called Snoozed is an ordinary label.
     expect(b.byId.get("t")?.system).toBeNull();
     expect(buildLabels(ALICE).system.snoozed.label).toBeUndefined();
   });
@@ -232,8 +227,6 @@ describe("resolveLabelRoute", () => {
   });
 });
 
-// ---- The store ---------------------------------------------------------------
-
 type Handler = (args: Record<string, unknown>) => unknown;
 
 function fakeServer(handlers: Record<string, Handler>) {
@@ -288,9 +281,9 @@ describe("LabelsStore", () => {
     expect(store.mailboxIdForRole("archive")).toBe("h");
 
     inbox = { ...inbox, unreadThreads: 126 };
-    await store.applyStateChange(change("s1")); // same state: nothing to do
+    await store.applyStateChange(change("s1"));
     expect(calls.filter((c) => c.name === "Mailbox/changes")).toHaveLength(0);
-    await store.applyStateChange({ "@type": "StateChange", changed: { OTHER: { Mailbox: "s9" } } }); // another account
+    await store.applyStateChange({ "@type": "StateChange", changed: { OTHER: { Mailbox: "s9" } } });
     expect(calls.filter((c) => c.name === "Mailbox/changes")).toHaveLength(0);
 
     await store.applyStateChange(change("s2"));

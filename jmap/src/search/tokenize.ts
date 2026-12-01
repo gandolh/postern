@@ -1,12 +1,7 @@
-// Splits a search string into tokens. Never throws: an unterminated quote runs
-// to the end of the input and is reported.
-
 export type Token =
   | { kind: "word"; text: string; raw: string }
   | { kind: "phrase"; text: string; raw: string }
-  /** `name:value`. `quoted` when the value was in quotes. */
   | { kind: "op"; name: string; value: string; quoted: boolean; raw: string }
-  /** `name:(` : the group that follows applies the operator to each of its words. */
   | { kind: "opgroup"; name: string; raw: string }
   | { kind: "lparen" }
   | { kind: "rparen" }
@@ -17,7 +12,6 @@ export type Token =
 
 export interface Tokenized {
   tokens: Token[];
-  /** Raw text of quotes that never closed. */
   unterminated: string[];
 }
 
@@ -31,7 +25,6 @@ export function tokenize(input: string): Tokenized {
   let i = 0;
   const n = input.length;
 
-  /** Reads a quoted string starting at the opening quote; returns its text. */
   function quoted(): string {
     const start = i;
     i++;
@@ -83,7 +76,6 @@ export function tokenize(input: string): Tokenized {
       continue;
     }
     if (ch === "-") {
-      // A lone or doubled dash says nothing.
       i++;
       continue;
     }
@@ -93,7 +85,6 @@ export function tokenize(input: string): Tokenized {
       tokens.push({ kind: "phrase", text, raw: input.slice(start, i) });
       continue;
     }
-    // A word: up to a space, a bracket, or (after `name:`) the start of a quote.
     const start = i;
     while (i < n && !SPACE.test(input.charAt(i)) && !STOPS.has(input.charAt(i))) {
       if (input[i] === '"') break;
@@ -101,7 +92,6 @@ export function tokenize(input: string): Tokenized {
     }
     const text = input.slice(start, i);
     if (text === "") {
-      // A quote glued to a word ("a"b"): take it as the next token.
       continue;
     }
     const colon = text.indexOf(":");
@@ -116,7 +106,7 @@ export function tokenize(input: string): Tokenized {
       }
       if (value === "" && input[i] === "(") {
         tokens.push({ kind: "opgroup", name, raw: text });
-        i++; // the "("
+        i++;
         continue;
       }
       tokens.push({ kind: "op", name, value, quoted: false, raw: text });
@@ -125,7 +115,6 @@ export function tokenize(input: string): Tokenized {
     if (text === "OR") tokens.push({ kind: "or" });
     else if (text === "AND") continue;
     else tokens.push({ kind: "word", text, raw: text });
-    // A quote right after a plain word starts a new token.
   }
   return { tokens, unterminated };
 }

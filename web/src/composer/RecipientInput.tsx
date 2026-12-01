@@ -1,7 +1,3 @@
-// A To, Cc or Bcc field: addresses as chips, typed or pasted (a whole list at
-// once), checked as they are added (an invalid one stays, marked, until it is
-// fixed or removed), with suggestions from ./recipients.ts.
-
 import { formatAddress } from "@postern/jmap";
 import { X } from "lucide-react";
 import {
@@ -25,7 +21,6 @@ export interface RecipientInputProps {
   field: RecipientField;
   label: string;
   recipients: readonly Recipient[];
-  /** Extra controls at the end of the row (the Cc / Bcc buttons). */
   trailing?: ReactNode;
 }
 
@@ -53,7 +48,6 @@ export const RecipientInput = forwardRef<RecipientInputHandle, RecipientInputPro
 
   useImperativeHandle(ref, () => ({ focus: () => inputRef.current?.focus() }), []);
 
-  // Suggestions for what is being typed (debounced; stale answers dropped).
   const query = text.trim();
   useEffect(() => {
     if (!query || SEPARATOR.test(query)) return;
@@ -97,7 +91,6 @@ export const RecipientInput = forwardRef<RecipientInputHandle, RecipientInputPro
     inputRef.current?.focus();
   }
 
-  /** Take a chip back into the text box to fix it. */
   function edit(r: Recipient): void {
     session.setRecipients(
       field,
@@ -109,12 +102,10 @@ export const RecipientInput = forwardRef<RecipientInputHandle, RecipientInputPro
 
   function onChange(value: string): void {
     if (SEPARATOR.test(value)) {
-      // Everything up to the last separator becomes chips; the rest stays typed.
       const cut = Math.max(value.lastIndexOf(","), value.lastIndexOf(";"), value.lastIndexOf("\n"));
       const done = value.slice(0, cut);
       const rest = value.slice(cut + 1);
       if (/^\s*"[^"]*$/.test(done.split(/[,;\n]/).pop() ?? "")) {
-        // A comma inside a quoted name ("Smith, Jo"): keep typing.
         setText(value);
         return;
       }
@@ -133,10 +124,8 @@ export const RecipientInput = forwardRef<RecipientInputHandle, RecipientInputPro
       event.preventDefault();
       setActive((a) => (a <= 0 ? suggestions.length - 1 : a - 1));
     } else if (event.key === "Enter" || (event.key === "Tab" && !event.shiftKey && text.trim())) {
-      // The keyboard still owns this key while it composes a word.
       if (isComposingKey(event)) return;
       if (event.ctrlKey || event.metaKey) {
-        // Ctrl+Enter sends: take what is typed first.
         commit(text);
         return;
       }

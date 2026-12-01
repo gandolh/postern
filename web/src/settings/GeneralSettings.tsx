@@ -1,6 +1,3 @@
-// General: the per-device display settings and prefs, desktop notifications,
-// allowed image senders, and the vacation responder (server-side).
-
 import { useId } from "react";
 import { useAccount } from "../auth";
 import { useDesktopNotifications } from "../notify";
@@ -128,7 +125,7 @@ function NotificationsToggle() {
 
 function ImageSenders() {
   const { username } = useAccount();
-  useImageAllowance(username); // re-renders when the list changes, here or in another tab
+  useImageAllowance(username);
   const senders = imageAllowanceList(username);
   const headingId = useId();
   return (

@@ -2,15 +2,6 @@ import { Button as BaseButton } from "@base-ui/react/button";
 import type { ComponentProps } from "react";
 import { cn } from "../../lib/cn";
 
-/**
- * The text buttons of the app:
- *
- * - `default`: an outlined button ("Cancel", "Reply").
- * - `primary`: the accent fill; one per view ("Send", "Save").
- * - `soft`: the soft accent fill.
- * - `quiet`: accent text, no outline ("Retry", "Discard").
- * - `danger`: the destructive confirmation ("Delete forever").
- */
 export type ButtonVariant = "default" | "primary" | "soft" | "quiet" | "danger";
 
 const BASE = [
@@ -31,7 +22,6 @@ const VARIANTS: Record<ButtonVariant, string> = {
   danger: "border-transparent bg-danger text-surface hover:bg-danger hover:text-surface hover:brightness-92",
 };
 
-/** The classes of a button, for a link that looks like one. */
 export function buttonClass(variant: ButtonVariant = "default", className?: string): string {
   return cn(BASE, VARIANTS[variant], className);
 }
@@ -41,7 +31,6 @@ export interface ButtonProps extends Omit<ComponentProps<typeof BaseButton>, "cl
   className?: string;
 }
 
-/** The house button, on Base UI's Button. A `type` is never implied: it is `button` unless a form's submit says so. */
 export function Button({ variant = "default", className, ...props }: ButtonProps) {
   return <BaseButton {...props} className={buttonClass(variant, className)} />;
 }

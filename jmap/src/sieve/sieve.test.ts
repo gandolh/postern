@@ -203,7 +203,6 @@ describe("the Sieve written", () => {
     expect(generateSieve({ filters: [], blocked: ["a@x.test"], includes: [] })).toMatch(
       /^require \["fileinto", "special-use", "imap4flags"\];$/m,
     );
-    // :mailboxid needs "mailbox" too in Stalwart 0.16.25 (sieve-rs 0.7.3 checks that capability).
     expect(generateSieve(one(filter({ from: ["bob"] }, { label: { id: "i", name: "Work" } })))).toContain(
       '"fileinto", "mailbox", "mailboxid"',
     );

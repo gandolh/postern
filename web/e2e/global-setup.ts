@@ -1,8 +1,3 @@
-// Before the browser tests: check the dev Stalwart and the build are there,
-// note alice's mailbox, and start Caddy in Docker serving web/dist with the
-// production headers (Caddyfile). After them (the returned function): put
-// the mailbox back, stop and remove the container, and check the counts.
-
 import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { join } from "node:path";

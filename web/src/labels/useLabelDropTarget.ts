@@ -1,10 +1,3 @@
-// A label in the navigation as a drop target for conversation rows (Gmail's
-// drag and drop: the conversation moves out of the label being viewed and
-// into the one dropped on).
-//
-//   const drop = useLabelDropTarget(label.id, route);
-//   <a {...drop}>  // onDragEnter / onDragOver / onDragLeave / onDrop and data-drop="over" while hovering
-
 import type { Id } from "@postern/jmap";
 import { useCallback, useMemo, useState, type DragEvent } from "react";
 import type { Route } from "../shell/router";
@@ -40,7 +33,6 @@ export function useLabelDropTarget(labelId: Id, route: Route): LabelDropProps {
         if (accept(event)) setOver(true);
       },
       onDragLeave: (event) => {
-        // Moving between the link's own children is not leaving it.
         if (!(event.currentTarget as HTMLElement).contains(event.relatedTarget as Node | null)) setOver(false);
       },
       onDrop: (event) => {

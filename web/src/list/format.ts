@@ -1,26 +1,16 @@
-// What a conversation row says: the senders in Gmail's style, the date, the
-// label chips. Pure, with the clock, locale and time zone passed in.
-
 import type { EmailAddress, Id } from "@postern/jmap";
 import { DRAFT, SEEN, type ConversationMessage } from "../actions/conversation";
 
-// ---- Senders ---------------------------------------------------------------
-
-/** One name in the senders column. */
 export type SenderPart =
   { kind: "name"; text: string; unread: boolean; me: boolean } | { kind: "draft"; text: "Draft" } | { kind: "more" };
 
 export interface SenderSummary {
   parts: SenderPart[];
-  /** Messages in the conversation, shown as "(5)" when more than one. */
   count: number | null;
-  /** The whole column as plain text: "me, Bob, Carol (5)". */
   text: string;
-  /** "To:" (Sent) before the names. */
   prefix: string | null;
 }
 
-/** Whose messages the column names: the senders, or the recipients (Sent, Drafts). */
 export type SenderMode = "from" | "to";
 
 function firstName(address: EmailAddress): string {
@@ -73,17 +63,10 @@ function participants(messages: readonly ConversationMessage[], mode: SenderMode
       byKey.set(key, p);
     }
   }
-  // The draft, if any, goes last, as Gmail shows it.
   const all = [...byKey.values()];
   return [...all.filter((p) => !p.draft), ...all.filter((p) => p.draft)];
 }
 
-/**
- * Gmail's senders column: "Bob Baker" for one sender, first names for
- * several ("me, Bob, Carol"), the first and last two around "…" past three,
- * and the message count when more than one: "me, Bob (3)". "me" is `me`, the
- * signed-in address. In "to" mode (Sent) the recipients, after "To:".
- */
 export function summarizeSenders(
   messages: readonly ConversationMessage[],
   me: string,
@@ -115,11 +98,8 @@ export function summarizeSenders(
   return { parts, count, text, prefix };
 }
 
-// ---- Dates -------------------------------------------------------------------
-
 export interface DateOptions {
   locale?: string | string[];
-  /** IANA zone; the browser's when omitted. */
   timeZone?: string;
 }
 
@@ -127,11 +107,6 @@ function dayKey(date: Date, timeZone: string | undefined): string {
   return new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", timeZone }).format(date);
 }
 
-/**
- * The list's date: the time for today ("14:05" / "2:05 PM"), the day and
- * month this year ("Oct 9"), the full numeric date before ("10/9/2025",
- * "2025-10-09", per locale).
- */
 export function formatListDate(iso: string, now: Date, options: DateOptions = {}): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
@@ -145,7 +120,6 @@ export function formatListDate(iso: string, now: Date, options: DateOptions = {}
   return new Intl.DateTimeFormat(locale, { year: "numeric", month: "numeric", day: "numeric", timeZone }).format(date);
 }
 
-/** The date in full, for the tooltip: "Friday, October 9, 2026 at 2:05 PM". */
 export function formatFullDate(iso: string, options: DateOptions = {}): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
@@ -156,21 +130,12 @@ export function formatFullDate(iso: string, options: DateOptions = {}): string {
   }).format(date);
 }
 
-// ---- Label chips -------------------------------------------------------------
-
-/** What a chip needs to know about a label. */
 export interface ChipLabel {
   id: Id;
-  /** "Work/Clients" for a user label, "Inbox" for the Inbox. */
   title: string;
   system: string | null;
 }
 
-/**
- * The chips on a row: the conversation's labels other than the one being
- * viewed. System labels are hidden, except the Inbox outside the Inbox (as
- * Gmail shows it in All Mail and under a label). Ordered as `labels` is.
- */
 export function chipLabels(
   labelIds: readonly Id[],
   labels: readonly ChipLabel[],
@@ -180,9 +145,6 @@ export function chipLabels(
   return labels.filter((l) => ids.has(l.id) && l.id !== currentId && (l.system === null || l.system === "inbox"));
 }
 
-// ---- Search highlights -------------------------------------------------------
-
-/** A run of snippet text, highlighted or not. */
 export interface HighlightRun {
   text: string;
   mark: boolean;
@@ -200,11 +162,6 @@ function decodeEntities(text: string): string {
   });
 }
 
-/**
- * A SearchSnippet's subject or preview (HTML with <mark>) as plain text runs,
- * to render as React text: no HTML from the server ever reaches the DOM.
- * Any tag other than <mark> is dropped.
- */
 export function parseHighlights(html: string): HighlightRun[] {
   const runs: HighlightRun[] = [];
   let mark = false;

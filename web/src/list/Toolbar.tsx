@@ -1,9 +1,3 @@
-// The list's head, one 48 px band: the select checkbox and menu; with nothing
-// selected, the label, where you are ("1–17 of 2,035") and refresh; with a
-// selection, archive, report spam, delete, mark read or unread, snooze, move
-// to, labels and more ("Filter messages like these"). In Spam and
-// Trash with nothing selected: "Delete all spam messages now" / "Empty Trash now".
-
 import type { Id } from "@postern/jmap";
 import { Archive, ChevronDown, EllipsisVertical, Mail, MailOpen, OctagonAlert, RefreshCw, Trash2 } from "lucide-react";
 import { useEffect, useRef } from "react";
@@ -22,24 +16,17 @@ import { Button } from "../components/ui/Button";
 
 export interface ToolbarProps {
   presentation: ListPresentation;
-  /** How many rows are selected (all of them in "Select all N" mode): conversations, or messages with conversation view off. */
   selectedCount: number;
-  /** Every loaded row is selected. */
   allLoadedSelected: boolean;
-  /** What the selection holds, so each menu item shows when it would do something. */
   someUnread: boolean;
   someRead: boolean;
   someStarred: boolean;
   someUnstarred: boolean;
   someImportant: boolean;
   someNotImportant: boolean;
-  /** Something selected is snoozed: the snooze menu offers Unsnooze. */
   someSnoozed: boolean;
-  /** "1–17 of 2,035", or empty. */
   paging: string;
-  /** The label being viewed, drawn in the head (the section's heading names it for a screen reader). */
   heading: string;
-  /** For the label menus. */
   conversationIds: readonly Id[];
   emailIds: readonly Id[];
   labelRoute: LabelRoute | null;
@@ -78,7 +65,6 @@ export function Toolbar(props: ToolbarProps) {
     { label: "Unstarred", onSelect: () => props.onSelect("unstarred") },
   ];
 
-  // The toolbar's read button marks read when anything is unread; More has the other way round.
   const moreItems: MenuItem[] = [
     ...(someUnread && props.someRead ? [{ label: "Mark as unread", onSelect: () => props.onRead(false) }] : []),
     ...(props.someNotImportant ? [{ label: "Mark as important", onSelect: () => props.onImportant(true) }] : []),

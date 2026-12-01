@@ -1,6 +1,3 @@
-// A scripted fetch for unit tests: each call is matched to the next handler
-// for its method and path, and every request is recorded.
-
 import { readFileSync } from "node:fs";
 import {
   JmapClient,
@@ -16,7 +13,6 @@ export function fixture<T>(name: string): T {
   return JSON.parse(readFileSync(new URL(name, FIXTURES), "utf8")) as T;
 }
 
-/** The session Stalwart 0.16.25 returned for alice (VAPID key replaced). */
 export const SESSION = fixture<SessionObject>("session.alice.json");
 
 export interface Recorded {
@@ -24,7 +20,6 @@ export interface Recorded {
   method: string;
   headers: Record<string, string>;
   body: string | undefined;
-  /** The parsed JSON body, for API posts. */
   json: unknown;
 }
 
@@ -38,13 +33,11 @@ export function problem(status: number, body: Record<string, unknown>): Response
   return json(body, status, "application/problem+json");
 }
 
-/** A fetch that answers from a queue of handlers per "METHOD path" (path = URL pathname). */
 export class FakeServer {
   readonly requests: Recorded[] = [];
   readonly #routes = new Map<string, Handler[]>();
   readonly #fallback = new Map<string, Handler>();
 
-  /** Answer the next request to this route once. */
   once(route: string, handler: Handler): this {
     const list = this.#routes.get(route) ?? [];
     list.push(handler);
@@ -52,7 +45,6 @@ export class FakeServer {
     return this;
   }
 
-  /** Answer every request to this route (after queued ones). */
   always(route: string, handler: Handler): this {
     this.#fallback.set(route, handler);
     return this;
@@ -80,7 +72,6 @@ export class FakeServer {
     return handler(req);
   };
 
-  /** Requests to the API endpoint, parsed. */
   posts(): {
     using: string[];
     methodCalls: [string, Record<string, unknown>, string][];
@@ -94,7 +85,6 @@ export const BASE = "http://127.0.0.1:18080";
 
 export const basicAuth = (value = "Basic dGVzdDp0ZXN0"): AuthProvider => ({ authorization: () => value });
 
-/** A FakeServer that serves the recorded session, and a client on it. */
 export function setup(options: Partial<JmapClientOptions> & { session?: SessionObject } = {}): {
   server: FakeServer;
   client: JmapClient;
@@ -105,7 +95,6 @@ export function setup(options: Partial<JmapClientOptions> & { session?: SessionO
   return { server, client };
 }
 
-/** Answer API posts by echoing a response per call, built by `answer`. */
 export function apiAnswers(
   server: FakeServer,
   answer: (

@@ -1,16 +1,3 @@
-// Uploading attachments with real progress. fetch() cannot report upload
-// progress, so this is an XMLHttpRequest `UploadTransport` (the seam),
-// and `uploadFile` drives it the way `client.blob.upload` does: within the
-// session's size limit, Authorization per attempt (never kept), one retry
-// after a 401 when the auth provider has refreshed.
-//
-//   const { blobId } = await uploadFile(client, file, { onProgress: (p) => ... , signal });
-//
-// The app's JmapClient is built by the sign-in code (web/src/auth) without a
-// transport; passing `uploadTransport: xhrUploadTransport()` there would let
-// `client.blob.upload` report progress too. Until then the composer uploads
-// through here.
-
 import {
   JmapHttpError,
   JmapLimitError,
@@ -26,7 +13,6 @@ import {
   type UploadTransport,
 } from "@postern/jmap";
 
-/** An UploadTransport over XMLHttpRequest, for upload progress events. */
 export function xhrUploadTransport(createXhr: () => XMLHttpRequest = () => new XMLHttpRequest()): UploadTransport {
   return {
     send(req: UploadRequest): Promise<UploadResult> {
@@ -75,7 +61,6 @@ export function xhrUploadTransport(createXhr: () => XMLHttpRequest = () => new X
 export interface UploadFileOptions {
   onProgress?: (progress: UploadProgress) => void;
   signal?: AbortSignal;
-  /** Defaults to the XHR transport. Tests pass their own. */
   transport?: UploadTransport;
 }
 
@@ -85,7 +70,6 @@ export interface UploadedBlob {
   size: number;
 }
 
-/** Upload one file to the mail account's blob store. @throws JmapLimitError when it is over the server's limit. */
 export async function uploadFile(
   client: JmapClient,
   file: Blob,

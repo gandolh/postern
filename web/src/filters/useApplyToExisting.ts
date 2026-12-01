@@ -1,7 +1,3 @@
-// "Also apply to matching conversations": search with the filter's criteria
-// and do its actions to what is found, through the mail actions (optimistic,
-// one toast, one Undo).
-
 import { createLabelResolver, parseSearch, type MailFilter } from "@postern/jmap";
 import { useCallback } from "react";
 import { ensureAllMail } from "../actions/allMail";
@@ -40,7 +36,6 @@ export function useApplyToExisting(): (filter: MailFilter) => Promise<void> {
       try {
         found = await findMatchingConversations(client, parsed.filter);
       } catch (e) {
-        // Session trouble is the sign-in layer's to show.
         if (!isQuietError(e))
           toast.show({
             message: `Couldn't look for matching conversations: ${e instanceof Error ? e.message : "unknown error"}`,

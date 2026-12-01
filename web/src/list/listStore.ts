@@ -1,31 +1,3 @@
-// One conversation list's data, kept current. Framework-free; React reads it
-// through useSyncExternalStore (useListStore).
-//
-// Pages: one request per page of 50, four calls linked by back-references:
-//   Email/query (collapseThreads, newest first) → Email/get of the row
-//   messages → Thread/get (#ids /list/*/threadId) → Email/get of every message
-//   in those conversations (#ids /list/*/emailIds), minimal properties.
-// Pages are a contiguous run from the top (the jmap QueryStore), so
-// Email/queryChanges applies exactly even though Stalwart ignores upToId.
-//
-// Freshness: refresh() runs Email/changes (the messages held) and
-// Email/queryChanges (the ids held), then fetches rows that came in. When
-// the server cannot calculate changes, the held pages are loaded again from
-// the top, the old rows staying on screen meanwhile. applyStateChange(change)
-// is the same, for the push.
-//
-// Actions: every patch an action publishes (actions/bus) is applied to the
-// messages held at once, and a row whose messages no longer match the list
-// (archived out of the Inbox) leaves until the server confirms or undo
-// brings it back.
-//
-// Conversation view off (`conversationView: false`): one row per
-// message. Email/query runs without collapseThreads and a page is two calls,
-// Email/query → Email/get of the row messages with every property a row and
-// the actions need. Each row is a conversation holding that one message, so
-// the planners, selection and undo act on it alone; its `id` is the message's
-// and its `conversationId` the Thread it opens.
-
 import {
   ObjectStore,
   QueryStore,
@@ -50,7 +22,6 @@ import type { ConversationRow, ListQuery, ListSnapshot, RowMessage } from "./typ
 
 export const PAGE_SIZE = 50;
 
-/** The row's own message: subject, snippet, date, attachment. */
 export const ROW_PROPERTIES = [
   "threadId",
   "from",
@@ -62,7 +33,6 @@ export const ROW_PROPERTIES = [
   "hasAttachment",
 ] as const satisfies readonly EmailProperty[];
 
-/** Every message of a conversation: enough for senders, unread, stars, labels and actions. */
 export const MESSAGE_PROPERTIES = [
   "threadId",
   "from",
@@ -72,12 +42,10 @@ export const MESSAGE_PROPERTIES = [
   "receivedAt",
 ] as const satisfies readonly EmailProperty[];
 
-/** A message row (conversation view off): the row's own data and what the actions need, in one get. */
 export const MESSAGE_ROW_PROPERTIES = [...new Set([...ROW_PROPERTIES, ...MESSAGE_PROPERTIES])] as EmailProperty[];
 
 export const NEWEST_FIRST: EmailComparator[] = [{ property: "receivedAt", isAscending: false }];
 
-/** After a page fails, scrolling waits this long before asking again (Try again does not). */
 const RETRY_AFTER_MS = 3000;
 
 const INITIAL: ListSnapshot = Object.freeze({ status: "loading", error: null, rows: [], total: 0, complete: false });
@@ -92,7 +60,6 @@ interface RowBase {
   snippet?: SearchSnippet;
 }
 
-/** A row message as Email/get returns it. */
 type RowEmail = Partial<Pick<Email, "id" | "threadId" | "subject" | "preview" | "receivedAt" | "hasAttachment">>;
 
 interface Page {
@@ -110,10 +77,8 @@ function sameItems<T>(a: readonly T[], b: readonly T[]): boolean {
 }
 
 export interface ListStoreOptions {
-  /** The mail account, for push StateChanges. */
   accountId?: () => Id | undefined;
   pageSize?: number;
-  /** False lists one row per message instead of one per conversation. Default true. */
   conversationView?: boolean;
 }
 
@@ -122,16 +87,12 @@ export class ListStore {
   readonly #caller: MethodCaller;
   readonly #accountId: () => Id | undefined;
   readonly #pageSize: number;
-  /** One row per conversation (true) or per message. */
   readonly #byConversation: boolean;
   readonly #ids: QueryStore;
   readonly #messages = new ObjectStore<RowMessage>("Email");
-  /** Row message id → the row's own data. */
   readonly #bases = new Map<Id, RowBase>();
-  /** Conversation id → its message ids, oldest first. Empty with conversation view off. */
   readonly #threads = new Map<Id, Id[]>();
   #rows = new Map<Id, ConversationRow>();
-  /** Rows changed locally since the server last confirmed: conversation ids, or message ids with conversation view off. */
   readonly #pending = new Set<Id>();
   #localVersion = 0;
   #snapshot: ListSnapshot = INITIAL;
@@ -168,17 +129,14 @@ export class ListStore {
     return this.#pageSize;
   }
 
-  /** One row per conversation (true), or one per message (conversation view off). */
   get conversationView(): boolean {
     return this.#byConversation;
   }
 
-  /** The Email state the held messages are at (null before the first page). */
   get emailState(): string | null {
     return this.#messages.state;
   }
 
-  /** Begin: load the first page, and hear actions' patches. Safe to call again. */
   start(): void {
     this.#listen();
     if (this.#started) return;
@@ -186,22 +144,18 @@ export class ListStore {
     this.ensureLoaded(this.#pageSize);
   }
 
-  /** Make sure the first `count` conversations are loaded (or all, if fewer), page by page. */
   ensureLoaded(count: number): void {
     this.#wanted = Math.max(this.#wanted, count);
-    // Scrolling asks on every frame: after a failed page, wait a moment before asking the server again.
     if (Date.now() - this.#failedAt < RETRY_AFTER_MS) return;
     void this.#pump();
   }
 
-  /** After a failed first load: try again. */
   retry(): void {
     this.#failedAt = 0;
     if (this.#snapshot.status === "error") this.#publish({ ...INITIAL });
     void this.#pump();
   }
 
-  /** Catch up with the server: Email/changes and Email/queryChanges. Concurrent calls share one run. */
   refresh(): Promise<void> {
     if (this.#snapshot.status !== "ready") {
       void this.#pump();
@@ -214,7 +168,6 @@ export class ListStore {
     return this.#refreshQueued;
   }
 
-  /** A push StateChange. Refreshes when it names an Email state other than the one held. */
   applyStateChange(change: StateChange): Promise<void> {
     const accountId = this.#accountId();
     const next = accountId === undefined ? undefined : change.changed[accountId]?.["Email"];
@@ -222,11 +175,6 @@ export class ListStore {
     return this.refresh();
   }
 
-  /**
-   * Every conversation in the list, with its messages: what "Select all N
-   * conversations" acts on. Fetched in chunks (the client splits /get by
-   * maxObjectsInGet). With conversation view off, every message, each a row.
-   */
   async allConversations(): Promise<ConversationRow[]> {
     const { filter, sort, collapseThreads } = this.#queryArgs();
     const repIds: Id[] = [];
@@ -279,14 +227,12 @@ export class ListStore {
     return out;
   }
 
-  /** Stop: no more notifications or bus patches. In-flight requests finish unseen. */
   dispose(): void {
     this.#disposed = true;
     this.#unsubscribeBus?.();
     this.#unsubscribeBus = null;
   }
 
-  /** Undo `dispose` (React StrictMode mounts twice in development). */
   activate(): void {
     this.#disposed = false;
     if (this.#started) {
@@ -294,8 +240,6 @@ export class ListStore {
       void this.#pump();
     }
   }
-
-  // ---- Internals ------------------------------------------------------------
 
   #listen(): void {
     this.#unsubscribeBus ??= subscribeMailChanges((change) => {
@@ -313,7 +257,6 @@ export class ListStore {
     };
   }
 
-  /** Run store mutations one at a time, in order. */
   #exclusive<T>(fn: () => Promise<T>): Promise<T> {
     const run = this.#queue.then(fn);
     this.#queue = run.catch(() => undefined);
@@ -331,7 +274,6 @@ export class ListStore {
         if (loaded && (this.#ids.ids.length >= total || this.#ids.ids.length >= this.#wanted)) break;
         const outcome = await this.#exclusive(async () => {
           const result = await this.#loadPage();
-          // The list moved on since the pages held: catch up, then continue from its new end.
           if (result === "stale") await this.#refreshNow();
           return result;
         });
@@ -344,7 +286,6 @@ export class ListStore {
     }
   }
 
-  /** Load the next page and add it. "stale" when the server's list changed since the pages held. */
   async #loadPage(): Promise<PageOutcome> {
     const position = this.#ids.queryState === null ? 0 : this.#ids.ids.length;
     let page: Page;
@@ -377,7 +318,6 @@ export class ListStore {
     const query = res.get(q);
     const rows = res.get(g).list;
     const threads = res.get(t).list;
-    // Long conversations can pass maxObjectsInGet in one back-referenced get: fetch those in chunks.
     const messages = res.error(m)
       ? await this.#getMessages(threads.flatMap((x) => x.emailIds))
       : (res.get(m) as unknown as GetResponse<RowMessage>);
@@ -385,7 +325,6 @@ export class ListStore {
     return { query, rows, threads, messages, snippets };
   }
 
-  /** Conversation view off: the query and its messages, each a row of its own. One request, two calls. */
   async #fetchMessagePage(position: number): Promise<Page> {
     const r = this.#caller.request();
     const args = this.#queryArgs();
@@ -412,7 +351,6 @@ export class ListStore {
     });
   }
 
-  /** Fetch rows that came into the list, and conversations that gained a message. One request. */
   async #fetchRows(repIds: readonly Id[], threadIds: readonly Id[]): Promise<void> {
     if (!this.#byConversation) return this.#fetchMessageRows(repIds);
     for (let i = 0; i < Math.max(repIds.length, threadIds.length ? 1 : 0); i += this.#pageSize) {
@@ -452,7 +390,6 @@ export class ListStore {
     }
   }
 
-  /** Conversation view off: rows that came into the list, each one message. */
   async #fetchMessageRows(ids: readonly Id[]): Promise<void> {
     for (let i = 0; i < ids.length; i += this.#pageSize) {
       const chunk = ids.slice(i, i + this.#pageSize);
@@ -523,7 +460,6 @@ export class ListStore {
     this.#publish();
   }
 
-  /** The server cannot say what changed: load the held pages again from the top, rows staying on screen meanwhile. */
   async #reloadNow(held: number): Promise<void> {
     const target = Math.max(held, this.#pageSize);
     this.#ids.clear();
@@ -569,7 +505,6 @@ export class ListStore {
   }
 
   #fail(err: unknown): void {
-    // Session trouble is the sign-in layer's to show; the next refresh (focus, push) tries again.
     if (isQuietError(err)) return;
     this.#failedAt = Date.now();
     this.#publish(
@@ -588,7 +523,6 @@ export class ListStore {
     for (const repId of this.#ids.ids) {
       const base = this.#bases.get(repId);
       if (!base) continue;
-      // A conversation shows once; with conversation view off every message is a row of its own.
       const key = byConversation ? base.threadId : repId;
       if (seen.has(key)) continue;
       seen.add(key);
@@ -641,7 +575,6 @@ export class ListStore {
   }
 }
 
-/** A message as its own row (conversation view off). */
 function messageRow(e: RowEmail & RowMessage): ConversationRow {
   return {
     id: e.id,

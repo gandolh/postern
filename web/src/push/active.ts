@@ -1,5 +1,3 @@
-// The signed-in session's WebPush, for the settings toggle (like getComposer()).
-
 import { useSyncExternalStore } from "react";
 import type { WebPush } from "./webPush";
 
@@ -22,7 +20,6 @@ function subscribe(listener: () => void): () => void {
   };
 }
 
-/** The session's WebPush, once PushHost has made it. */
 export function useActiveWebPush(): WebPush | null {
   return useSyncExternalStore(subscribe, getActiveWebPush, () => null);
 }

@@ -11,7 +11,6 @@ import {
 } from "../../src/index.js";
 import { BASE, FakeServer, json, problem, SESSION, setup } from "./helpers.js";
 
-// Bodies recorded from Stalwart 0.16.25 on 2026-10-20.
 const UNAUTHORIZED = {
   type: "about:blank",
   status: 401,

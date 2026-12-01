@@ -1,7 +1,3 @@
-// The advanced-search form under the search box (Gmail's "Show search
-// options"): fields in, an operator string out. It writes the string back to
-// the box (formatSearch) and searches; it does not run anything itself.
-
 import { formatSearch, type AdvancedSearchFields } from "@postern/jmap";
 import { useId, useState, type FormEvent } from "react";
 import { useLabels } from "../labels/useLabels";
@@ -9,7 +5,6 @@ import { Button } from "../components/ui/Button";
 import { Input, inputClass } from "../components/ui/Input";
 
 export interface AdvancedSearchProps {
-  /** Called with the operator string when the person presses Search. */
   onSearch: (query: string) => void;
   onClose: () => void;
 }

@@ -1,16 +1,3 @@
-// dev/seed.ts — fill the dev Stalwart with the fixtures in dev/seed/, over
-// raw JMAP (the client does not exist yet). Run after `npm run
-// dev:mail`:
-//
-//   node dev/seed.ts                 import everything, then verify the manifest
-//   node dev/seed.ts --write-manifest regenerate dev/seed/manifest.json first
-//   node dev/seed.ts --force          import even if mail is present (duplicates;
-//                                     for a clean reseed use dev:mail:reset)
-//
-// Deterministic (fixed anchor date, seeded PRNG) and idempotent: it refuses to
-// run twice unless --force, because every message already carries a stable
-// Message-ID and a second import would duplicate.
-
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { ACCOUNTS, Jmap, getMailboxes, loadDevEnv, mailboxPath } from "./lib.ts";
@@ -20,14 +7,12 @@ import type { LabelCounts, Manifest } from "./seed/fixtures.ts";
 import type { MailboxRef, SeedEmail } from "./seed/types.ts";
 
 const MANIFEST_PATH = join(import.meta.dirname, "seed", "manifest.json");
-const IMPORT_BATCH = 100; // well under Jmap.setMaxObjects (500) and request size.
-const UPLOAD_CONCURRENCY = 4; // the session's maxConcurrentUpload.
+const IMPORT_BATCH = 100;
+const UPLOAD_CONCURRENCY = 4;
 
 const args = new Set(process.argv.slice(2));
 const FORCE = args.has("--force");
 const WRITE_MANIFEST = args.has("--write-manifest");
-
-// --------------------------------------------------------------- manifest file
 
 if (WRITE_MANIFEST) {
   const manifest = buildManifest();
@@ -35,15 +20,11 @@ if (WRITE_MANIFEST) {
   console.log(
     `wrote ${MANIFEST_PATH} (${manifest.accounts.alice.totalMessages} for alice, ${manifest.accounts.bob.totalMessages} for bob)`,
   );
-  // Generation needs no server; a seed run imports and then verifies.
   process.exit(0);
 }
 
-// ------------------------------------------------------------------ the import
-
 loadDevEnv();
 
-/** Resolve a MailboxRef to a mailbox id for one account. */
 function resolver(mailboxes: MailboxInfo[]): (ref: MailboxRef) => string {
   const byRole = new Map(mailboxes.filter((m) => m.role).map((m) => [m.role as string, m.id]));
   const byPath = new Map(mailboxes.map((m) => [mailboxPath(m, mailboxes), m.id]));
@@ -59,11 +40,6 @@ function totalMail(mailboxes: MailboxInfo[]): number {
 }
 
 function alreadySeeded(mailboxes: MailboxInfo[]): boolean {
-  // A freshly created account holds zero messages; the seed is the only thing
-  // that puts mail in it. So any mail at all means a previous seed. A
-  // Message-ID lookup would be exact, but Stalwart 0.16 does not index the
-  // Message-ID header for `Email/query` (checked: a header filter returns
-  // nothing), and scanning every message to find one is not worth it.
   return totalMail(mailboxes) > 0;
 }
 
@@ -127,16 +103,12 @@ async function seedAccount(account: DevAccount): Promise<boolean> {
   const mine = allEmails().filter((e) => e.account === account.name);
   console.log(`  ${account.email}: ${mine.length} messages`);
   const toId = resolver(mailboxes);
-  // Resolve every ref up front so a bad label fails before any upload.
   for (const e of mine) for (const ref of e.mailboxes) toId(ref);
   const blobs = await uploadAll(jmap, mine);
   await importAll(jmap, mine, blobs, toId);
   return true;
 }
 
-// --------------------------------------------------------------- verification
-
-/** The counts Stalwart reports for one account, label by label. */
 async function serverCounts(jmap: Jmap): Promise<Record<string, LabelCounts>> {
   const mailboxes = await getMailboxes(jmap);
   const toId = resolver(mailboxes);
@@ -196,8 +168,6 @@ async function verify(manifest: Manifest): Promise<boolean> {
   return ok;
 }
 
-// ----------------------------------------------------------------------- main
-
 console.log("Seeding the dev mailboxes ...");
 let imported = false;
 for (const acct of ACCOUNTS) imported = (await seedAccount(acct)) || imported;
@@ -214,8 +184,6 @@ try {
 const passed = await verify(manifest);
 if (!passed) {
   if (imported) {
-    // A fresh import must match the manifest exactly. It did not, so either the
-    // fixtures changed without the manifest, or the seed has a bug.
     console.error(
       "\nA fresh import does not match the manifest. If you changed the fixtures, regenerate it alongside a clean reseed:\n" +
         "  npm run dev:mail:reset && npm run dev:mail && node dev/seed.ts --write-manifest\n" +
@@ -223,9 +191,6 @@ if (!passed) {
     );
     process.exit(1);
   }
-  // Nothing was imported this run, so the mailboxes have simply drifted since
-  // they were seeded (mail delivered over SMTP, flags changed, messages moved
-  // while developing). That is expected; restore the baseline when you need it.
   console.warn(
     "\nThe mailboxes have drifted from the manifest since they were seeded (this is normal while developing).\n" +
       "Restore the clean baseline with: npm run dev:mail:reset && npm run dev:mail && npm run dev:seed",

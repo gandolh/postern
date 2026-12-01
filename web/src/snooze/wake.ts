@@ -1,22 +1,3 @@
-// Waking snoozed mail, in the browser: the owner chose that over a
-// scheduler of our own (decisions-mail.md), so mail comes back only while
-// Postern is open somewhere. Stalwart 0.16.25 has nothing that moves or flags
-// a message at a time (no such Sieve extension, task or JMAP call; checked
-// 2026-10-27).
-//
-// Each look, one request: the messages in Snoozed, their conversations, and
-// the messages marked $woken. A conversation comes back to the Inbox when its
-// time has passed (unread, $woken, so the Inbox shows it on top) or at once
-// when one of its messages is in the Inbox (a reply came). $woken goes once
-// the conversation is read or has left the Inbox. Two devices looking at once
-// don't fight: the second finds nothing left in Snoozed, and a patch that
-// changes nothing is never sent.
-//
-//   new SnoozeSync(client, labels).start()   on start-up (once the labels are
-//                                            in), every minute, on focus, after
-//                                            mail changes, and at the next
-//                                            wake-up time
-
 import type { Id, JmapClient } from "@postern/jmap";
 import { publishMailChange, subscribeMailChanges } from "../actions/bus";
 import type { Conversation, ConversationMessage } from "../actions/conversation";
@@ -29,18 +10,13 @@ export interface SnoozeLabels {
   snoozedId(): Id | undefined;
   mailboxIdForRole(role: "inbox"): Id | undefined;
   sync(): Promise<void>;
-  /** Hear label changes: the first look waits for the Inbox and Snoozed to be known. */
   subscribe(listener: () => void): () => void;
 }
 
 export interface WakeResult {
-  /** Conversations back in the Inbox: their time came. */
   due: Id[];
-  /** Conversations back because a message of theirs reached the Inbox. */
   replied: Id[];
-  /** Messages that lost $woken. */
   unmarked: Id[];
-  /** The next wake-up still waiting (ms since epoch), or null. */
   next: number | null;
 }
 
@@ -56,7 +32,6 @@ function merge(a: MessagePlan, b: MessagePlan): MessagePlan {
   };
 }
 
-/** One look: wake what is due or answered, and tidy $woken. */
 export async function wakeSnoozed(
   client: JmapClient,
   snoozedId: Id | undefined,
@@ -78,7 +53,6 @@ export async function wakeSnoozed(
   let plan = emptyPlan();
   if (sg) {
     const snoozed = res.get(sg).list as unknown as Msg[];
-    // A long conversation can pass maxObjectsInGet: then only the time decides this look.
     const others = tm && !res.error(tm) ? (res.get(tm).list as unknown as Msg[]) : [];
     const byThread = new Map<Id, Msg[]>();
     for (const m of snoozed) byThread.set(m.threadId, [...(byThread.get(m.threadId) ?? []), m]);
@@ -111,7 +85,6 @@ export async function wakeSnoozed(
 
 export interface SnoozeSyncOptions {
   intervalMs?: number;
-  /** At most one look this often when mail changes (the actions bus). */
   busGapMs?: number;
   now?: () => number;
 }
@@ -127,7 +100,6 @@ export class SnoozeSync {
   #busLater: ReturnType<typeof setTimeout> | null = null;
   #offBus: (() => void) | null = null;
   #offLabels: (() => void) | null = null;
-  /** The Inbox and Snoozed ids last looked with: a look runs when they change (the labels loaded, Snoozed made). */
   #labelsKey = "";
   #running: Promise<void> | null = null;
   #again = false;
@@ -149,7 +121,6 @@ export class SnoozeSync {
     window.addEventListener("focus", this.#onFocus);
     this.#offBus = subscribeMailChanges((change) => {
       if (change.kind !== "settled") return;
-      // A burst of changes (our own action, then the reply it raced) gets a look now and one at the end of the gap.
       const wait = this.#lastBusRun + this.#busGap - this.#now();
       if (wait <= 0) {
         this.#lastBusRun = this.#now();
@@ -184,7 +155,6 @@ export class SnoozeSync {
     this.#offBus = this.#offLabels = null;
   }
 
-  /** Look now (a call during a look runs one more after it). */
   run(): Promise<void> {
     if (this.#running) {
       this.#again = true;
@@ -218,7 +188,6 @@ export class SnoozeSync {
 
   readonly #onFocus = () => void this.run();
 
-  /** A wake-up before the next tick gets a look of its own, a second after its time. */
   #armNext(next: number | null): void {
     if (this.#soon !== null) clearTimeout(this.#soon);
     this.#soon = null;

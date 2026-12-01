@@ -1,29 +1,5 @@
-// Hash routes under the base (`/`), as Gmail has them. Every brief navigates
-// through this module and never edits it.
-//
-//   #inbox  #starred  #snoozed  #sent  #drafts  #spam  #trash  #all   system labels
-//   #label/<labelId>                                          a user label (by mailbox id)
-//   #search/<query>                                           search results (query URI-encoded)
-//   #<any of the above>/<conversationId>                      a conversation opened from there
-//   #<any of the above>/<conversationId>/<messageId>          one message of it, alone (conversation view off)
-//   #settings/<section>                                       settings (#settings alone is general)
-//   #contacts                                                 contacts
-//   #scheduled                                                messages waiting to be sent
-//
-// Anything else is the Inbox. Navigating pushes a history entry (the browser's
-// own hash history), so back and forward work as in Gmail; `replace` swaps the
-// current entry instead.
-//
-//   parseRoute(hash): Route        formatRoute(route): "#..."     routeHref = formatRoute
-//   useRoute(): Route              navigate(route, { replace? })
-//   withConversation(route, id, messageId?), withoutConversation(route), isMailRoute(route), sameList(a, b)
-
 import { useSyncExternalStore } from "react";
 
-/**
- * The system labels, by the word in the URL. Spam is role `junk`; All Mail is
- * role `archive`; Snoozed has no role and is found by its name.
- */
 export type SystemView = "inbox" | "starred" | "snoozed" | "sent" | "drafts" | "spam" | "trash" | "all";
 
 export const SYSTEM_VIEWS: readonly SystemView[] = [
@@ -37,52 +13,40 @@ export const SYSTEM_VIEWS: readonly SystemView[] = [
   "all",
 ];
 
-/** A system label's list, or a conversation opened from it: `#inbox`, `#inbox/<id>`. */
 export interface SystemLabelRoute {
   kind: "system";
   view: SystemView;
-  /** The open conversation (a JMAP Thread id), if any. */
   conversationId?: string;
-  /** The one message of it shown alone (a JMAP Email id), as a message row opens it with conversation view off. */
   messageId?: string;
 }
 
-/** A user label's list, or a conversation opened from it: `#label/<id>`, `#label/<id>/<conversationId>`. */
 export interface UserLabelRoute {
   kind: "label";
-  /** The label's mailbox id. */
   labelId: string;
   conversationId?: string;
   messageId?: string;
 }
 
-/** A system or user label. */
 export type LabelRoute = SystemLabelRoute | UserLabelRoute;
 
-/** Search results, or a conversation opened from them: `#search/<query>`, `#search/<query>/<conversationId>`. */
 export interface SearchResultsRoute {
   kind: "search";
-  /** The query as typed (Gmail operators included); never empty. */
   query: string;
   conversationId?: string;
   messageId?: string;
 }
 
-/** A route that shows conversations: a label or search results. */
 export type MailRoute = LabelRoute | SearchResultsRoute;
 
-/** `#settings/<section>`. The settings pages define the sections (general, accounts, labels, filters). */
 export interface SettingsRoute {
   kind: "settings";
   section: string;
 }
 
-/** `#contacts`. */
 export interface ContactsRoute {
   kind: "contacts";
 }
 
-/** `#scheduled`: the messages Schedule send is holding. Not a label: a list of submissions. */
 export interface ScheduledRoute {
   kind: "scheduled";
 }
@@ -102,14 +66,12 @@ function decode(segment: string): string | null {
   }
 }
 
-/** Encode one path segment: `/`, `%`, `#`, `?` and spaces are escaped. */
 function encode(segment: string): string {
   return encodeURIComponent(segment);
 }
 
 type Opened = { ok: true; id?: string; messageId?: string } | { ok: false };
 
-/** The open conversation, and the one message shown alone, from the segments after the list's. */
 function conversationFrom(segments: readonly string[]): Opened {
   if (segments.length === 0) return { ok: true };
   if (segments.length > 2) return { ok: false };
@@ -126,11 +88,6 @@ function withOpened<R extends MailRoute>(route: R, opened: Opened): R {
   return route;
 }
 
-/**
- * The route for a location hash (with or without the leading `#`). Anything
- * that is not a Postern route is the Inbox; `isCanonicalHash` tells the
- * caller whether the URL should be rewritten.
- */
 export function parseRoute(hash: string): Route {
   const raw = hash.startsWith("#") ? hash.slice(1) : hash;
   const segments = raw.split("/");
@@ -172,7 +129,6 @@ export function parseRoute(hash: string): Route {
   }
 }
 
-/** The hash for a route, with the leading `#`. Use it as an `href`. */
 export function formatRoute(route: Route): string {
   let path: string;
   switch (route.kind) {
@@ -197,43 +153,31 @@ export function formatRoute(route: Route): string {
   return route.messageId ? `${conversation}/${encode(route.messageId)}` : conversation;
 }
 
-/** Alias of formatRoute, for `<a href={routeHref(route)}>`. */
 export const routeHref = formatRoute;
 
-/** True when `hash` is already the canonical form of the route it parses to. */
 export function isCanonicalHash(hash: string): boolean {
   const withHash = hash.startsWith("#") ? hash : `#${hash}`;
   return formatRoute(parseRoute(withHash)) === withHash;
 }
 
-/** Does this route show conversations (a label or search results)? */
 export function isMailRoute(route: Route): route is MailRoute {
   return route.kind === "system" || route.kind === "label" || route.kind === "search";
 }
 
-/**
- * The same list with a conversation open: the whole of it, or with
- * `messageId` that one message alone (a message row with
- * conversation view off).
- */
 export function withConversation<R extends MailRoute>(route: R, conversationId: string, messageId?: string): R {
   const { messageId: _drop, ...list } = route;
   return (messageId ? { ...list, conversationId, messageId } : { ...list, conversationId }) as R;
 }
 
-/** The list a conversation was opened from (Gmail's "Back to Inbox"). */
 export function withoutConversation<R extends MailRoute>(route: R): R {
   const { conversationId: _drop, messageId: _message, ...list } = route;
   return list as R;
 }
 
-/** Do two routes show the same list (ignoring the open conversation)? */
 export function sameList(a: Route, b: Route): boolean {
   if (!isMailRoute(a) || !isMailRoute(b)) return false;
   return formatRoute(withoutConversation(a)) === formatRoute(withoutConversation(b));
 }
-
-// ---- The live route --------------------------------------------------------
 
 let cachedHash: string | null = null;
 let cachedRoute: Route = INBOX;
@@ -242,7 +186,6 @@ function currentHash(): string {
   return typeof window === "undefined" ? "" : window.location.hash;
 }
 
-/** The route for the current location. Stable between hash changes. */
 export function getRoute(): Route {
   const hash = currentHash();
   if (hash !== cachedHash) {
@@ -258,7 +201,6 @@ function notify(): void {
   for (const listener of [...listeners]) listener();
 }
 
-/** Call `listener` when the route changes (navigation, back, forward, a typed URL). */
 export function subscribeRoute(listener: () => void): () => void {
   if (listeners.size === 0 && typeof window !== "undefined") {
     window.addEventListener("hashchange", notify);
@@ -274,22 +216,18 @@ export function subscribeRoute(listener: () => void): () => void {
   };
 }
 
-/** The current route, re-rendering on every change. */
 export function useRoute(): Route {
   return useSyncExternalStore(subscribeRoute, getRoute, () => INBOX);
 }
 
 export interface NavigateOptions {
-  /** Replace the current history entry instead of adding one (redirects, canonical URLs). */
   replace?: boolean;
 }
 
-/** Go to a route. Pushes a history entry unless `replace`. Going where you are does nothing. */
 export function navigate(route: Route, options: NavigateOptions = {}): void {
   const hash = formatRoute(route);
   if (hash === currentHash()) return;
   if (options.replace) {
-    // replaceState fires no hashchange, so tell the subscribers ourselves.
     window.history.replaceState(window.history.state, "", hash);
     notify();
   } else {

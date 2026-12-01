@@ -1,6 +1,4 @@
 // @vitest-environment jsdom
-// Snooze: the keyword, the times offered, the plans, and waking
-// over the fake JMAP server: on time, on a reply, idempotent, $woken tidied.
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { publishMailChange } from "../actions/bus";
@@ -63,7 +61,6 @@ describe("the times offered", () => {
   });
 });
 
-/** A message of conversation T: its labels and keywords by name. */
 function msg(id: string, day: number, mailboxes: string[], keywords: string[]): ConversationMessage {
   const set = (names: string[]) => Object.fromEntries(names.map((n) => [n, true as const]));
   return {
@@ -121,7 +118,6 @@ describe("the plans", () => {
 describe("waking", () => {
   const boxes = [...MAILBOXES, { id: SNOOZED, name: "Snoozed", role: null, parentId: null }];
   const snoozedMail = () => [
-    // Due: snoozed until 07:00.
     fakeEmail({
       id: "d1",
       threadId: "D",
@@ -136,7 +132,6 @@ describe("waking", () => {
       mailboxIds: { [SNOOZED]: true, i: true },
       keywords: { $seen: true, [KW]: true },
     }),
-    // Not yet: 09:00.
     fakeEmail({
       id: "w1",
       threadId: "W",
@@ -144,7 +139,6 @@ describe("waking", () => {
       mailboxIds: { [SNOOZED]: true },
       keywords: { $seen: true, "$snoozed-20261028T0900Z": true },
     }),
-    // Not yet, but a reply came into the Inbox.
     fakeEmail({
       id: "r1",
       threadId: "R",
@@ -153,9 +147,7 @@ describe("waking", () => {
       keywords: { $seen: true, "$snoozed-20261030T0900Z": true },
     }),
     fakeEmail({ id: "r2", threadId: "R", receivedAt: "2026-10-28T06:00:00Z", mailboxIds: { a: true } }),
-    // Woken earlier and read since: loses $woken.
     fakeEmail({ id: "old", threadId: "O", mailboxIds: { a: true }, keywords: { $seen: true, [WOKEN]: true } }),
-    // Woken and still unread: keeps it.
     fakeEmail({ id: "new", threadId: "N", mailboxIds: { a: true }, keywords: { [WOKEN]: true } }),
   ];
 
@@ -215,11 +207,9 @@ describe("waking", () => {
       };
       const sync = new SnoozeSync(client, labels, { busGapMs: 0 });
       sync.start();
-      // The first look wakes D and R; the mail change it announces brings one more look, which finds nothing.
       await vi.waitFor(() => expect(looks()).toBe(2));
       expect(mail.emails.get("d1")!.mailboxIds).toEqual({ a: true });
       expect(mail.emails.get("w1")!.mailboxIds).toEqual({ [SNOOZED]: true });
-      // 09:00 is 40 s away, before the next minute's tick: a look of its own at 09:00:01.
       await vi.advanceTimersByTimeAsync(41_500);
       expect(mail.emails.get("w1")!.mailboxIds).toEqual({ a: true });
       expect(labels.sync).toHaveBeenCalled();

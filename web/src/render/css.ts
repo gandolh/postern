@@ -1,31 +1,9 @@
-// The message's CSS (<style> blocks and style="" attributes), made safe to
-// keep. DOMPurify keeps CSS as it is, so this is where remote requests and
-// page-spoofing layout are taken out. Pure text processing, so it runs the
-// same in the browser and in jsdom.
-//
-// In order:
-//   1. CSS escapes are decoded until none are left (`\75 rl(` is `url(`, and
-//      `\\75 rl(` is too, one pass later), and any backslash left is dropped,
-//      so nothing hides behind them;
-//   2. comments go;
-//   3. `<` goes, so a </style> can never end the block early;
-//   4. @import, @font-face, @namespace and @charset go, always (no remote
-//      stylesheets or fonts, even after "Display images");
-//   5. image-set() goes (its bare strings are URLs);
-//   6. each url() goes through imageUrl(): kept (cid: → data:, https after
-//      "Display images"), blocked (counted, shown as `none`) or dropped;
-//   7. position: fixed / absolute / sticky (or anything computed, like var())
-//      becomes static, so a message cannot lay a fake dialog over itself;
-//   8. legacy script hooks (expression(), -moz-binding, behavior) are defused.
-
 import { imageUrl, type ImageUrlContext } from "./urls";
 
 export interface CssContext extends ImageUrlContext {
-  /** Called once per remote URL left out because remote content is blocked. */
   onBlocked?: () => void;
 }
 
-/** Decode one level of CSS escapes (`\75`, `\"`, line continuations) to the characters they stand for. */
 function decodeOnce(css: string): string {
   return css.replace(
     /\\(?:([0-9a-f]{1,6})[ \t\n\r\f]?|(\r\n|[\n\r\f])|([\s\S]))/gi,
@@ -41,15 +19,8 @@ function decodeOnce(css: string): string {
   );
 }
 
-/** Passes of decoding before giving up and dropping every backslash left. */
 const MAX_DECODE_PASSES = 8;
 
-/**
- * Decode CSS escapes until none are left, then drop any stray backslash, so
- * the text holds no escape at all: what the regexes below see is exactly what
- * the browser will read. A double escape (`\\75 rl(`, `\5c 75 rl(`) decodes
- * to a single one on the first pass and to `url(` on the next.
- */
 export function decodeCssEscapes(css: string): string {
   let out = css;
   for (let i = 0; i < MAX_DECODE_PASSES; i++) {
@@ -60,7 +31,6 @@ export function decodeCssEscapes(css: string): string {
   return out.replace(/\\/g, "");
 }
 
-/** Index just past the end of the at-rule starting at `start`: its `;`, or its `{...}` block, or the end of the text. */
 function atRuleEnd(css: string, start: number): number {
   let depth = 0;
   let quote: string | null = null;
@@ -101,7 +71,6 @@ function removeAtRules(css: string): string {
   return out + css.slice(at);
 }
 
-/** Index of the `)` closing the function whose `(` is at `open`, honouring quotes and nesting; -1 if none. */
 function closingParen(css: string, open: number): number {
   let depth = 0;
   let quote: string | null = null;
@@ -118,7 +87,6 @@ function closingParen(css: string, open: number): number {
   return -1;
 }
 
-/** Replace every call of a function (by name pattern) with what `replace` returns for its argument text. */
 function replaceFunctions(css: string, name: RegExp, replace: (arg: string) => string): string {
   let out = "";
   let at = 0;
@@ -129,7 +97,6 @@ function replaceFunctions(css: string, name: RegExp, replace: (arg: string) => s
     const close = closingParen(css, open);
     out += css.slice(at, m.index);
     if (close === -1) {
-      // Unterminated: nothing after it can be a valid value; drop the rest.
       return out + replace("");
     }
     out += replace(css.slice(open + 1, close));
@@ -139,7 +106,6 @@ function replaceFunctions(css: string, name: RegExp, replace: (arg: string) => s
   return out + css.slice(at);
 }
 
-/** The URL inside url(...): quoted or bare. */
 function urlArgument(arg: string): string {
   const trimmed = arg.trim();
   const quoted = /^(["'])([\s\S]*)\1$/.exec(trimmed);
@@ -149,7 +115,6 @@ function urlArgument(arg: string): string {
 const SAFE_POSITIONS = new Set(["static", "relative", "inherit", "initial", "unset", "revert", "revert-layer"]);
 
 function neutralisePositions(css: string): string {
-  // Any non-name character before it: whitespace, ; { } ( and, with CSS nesting, a closing brace.
   return css.replace(/(^|[^\w-])position\s*:([^;}]*)/gi, (whole, lead: string, value: string) => {
     const bare = value
       .replace(/!\s*important/i, "")
@@ -159,13 +124,11 @@ function neutralisePositions(css: string): string {
   });
 }
 
-/** Make CSS text safe to keep in the message frame. */
 export function sanitizeCss(css: string, ctx: CssContext): string {
   let out = decodeCssEscapes(css);
   out = out.replace(/\/\*[\s\S]*?(?:\*\/|$)/g, " ");
   out = out.replace(/</g, "");
   out = removeAtRules(out);
-  // Postern's cascade layers are Postern's: a message naming one is renamed out of it.
   out = out.replace(/@layer\b[^{;]*/gi, (prelude) => prelude.replace(/\bpostern/gi, "message-postern"));
   out = replaceFunctions(out, /(?:-[a-z]+-)?image-set/, () => "none");
   out = replaceFunctions(out, /url/, (arg) => {
@@ -182,7 +145,6 @@ export function sanitizeCss(css: string, ctx: CssContext): string {
   return out;
 }
 
-/** Does CSS text set colours (so the message keeps its own light palette)? */
 export function setsColours(css: string): boolean {
   return /(^|[\s;{])(color|background(-color|-image)?)\s*:/i.test(css);
 }

@@ -1,6 +1,4 @@
 // @vitest-environment jsdom
-// The search box (suggestions, keyboard, advanced form) and the results, over
-// the fake JMAP server.
 
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -78,7 +76,7 @@ describe("the search box", () => {
     expect(options[0]!.getAttribute("aria-selected")).toBe("true");
     await user.keyboard("{Enter}");
     expect((box as HTMLInputElement).value).toBe("budget label:Work ");
-    expect(window.location.hash).toBe("#inbox"); // completing does not search yet
+    expect(window.location.hash).toBe("#inbox");
   });
 
   it("suggests recent senders, fetched once, and writes from:", async () => {

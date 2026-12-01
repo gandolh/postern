@@ -1,11 +1,6 @@
-// Fitting a batch into the server's limits: split big /get and /set calls by
-// maxObjectsInGet / maxObjectsInSet, then cut the call list into requests of at
-// most maxCallsInRequest without separating a back-reference from its target.
-
 import { JmapLimitError } from "./errors.js";
 import type { CoreCapability } from "./types/core.js";
 
-/** A call as it goes on the wire, with the ids of the calls it back-references. */
 export interface WireCall {
   id: string;
   name: string;
@@ -13,7 +8,6 @@ export interface WireCall {
   deps: readonly string[];
 }
 
-/** How a split call's parts map back to the caller's call. */
 export interface SplitPart {
   kind: "get" | "set";
   partIds: string[];
@@ -21,7 +15,6 @@ export interface SplitPart {
 
 export interface Expansion {
   calls: WireCall[];
-  /** Original call id → its parts, for calls that were split. */
   splits: Map<string, SplitPart>;
 }
 
@@ -42,13 +35,6 @@ function setEntryCount(args: Record<string, unknown>): number {
   );
 }
 
-/**
- * Split `/get` calls with more literal ids than `maxObjectsInGet`, and `/set`
- * calls with more entries than `maxObjectsInSet`, into consecutive parts.
- * Refuses (JmapLimitError) when a later call back-references the oversized
- * call, or a /set carries `ifInState` or extra arguments, since splitting would
- * change what they mean.
- */
 export function expandCalls(
   calls: readonly WireCall[],
   limits: Pick<CoreCapability, "maxObjectsInGet" | "maxObjectsInSet">,
@@ -119,11 +105,6 @@ export function expandCalls(
   return { calls: out, splits };
 }
 
-/**
- * Cut the calls into consecutive requests of at most `maxCalls`, in order. A
- * cut is only made where no later call back-references an earlier one across
- * it. A run of linked calls longer than `maxCalls` is an error.
- */
 export function partitionCalls(calls: readonly WireCall[], maxCalls: number): WireCall[][] {
   const index = new Map(calls.map((c, i) => [c.id, i]));
   const lastUse = calls.map((_, i) => i);
@@ -134,7 +115,6 @@ export function partitionCalls(calls: readonly WireCall[], maxCalls: number): Wi
     }
   });
 
-  // Minimal segments: [start, p] where nothing before p is used after p.
   const segments: WireCall[][] = [];
   let start = 0;
   let furthest = -1;
@@ -183,7 +163,6 @@ function concat(parts: Record<string, unknown>[], key: string): unknown[] | null
   return out;
 }
 
-/** Join the responses of a split /get: lists and notFound concatenated, the last state. */
 export function mergeGetResponses(parts: Record<string, unknown>[]): Record<string, unknown> {
   const last = parts[parts.length - 1] ?? {};
   return {
@@ -194,7 +173,6 @@ export function mergeGetResponses(parts: Record<string, unknown>[]): Record<stri
   };
 }
 
-/** Join the responses of a split /set: maps merged, oldState from the first part, newState from the last. */
 export function mergeSetResponses(parts: Record<string, unknown>[]): Record<string, unknown> {
   const first = parts[0] ?? {};
   const last = parts[parts.length - 1] ?? {};

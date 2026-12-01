@@ -1,6 +1,4 @@
 // @vitest-environment jsdom
-// The render helpers other than the sanitiser itself: quotes, linkify, CSS,
-// URLs, the frame-height estimate, the per-device image allowance.
 
 import { afterEach, describe, expect, it } from "vitest";
 import {
@@ -126,8 +124,6 @@ describe("linkify", () => {
 });
 
 describe("hostile plain text stays fast", () => {
-  // Each of these took seconds to minutes before: a regex rescanning a long
-  // run from every position, or trimming one character at a time.
   const fast = (label: string, run: () => unknown) => {
     const start = performance.now();
     run();
@@ -335,16 +331,13 @@ describe("the per-device image allowance", () => {
     allowImagesFrom("alice@postern.test", "news@shop.test");
     const allows = (results: string[]) => allowsImagesFrom("alice@postern.test", "news@shop.test", results);
     expect(allows(PASS)).toBe(true);
-    // A forged From: no policy, a failed check, no header at all.
     expect(allows(["mx.postern.test; spf=pass smtp.mailfrom=x@evil.test; dmarc=none header.from=shop.test"])).toBe(
       false,
     );
     expect(allows(["mx.postern.test; dkim=fail; spf=fail; dmarc=fail (p=reject) header.from=shop.test"])).toBe(false);
     expect(allows([])).toBe(false);
-    // A pass for another domain, or a pass the sender wrote below the server's own header.
     expect(allows(["mx.postern.test; dmarc=pass header.from=evil.test"])).toBe(false);
     expect(allows(["mx.postern.test; spf=softfail", "mx.postern.test; dmarc=pass header.from=shop.test"])).toBe(false);
-    // "dmarc=pass" inside a comment is not a result.
     expect(
       allows(["mx.postern.test; spf=none (dmarc=pass header.from=shop.test); dmarc=fail header.from=shop.test"]),
     ).toBe(false);

@@ -1,12 +1,3 @@
-// The composer windows, docked bottom-right inside the shell's
-// .shell-compose-layer (rendered once). It also:
-//   - installs the inline reply under the open conversation (the slot);
-//   - opens a draft in a window when a conversation that is only drafts is
-//     opened from a list (Drafts, All Mail, search), as Gmail does, and goes
-//     back to the list;
-//   - warns before the tab closes while a message is held for Undo send or a
-//     draft is not saved yet.
-
 import { useEffect, useSyncExternalStore } from "react";
 import { setInlineReplyRenderer } from "../conversation/inlineReply";
 import { useLabelsStore } from "../labels/useLabels";
@@ -46,7 +37,6 @@ function Host({ store }: { store: ComposerStore }) {
     return () => window.removeEventListener("beforeunload", onBeforeUnload);
   }, [warn]);
 
-  // Newest on the left, as Gmail stacks them.
   const windows = sessions.filter((s) => s.placement !== "inline" && !s.sending).reverse();
   return (
     <>
@@ -57,7 +47,6 @@ function Host({ store }: { store: ComposerStore }) {
   );
 }
 
-/** A conversation that is only drafts opens as a composer, not as a conversation. */
 function useDraftConversations(
   store: ComposerStore,
   labels: Pick<LabelsStore, "mailboxIdForRole" | "subscribe">,
@@ -73,7 +62,6 @@ function useDraftConversations(
         return;
       }
       if (id === checking) return;
-      // Which messages are drafts, and which are in Trash or Spam, needs the labels: wait for them.
       if (!labels.mailboxIdForRole("drafts")) return;
       checking = id;
       ac?.abort();

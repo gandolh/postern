@@ -1,6 +1,3 @@
-// "Delete all spam messages now" / "Empty Trash now" against the fake server,
-// and the copy that says the server learns from Report spam.
-
 import { describe, expect, it } from "vitest";
 import { fakeEmail, FakeMail, MAILBOXES, ROLES } from "./fakeMail";
 import type { Conversation } from "./conversation";
@@ -22,7 +19,6 @@ function server() {
     emails: [
       fakeEmail({ id: "s1", threadId: "t1", mailboxIds: { c: true } }),
       fakeEmail({ id: "s2", threadId: "t2", mailboxIds: { c: true }, keywords: { $junk: true } }),
-      // In Spam and a label: only taken out of Spam.
       fakeEmail({ id: "s3", threadId: "t3", mailboxIds: { c: true, i: true } }),
       fakeEmail({ id: "x1", threadId: "t4", mailboxIds: { b: true } }),
       fakeEmail({ id: "x2", threadId: "t5", mailboxIds: { b: true, c: true } }),

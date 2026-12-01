@@ -1,14 +1,3 @@
-// The vacation responder (JMAP VacationResponse). Applies as you go: the
-// switch and the dates on change, the text fields when they lose focus.
-// Plain text body only. Stalwart has no "only people in my Contacts" option on
-// VacationResponse, so it is not offered.
-//
-// Stalwart keeps the responder in a Sieve script named "vacation" and runs one
-// script at a time (filters/filterScript.ts): turning the responder
-// on stops Postern's filters, and turning it off leaves no script running. So
-// with filters in place this asks before turning it on, and turns the filters
-// back on after turning it off.
-
 import type { VacationResponse } from "@postern/jmap";
 import { useEffect, useId, useState } from "react";
 import { useJmap } from "../auth";
@@ -24,12 +13,10 @@ export const FILTERS_STOP_WARNING =
 
 const CAPABILITY = "urn:ietf:params:jmap:vacationresponse";
 
-/** "2026-10-21T00:00:00Z" -> "2026-10-21" for <input type="date">. */
 export function dateOnly(utc: string | null): string {
   return utc ? utc.slice(0, 10) : "";
 }
 
-/** The first day starts at 00:00 UTC and the last day ends at 23:59:59 UTC. */
 export function toUtc(date: string, edge: "start" | "end"): string | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
   return `${date}T${edge === "start" ? "00:00:00" : "23:59:59"}Z`;
@@ -86,7 +73,6 @@ export function VacationForm() {
     return save(() => client.vacationResponse.set(patch));
   };
 
-  // Postern's filter script with something in it: the responder would stop it.
   const loaded = filters.loaded;
   const hasFilters =
     loaded !== null &&
@@ -103,7 +89,6 @@ export function VacationForm() {
   const turnOff = async () => {
     setFiltersNote(null);
     if (!(await commit({ isEnabled: false }))) return;
-    // Nothing runs now: bring Postern's filters back, if it has a script.
     await filters.store.load(true);
     const now = filters.store.getSnapshot().loaded;
     if (!now || now.scriptId === null || now.problem !== null || now.active) return;
@@ -201,10 +186,8 @@ interface TextFieldProps {
   onCommit: (value: string) => void;
 }
 
-/** A text field that keeps its own draft and commits when it loses focus. */
 export function TextField({ id, label, value, multiline, onCommit }: TextFieldProps) {
   const [draft, setDraft] = useState(value);
-  // Take a new value from outside (a reload, a saved change) without an effect.
   const [seen, setSeen] = useState(value);
   if (seen !== value) {
     setSeen(value);

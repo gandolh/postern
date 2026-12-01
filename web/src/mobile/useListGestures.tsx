@@ -1,16 +1,3 @@
-// Swipe a row to archive or delete, and pull the list down to refresh
-// (the PWA work). Touch only: a mouse or a keyboard never meets these, and every
-// action here is also in the list's toolbar and keys.
-//
-// ConversationList calls the hook and renders what it returns inside
-// .list-body: the colour behind a swiped row and the pull indicator. The
-// gesture moves the DOM directly (no React render per frame); the decisions
-// are in gestures.ts.
-//
-// The browser's own pull-to-refresh would reload the page, and a reload signs
-// you out (tokens live in memory only), so mobile.css turns it off and this
-// one refreshes the list instead.
-
 import type { Id } from "@postern/jmap";
 import { Archive, MailOpen, RefreshCw, Trash2 } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
@@ -31,19 +18,15 @@ import {
 } from "./gestures";
 
 export interface ListGestureOptions<Row extends { id: Id }> {
-  /** The list's scrolling body (.list-body). */
   bodyRef: RefObject<HTMLElement | null>;
   rows: readonly Row[];
   context: SwipeContext;
   isUnread(row: Row): boolean;
-  /** Run a swipe's action on a row: the list's own row handlers. */
   act(row: Row, action: Exclude<SwipeAction, "none">): void;
   refresh(): Promise<unknown>;
 }
 
-/** How long the row takes to leave or come back. */
 const SETTLE_MS = 180;
-/** After a swipe, the click the browser may still send is not a tap on the row. */
 const CLICK_GUARD_MS = 500;
 
 function reducedMotion(): boolean {
@@ -63,7 +46,6 @@ function clearRow(el: HTMLElement): void {
   delete el.dataset["swiping"];
 }
 
-/** Touch gestures for a conversation list on a phone (or any touch screen). Returns what to render in .list-body. */
 export function useListGestures<Row extends { id: Id }>(options: ListGestureOptions<Row>): ReactNode {
   const phone = useMediaQuery(PHONE_QUERY);
   const coarse = useMediaQuery("(pointer: coarse)");
@@ -204,8 +186,6 @@ export function useListGestures<Row extends { id: Id }>(options: ListGestureOpti
       const width = el.getBoundingClientRect().width;
       settle(el, `translate3d(${direction === "left" ? -width : width}px, 0, 0)`, () => {
         latest.current.act(current, action);
-        // Archive and delete hide the row; if it is still here (read/unread,
-        // a confirm dialog, an error), it slides back.
         window.setTimeout(
           () => {
             busy = false;

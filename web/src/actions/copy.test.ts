@@ -1,5 +1,3 @@
-// The toasts' tokens, and what they count.
-
 import { describe, expect, it } from "vitest";
 import { actionCopy, nounFor, rowNoun } from "./copy";
 import { COPY } from "./runner";

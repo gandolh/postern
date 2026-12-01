@@ -1,6 +1,4 @@
 // @vitest-environment jsdom
-// The list over the fake JMAP server: rows, selection, the toolbar's actions
-// with their toast and Undo, Delete forever's confirmation, opening, keys.
 
 import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -269,7 +267,6 @@ describe("keyboard and the controller", () => {
 });
 
 describe("conversation view off", () => {
-  /** A conversation of three messages in the Inbox (one read, one from me in Sent), and a single message. */
   const mail3 = () => [
     fakeEmail({ id: "1", threadId: "T1", receivedAt: "2026-10-01T09:00:00Z", subject: "Plans", preview: "first" }),
     fakeEmail({

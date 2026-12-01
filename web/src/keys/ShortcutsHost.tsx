@@ -1,6 +1,3 @@
-// The global shortcut listener. The shell renders it once; it binds
-// the registry in ./shortcuts to the list, conversation and composer controllers.
-
 import { useEffect, useRef, useState } from "react";
 import { composeNew, composeFromConversation } from "../composer";
 import { getActiveConversation } from "../conversation";
@@ -33,7 +30,6 @@ function currentLabelRoute(): LabelRoute | null {
   return withoutConversation<LabelRoute>(route);
 }
 
-/** `g` then a letter: a system view. */
 function go(view: SystemView): boolean {
   navigate({ kind: "system", view });
   return true;
@@ -49,7 +45,6 @@ export function ShortcutsHost() {
   const menuOpener = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
-    /** The conversation acts when the key was pressed inside it, or no list is on screen. */
     function conversationFirst(target: EventTarget | null): boolean {
       const conversation = getActiveConversation();
       if (!conversation) return false;
@@ -63,7 +58,6 @@ export function ShortcutsHost() {
       const conversation = getActiveConversation();
       const list = getActiveList();
       let conversationIds: string[];
-      // One message shown alone is labelled alone, by its own id.
       if (conversationFirst(lastTarget) && conversation)
         conversationIds = [conversation.messageId ?? conversation.conversationId];
       else {
@@ -81,7 +75,6 @@ export function ShortcutsHost() {
       if (!list) return false;
       return run(list) as boolean | void;
     };
-    // Conversation keys first; where there is none (or the key was pressed in the list pane) the list's.
     const either =
       (
         conv: (c: NonNullable<ReturnType<typeof getActiveConversation>>) => unknown,
@@ -98,7 +91,6 @@ export function ShortcutsHost() {
         list(l);
         return true;
       };
-    // In a reader showing one message alone, `j` / `k` open the next / previous message row.
     const readerRowOr = (delta: 1 | -1, otherwise: () => boolean | void) => (): boolean | void => {
       const c = getActiveConversation();
       if (c?.openRow && conversationFirst(lastTarget)) {
@@ -200,7 +192,6 @@ export function ShortcutsHost() {
     setMenu(null);
     const opener = menuOpener.current;
     menuOpener.current = null;
-    // The row the menu was opened from may have re-rendered; fall back to leaving focus where React put it.
     if (opener?.isConnected) opener.focus();
   }
 

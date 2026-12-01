@@ -1,6 +1,3 @@
-// A fake account of Sieve scripts for tests (the SieveIo the filters use).
-// Test-only: nothing in the app imports it.
-
 import type { SieveScript } from "@postern/jmap";
 import type { SaveScriptArgs, SieveIo } from "./scriptIo";
 

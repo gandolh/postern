@@ -13,7 +13,6 @@ import {
 
 type Args = Record<string, unknown>;
 
-/** A tiny in-memory server for the calls label edits make, recording what it was sent. */
 function makeServer(initial: { labels: LabelShape[]; emails: Record<string, string[]> }) {
   const labels = initial.labels.map((l) => ({ ...l }));
   const emails = new Map(Object.entries(initial.emails).map(([id, boxes]) => [id, new Set(boxes)]));
@@ -154,7 +153,6 @@ describe("deleteLabel never leaves a message with no label", () => {
     expect(s.labels.some((l) => l.id === "r")).toBe(false);
     const destroy = s.sent.find(([name, args]) => name === "Mailbox/set" && args["destroy"])!;
     expect(destroy[1]).toEqual({ destroy: ["r"], onDestroyRemoveEmails: false });
-    // The emails were emptied out of the label before the destroy.
     expect(s.sent.findIndex(([n]) => n === "Email/set")).toBeLessThan(s.sent.indexOf(destroy));
     expect(s.sync).toHaveBeenCalled();
   });

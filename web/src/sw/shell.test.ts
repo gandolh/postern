@@ -1,8 +1,3 @@
-// The shell cache against a fake CacheStorage (finding F1): a cached file is
-// served only when its bytes hash to the build's value, the response is
-// rebuilt with production's headers, and a forged or missing entry goes to
-// the network and is never served.
-
 import { describe, expect, it } from "vitest";
 import { APP_HEADERS } from "./headers";
 import {
@@ -55,7 +50,6 @@ class FakeCaches {
   }
 }
 
-/** The server: what `fetch` answers, and what it was asked. */
 function server(files: Record<string, string>, online = true) {
   const asked: string[] = [];
   const fetch = async (input: Request | string): Promise<Response> => {
@@ -64,7 +58,6 @@ function server(files: Record<string, string>, online = true) {
     if (!online) throw new TypeError("Failed to fetch");
     const key = typeof input !== "string" && input.mode === "navigate" ? "/webmail/index.html" : url.pathname;
     const body = files[key];
-    // Node's Response has type "default"; the worker sees "basic" for its own origin.
     const response =
       body === undefined
         ? new Response("not found", { status: 404 })
@@ -79,9 +72,9 @@ async function setup(online = true) {
   const manifest = [
     { url: "index.html", revision: "1", integrity: await integrityOf(bytes(INDEX)) },
     { url: "assets/index-a.js", revision: null, integrity: await integrityOf(bytes(APP_JS)) },
-    { url: "manifest.webmanifest", revision: "2" }, // the plugin's own entry: no hash, never served from the cache
-    { url: "notes.txt", revision: "3", integrity: await integrityOf(bytes("x")) }, // a type the worker does not serve
-    { url: "/webmail-api/jmap/session", revision: "4", integrity: await integrityOf(bytes("{}")) }, // never, whatever the list says
+    { url: "manifest.webmanifest", revision: "2" },
+    { url: "notes.txt", revision: "3", integrity: await integrityOf(bytes("x")) },
+    { url: "/webmail-api/jmap/session", revision: "4", integrity: await integrityOf(bytes("{}")) },
     { url: "https://cdn.example/x.js", revision: "5", integrity: await integrityOf(bytes("x")) },
   ];
   const files = shellFiles(manifest, SCOPE);
@@ -164,7 +157,6 @@ describe("serving from the cache", () => {
   it("serves a verified file with production's headers, never the cached ones", async () => {
     const { files, caches, deps, name, net } = await setup();
     await installShell(files, name, deps);
-    // Strip the stored entry's headers: the right bytes, no CSP.
     await (await caches.open(name)).put(`${SCOPE}index.html`, new Response(INDEX));
     net.asked.length = 0;
     const response = await serve(files.get("/webmail/index.html")!, navigation(`${SCOPE}#inbox`), name, deps);
@@ -221,7 +213,6 @@ describe("serving from the cache", () => {
 
   it("checks the bytes it serves, whatever the cache holds under another name", async () => {
     const { files, caches, deps, name } = await setup();
-    // A script on the origin writes a lookalike cache: the worker never reads it.
     await (await caches.open("postern-shell-00000000")).put(`${SCOPE}index.html`, new Response(FORGED));
     expect(await readVerified(files.get("/webmail/index.html")!, name, deps)).toBeNull();
   });

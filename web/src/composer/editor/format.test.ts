@@ -15,7 +15,6 @@ import {
 function editor(html: string): HTMLDivElement {
   const root = document.createElement("div");
   root.contentEditable = "true";
-  // Test fixtures are literal markup written here, not message HTML.
   const parsed = new DOMParser().parseFromString(`<body>${html}</body>`, "text/html");
   root.append(...Array.from(parsed.body.childNodes, (n) => document.importNode(n, true)));
   document.body.append(root);
@@ -26,7 +25,6 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-/** A range over `text` inside the first text node that contains it. */
 function rangeOf(root: Element, text: string): Range {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {

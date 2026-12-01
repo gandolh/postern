@@ -86,7 +86,7 @@ describe("single keys", () => {
     press(engine, "I", { shiftKey: true });
     press(engine, "U", { shiftKey: true });
     press(engine, "C", { shiftKey: true });
-    press(engine, "I"); // Caps Lock without Shift is the plain key
+    press(engine, "I");
     expect(calls).toEqual(["markRead", "markUnread", "composeFullscreen"]);
   });
 
@@ -133,7 +133,6 @@ describe("sequences", () => {
     const { engine, calls, advance } = setup();
     press(engine, "g");
     advance(SEQUENCE_TIMEOUT_MS + 1);
-    // "i" alone is Shift+i's lower-case twin: nothing
     expect(press(engine, "i")).toBe(false);
     expect(calls).toEqual([]);
   });
@@ -151,7 +150,6 @@ describe("sequences", () => {
     press(engine, "g");
     expect(press(engine, "e")).toBe(false);
     expect(calls).toEqual([]);
-    // and the sequence is over: i alone does nothing
     expect(press(engine, "i")).toBe(false);
   });
 

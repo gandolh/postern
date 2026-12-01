@@ -1,7 +1,4 @@
 // @vitest-environment jsdom
-// Settings → Filters over a fake account of scripts and the fake mail server:
-// create, edit and delete a filter, "Filter messages like these", unblock,
-// the vacation responder holding the active slot, and a hand-written script.
 
 import { emptyActions, emptyCriteria, generateSieve, parseFilterScript, type MailFilter } from "@postern/jmap";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
@@ -133,7 +130,6 @@ describe("Settings → Filters", () => {
     await user.type(within(form).getByLabelText("From"), "bob@postern.test");
     await user.click(within(form).getByLabelText("Star it"));
     await user.click(within(form).getByLabelText("Also apply to matching conversations"));
-    // The fake server has no from: search, so the search finds what its default scope allows: m1, not the Spam one.
     await user.click(within(form).getByRole("button", { name: "Create filter" }));
     await screen.findByText("Filter applied to 1 conversation.");
     expect(mail.emails.get("m1")!.keywords).toMatchObject({ $flagged: true });

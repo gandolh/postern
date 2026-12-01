@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { isApiPath, mayAnswerFromPrecache, NAVIGATION_DENYLIST, scopePath, servesShell } from "./routing";
 
-// Production's shape since 2026-10-22: the root of Postern's own host, with the
-// API inside the scope.
 const ORIGIN = "https://postern.example";
 const SCOPE = "/";
 const url = (path: string, origin = ORIGIN) => new URL(path, origin);

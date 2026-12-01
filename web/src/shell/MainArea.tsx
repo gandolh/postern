@@ -1,6 +1,3 @@
-// The main panel: which screen each route shows, the reading-pane split, and
-// the layout states (loading, unknown label, server unreachable).
-
 import { SearchX } from "lucide-react";
 import type { ReactNode } from "react";
 import { rowNoun } from "../actions/copy";
@@ -21,7 +18,6 @@ import { ConnectionLost, EmptyState, ListSkeleton } from "./states";
 import { useMediaQuery } from "./useMediaQuery";
 import { buttonClass } from "../components/ui/Button";
 
-/** The screens' surface: an island on the canvas, edged by a hairline. */
 const ISLAND = "min-h-0 min-w-0 rounded-xl border border-border bg-surface shadow-sm";
 
 export function Island({ children, scroll = true }: { children: ReactNode; scroll?: boolean }) {
@@ -30,8 +26,6 @@ export function Island({ children, scroll = true }: { children: ReactNode; scrol
 
 export function MainArea({ route }: { route: Route }) {
   const { readingPane: chosen } = useDisplaySettings();
-  // A phone has room for one column, so the list and the conversation
-  // stack as routes (back returns to the list), whatever the reading pane setting.
   const phone = useMediaQuery(PHONE_QUERY);
   const readingPane: ReadingPane = phone ? "none" : chosen;
   switch (route.kind) {
@@ -118,9 +112,7 @@ function LabelArea({ route, pane }: { route: LabelRoute; pane: ReadingPane }) {
   );
 }
 
-/** The list alone, the conversation alone (reading pane off), or both side by side or stacked. */
 function MailSplit({ pane, list, conversation }: { pane: ReadingPane; list: ReactNode; conversation: ReactNode }) {
-  // With conversation view off a row is a message.
   const noun = rowNoun(usePrefs().prefs.conversationView);
   if (pane === "none") return conversation ? <Island>{conversation}</Island> : <Island scroll={false}>{list}</Island>;
   return (

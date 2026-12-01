@@ -1,12 +1,3 @@
-// Block "<sender>" from a message's menu: asks first, then adds the address
-// to Postern's script, which files that sender's new mail into Spam. Unblock
-// takes it out again (here or in Settings → Filters). The block's Undo is in
-// the shared undo list (actions/undo.ts), so `z` undoes it too.
-//
-//   const block = useBlockSender();
-//   block.isBlocked("bob@x.test"); block.ask({ name, email }); block.unblock("bob@x.test");
-//   {block.dialog}   render once
-
 import { withBlocked, withoutBlocked, type EmailAddress } from "@postern/jmap";
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { isQuietError } from "../actions/runner";
@@ -20,10 +11,8 @@ export const FILTERS_OFF_NOTE = "Filters are off while your vacation responder i
 
 export interface BlockSender {
   isBlocked(email: string): boolean;
-  /** Ask, then block. */
   ask(sender: EmailAddress): void;
   unblock(email: string): Promise<void>;
-  /** The confirmation, when open. Render it once. */
   dialog: ReactNode;
 }
 
@@ -47,7 +36,6 @@ export function useBlockSender(): BlockSender {
         await store.save((set) => withoutBlocked(set, address));
         toast.show({ message: `${address} unblocked.` });
       } catch (e) {
-        // Session trouble is the sign-in layer's to show.
         if (!isQuietError(e)) toast.show({ message: `Couldn't unblock ${address}: ${errorText(e)}`, duration: null });
       }
     },

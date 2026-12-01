@@ -1,9 +1,3 @@
-// Stalwart's verification codes, as the service worker hands them over
-// (the PWA work). The worker posts every PushVerification to Postern's open
-// windows; the page that created the subscription waits here for its id.
-// A code can arrive before PushSubscription/set has answered, so codes are
-// kept (a few, briefly) until asked for.
-
 const KEEP = 8;
 
 export class VerificationTimeoutError extends Error {
@@ -17,7 +11,6 @@ export class VerificationInbox {
   #codes = new Map<string, string>();
   #waiting = new Map<string, Set<(code: string) => void>>();
 
-  /** A code from the worker. */
   receive(pushSubscriptionId: string, verificationCode: string): void {
     const waiters = this.#waiting.get(pushSubscriptionId);
     if (waiters?.size) {
@@ -30,7 +23,6 @@ export class VerificationInbox {
     while (this.#codes.size > KEEP) this.#codes.delete(this.#codes.keys().next().value as string);
   }
 
-  /** The code for this subscription: one already here, or the next to arrive. Rejects after `ms`. */
   waitFor(pushSubscriptionId: string, ms: number, signal?: AbortSignal): Promise<string> {
     const held = this.#codes.get(pushSubscriptionId);
     if (held !== undefined) {
@@ -65,5 +57,4 @@ export class VerificationInbox {
   }
 }
 
-/** The page's one inbox: register.ts feeds it from the worker's messages. */
 export const verificationInbox = new VerificationInbox();

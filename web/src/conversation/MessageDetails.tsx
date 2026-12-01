@@ -1,7 +1,3 @@
-// The details under a sender: from, reply-to, to, cc, date, subject,
-// mailed-by and signed-by (from Stalwart's Authentication-Results), as
-// Gmail's "show details" does.
-
 import type { EmailAddress } from "@postern/jmap";
 import { formatFullDate } from "../list/format";
 import type { ConvMessage } from "./conversationStore";

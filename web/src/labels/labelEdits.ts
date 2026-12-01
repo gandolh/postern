@@ -1,15 +1,3 @@
-// Creating, renaming, nesting, subscribing and deleting labels (JMAP
-// mailboxes). Framework-free so it is testable; useLabelEdits wires it to the
-// session and the labels store. Every change ends in a labels `sync()`.
-//
-// Deleting a label never loses mail (corpus/wiki/decisions-mail.md: a message is
-// always in at least one mailbox). The messages in it are first taken out of
-// it; those that would be left in no label go to All Mail (the archive-role
-// mailbox, made if the account has none) in the same patch. Only then is the
-// emptied mailbox destroyed, with onDestroyRemoveEmails: false so a mistake
-// could never take messages with it. Sublabels are kept and move up to the
-// deleted label's parent (Gmail deletes only the label, not its sublabels).
-
 import { JmapSetError, type Id, type MethodCaller, type SetError } from "@postern/jmap";
 import { ensureAllMail, type AllMailLabels } from "../actions/allMail";
 import {
@@ -22,7 +10,6 @@ import {
   type LabelShape,
 } from "../actions/labels";
 
-/** A rule or a refusal the user should read; `message` is shown as is. */
 export class LabelEditError extends Error {
   constructor(message: string) {
     super(message);
@@ -63,7 +50,6 @@ async function setMailbox(
   if (error) throw refusal(error, fallback);
 }
 
-/** Make a label (optionally under a parent); returns its id. */
 export async function createLabel(deps: LabelEditDeps, name: string, parentId: Id | null = null): Promise<Id> {
   const labels = shapes(deps);
   const problem = validateLabelName(name, parentId, labels);
@@ -94,7 +80,6 @@ export async function renameLabel(deps: LabelEditDeps, id: Id, name: string): Pr
   await deps.labels.sync();
 }
 
-/** Nest a label under another (`parentId`), or make it top-level with null. */
 export async function nestLabel(deps: LabelEditDeps, id: Id, parentId: Id | null): Promise<void> {
   const problem = validateNesting(shapes(deps), id, parentId);
   if (problem) throw new LabelEditError(problem);
@@ -102,7 +87,6 @@ export async function nestLabel(deps: LabelEditDeps, id: Id, parentId: Id | null
   await deps.labels.sync();
 }
 
-/** Show or hide a label in the navigation (the mailbox's isSubscribed, so IMAP clients agree). */
 export async function setLabelSubscribed(deps: LabelEditDeps, id: Id, subscribed: boolean): Promise<void> {
   const self = shapes(deps).find((l) => l.id === id);
   if (!self) throw new LabelEditError("That label doesn't exist.");
@@ -112,9 +96,7 @@ export async function setLabelSubscribed(deps: LabelEditDeps, id: Id, subscribed
 }
 
 export interface DeleteLabelResult {
-  /** Messages that had only this label and went to All Mail. */
   archived: number;
-  /** Messages that were in it. */
   emptied: number;
 }
 
@@ -134,12 +116,6 @@ async function messagesIn(caller: MethodCaller, labelId: Id): Promise<{ id: Id; 
   return out;
 }
 
-/**
- * Delete a label. Its messages stay (see the header); sublabels move up one
- * level. Nothing is changed when a rule fails (a system label, a name clash
- * one level up); the order after that is the safe one: empty the label, move
- * the sublabels, destroy the mailbox.
- */
 export async function deleteLabel(deps: LabelEditDeps, id: Id): Promise<DeleteLabelResult> {
   const labels = shapes(deps);
   const self = labels.find((l) => l.id === id);

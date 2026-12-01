@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-// Finding F8: the page takes worker messages only from Postern's own worker.
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PUSH_VERIFICATION } from "../sw/protocol";
@@ -9,7 +8,7 @@ import { verificationInbox } from "./verification";
 const SCRIPT = "https://estate.example/webmail/sw.js";
 const ours: WorkerLike = { scriptURL: SCRIPT };
 const another: WorkerLike = { scriptURL: "https://estate.example/atrium/sw.js" };
-const lookalike: WorkerLike = { scriptURL: SCRIPT }; // the right script, but not the registration's active worker
+const lookalike: WorkerLike = { scriptURL: SCRIPT };
 
 afterEach(() => vi.restoreAllMocks());
 

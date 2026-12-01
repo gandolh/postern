@@ -1,10 +1,3 @@
-// The settings that apply at once are switches: `role="switch"` with
-// `aria-checked`, and Space toggles them. The two that live in this browser are
-// turned over and back; the vacation responder and the notification switches
-// are read only, since they write to the server or ask the browser for
-// permission. Web Push shows only where the service worker runs, which this
-// config blocks.
-
 import { expect, test } from "@playwright/test";
 import { goTo, signIn, stubOutsideWorld } from "./lib/app.ts";
 

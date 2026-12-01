@@ -1,6 +1,5 @@
 import type { Id } from "../types/core.js";
 
-/** The typed form of a label name: lower case, with `-`, `_` and spaces alike. */
 export function normalizeLabelName(name: string): string {
   return name
     .toLowerCase()
@@ -9,12 +8,6 @@ export function normalizeLabelName(name: string): string {
     .join("/");
 }
 
-/**
- * A resolver for `label:` and `in:` from the account's labels (`path` as
- * "Work/Clients"). Case-insensitive; `-` and `_` match spaces, so
- * `label:my-label` finds "My Label" and `label:work/clients` finds a nested
- * one. An exact path wins; otherwise a name that only one label ends with.
- */
 export function createLabelResolver(labels: readonly { id: Id; path: string }[]): (name: string) => Id | undefined {
   const byPath = new Map<string, Id>();
   const byLeaf = new Map<string, Id[]>();

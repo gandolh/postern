@@ -1,9 +1,3 @@
-// Undo and redo for the editor. The browser's own undo stack only knows about
-// typing and execCommand; Postern's formatting moves DOM nodes itself, which
-// that stack cannot follow. So the editor keeps its own: a copy of the content
-// and the selection before each change (typing is grouped, one step per pause
-// or per kind of edit), and handles Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y itself.
-
 interface Snapshot {
   nodes: Node[];
   start: number[] | null;
@@ -13,7 +7,6 @@ interface Snapshot {
 }
 
 const LIMIT = 100;
-/** Typing within this long of the last step joins it. */
 const GROUP_MS = 1000;
 
 function pathTo(root: Node, node: Node): number[] | null {
@@ -48,18 +41,12 @@ export class EditorHistory {
     this.#root = root;
   }
 
-  /** Forget everything (new content loaded). */
   reset(): void {
     this.#undo = [];
     this.#redo = [];
     this.#lastKind = "";
   }
 
-  /**
-   * Remember the content before a change. `kind` groups typing: the same kind
-   * within a second of the last one is one step. Formatting passes a unique
-   * kind (always its own step).
-   */
   record(kind: string, now = Date.now()): void {
     if (kind && kind === this.#lastKind && now - this.#lastAt < GROUP_MS) {
       this.#lastAt = now;

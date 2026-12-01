@@ -1,21 +1,10 @@
-// How tall a message frame should be. The frame cannot script and Postern
-// cannot look inside it (no allow-same-origin), so its content height is
-// never readable. Instead the sanitised, detached DOM is laid out roughly
-// here: text wrapped at the frame's width with the frame's own font
-// (measured on a canvas, never in the DOM), images at their width and height
-// attributes, tables row by row. The estimate leans a little tall; the frame
-// scrolls inside if it is still short, and the reader can drag it taller or
-// ask for the full height.
-
 import { QUOTE_ATTR } from "./quotes";
 import { FRAME_FONT_FAMILY, FRAME_FONT_SIZE, FRAME_LINE_HEIGHT } from "./srcdoc";
 
-/** Width in px of `text` set in `font` (a CSS font shorthand). */
 export type TextMeasurer = (text: string, font: string) => number;
 
 let canvasMeasurer: TextMeasurer | null | undefined;
 
-/** A measurer backed by a canvas 2D context, or one that guesses half an em per character (jsdom). */
 export function defaultMeasurer(): TextMeasurer {
   if (canvasMeasurer === undefined) {
     canvasMeasurer = null;
@@ -40,9 +29,7 @@ function fontSizeOf(font: string): number {
 }
 
 export interface MeasureOptions {
-  /** The frame's inner width in px. */
   width: number;
-  /** The trailing quote is hidden. */
   foldQuote: boolean;
   measure?: TextMeasurer;
 }
@@ -91,7 +78,6 @@ const BLOCK = new Set([
   "th",
 ]);
 
-/** A <br> in a run of text (a private-use character, so whitespace collapsing leaves it alone). */
 const BR = "\ue000";
 
 const SKIP = new Set(["style", "script", "head", "title", "template", "map", "area", "colgroup", "col"]);
@@ -112,7 +98,6 @@ function hidden(el: Element, ctx: Ctx): boolean {
   if (ctx.foldQuote && el.hasAttribute(QUOTE_ATTR)) return true;
   const style = styleOf(el);
   if (/(^|;)\s*display\s*:\s*none/.test(style)) return true;
-  // A preheader: squeezed to nothing and clipped.
   return /(^|;)\s*(max-height|height)\s*:\s*0(px)?\s*(;|!|$)/.test(style) && /overflow\s*:\s*hidden/.test(style);
 }
 
@@ -159,7 +144,6 @@ function fontSize(el: Element, inherited: number): number {
   return inherited;
 }
 
-/** One line box being filled: its text (wrapped later) and the tallest inline image in it. */
 interface Run {
   text: string;
   size: number;
@@ -183,7 +167,6 @@ function wrapLines(text: string, width: number, size: number, bold: boolean, ctx
     for (const word of words) {
       const w = ctx.measure(word, font);
       if (w > width) {
-        // A long unbroken word (a URL) wraps anywhere (overflow-wrap).
         const extra = Math.ceil((line + w) / width) - 1;
         lines += extra;
         line = (line + w) % width;
@@ -200,7 +183,6 @@ function wrapLines(text: string, width: number, size: number, bold: boolean, ctx
   return lines;
 }
 
-/** Height of a block's content: inline runs wrapped, block children stacked. */
 function flowHeight(el: Element, width: number, size: number, bold: boolean, ctx: Ctx, pre: boolean): number {
   let height = 0;
   let run: Run = { text: "", size, bold, imageHeight: 0 };
@@ -210,10 +192,8 @@ function flowHeight(el: Element, width: number, size: number, bold: boolean, ctx
     const hasText = run.text.replaceAll(BR, "").trim() !== "" || (pre && run.text !== "") || run.text.includes(BR);
     if (hasText) {
       const joined = (pre ? run.text : run.text.replace(/\s+/g, " ")).replaceAll(BR, "\n");
-      // A trailing <br> ends the line it is on; it does not open another.
       const text = joined.endsWith("\n") ? joined.slice(0, -1) : joined;
       const lines = wrapLines(text, width, run.size, run.bold, ctx);
-      // An image on a line makes that line as tall as the image.
       height += lines * lineHeight(run.size) + Math.max(0, run.imageHeight - lineHeight(run.size));
     } else if (run.imageHeight > 0) {
       height += run.imageHeight + 4;
@@ -237,7 +217,6 @@ function flowHeight(el: Element, width: number, size: number, bold: boolean, ctx
       return;
     }
     if (tag === "img") {
-      // An image with no source (blocked, or a cid: that did not resolve) shows its alt text inline.
       if (!child.hasAttribute("src")) run.text += ` ${child.getAttribute("alt") ?? ""} `;
       else run.imageHeight = Math.max(run.imageHeight, imageHeight(child, width));
       return;
@@ -261,7 +240,6 @@ function imageHeight(img: Element, width: number): number {
   const w = pxAttr(img, "width");
   const h = pxAttr(img, "height");
   if (h !== null) return w !== null && w > width && w > 0 ? (h * width) / w : h;
-  // Unknown size: guess a moderate picture.
   return Math.min(width * 0.6, 240);
 }
 
@@ -298,7 +276,6 @@ function tableHeight(table: Element, width: number, size: number, bold: boolean,
   return height + spacing;
 }
 
-/** A block's vertical margin, counted once: adjacent margins collapse, so n blocks show about n + 1 of them. */
 function margins(tag: string, size: number): number {
   if (
     tag === "p" ||
@@ -333,12 +310,9 @@ function blockHeight(el: Element, width: number, inheritedSize: number, bold: bo
   return Math.max(content, explicit ?? 0) + margins(tag, size);
 }
 
-/** The frame height in px for a sanitised body at a given width. */
 export function estimateFrameHeight(body: Element, options: MeasureOptions): number {
   const ctx: Ctx = { measure: options.measure ?? defaultMeasurer(), foldQuote: options.foldQuote };
   const width = Math.max(options.width, 120);
-  // The last block's bottom margin, which nothing collapses away.
   const content = flowHeight(body, width, FRAME_FONT_SIZE, false, ctx, false) + FRAME_FONT_SIZE;
-  // Lean tall: a few blank pixels are better than a scrollbar.
   return Math.max(48, Math.ceil(content * 1.06 + 24));
 }

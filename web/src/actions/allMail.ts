@@ -1,16 +1,5 @@
-// All Mail, made on first need. Stalwart creates no archive-role mailbox
-// (corpus/wiki/gmail-on-jmap.md), so the first archive that would leave a
-// message in no label creates one: "Archive", role `archive`, at the top.
-//
-//   const archiveId = await ensureAllMail(client, labelsStore);
-//
-// The server is asked first, not the label cache: another tab may have made
-// it. A top-level "Archive" with no role (an IMAP client's folder) is given
-// the role rather than duplicated. Concurrent calls share one creation.
-
 import { JmapSetError, type Id, type Mailbox, type MethodCaller } from "@postern/jmap";
 
-/** What it needs from the labels store: the cached answer, and a sync after creating. */
 export interface AllMailLabels {
   mailboxIdForRole(role: "archive"): Id | undefined;
   sync(): Promise<void>;
@@ -20,7 +9,6 @@ export const ALL_MAIL_NAME = "Archive";
 
 const pending = new WeakMap<MethodCaller, Promise<Id>>();
 
-/** The archive-role mailbox's id, creating it if the account has none. */
 export function ensureAllMail(caller: MethodCaller, labels: AllMailLabels): Promise<Id> {
   const known = labels.mailboxIdForRole("archive");
   if (known !== undefined) return Promise.resolve(known);

@@ -1,19 +1,3 @@
-// Per-device preferences that have no other home (owner decision 2026-10-20:
-// display settings live in this browser). Keyed by account in localStorage,
-// versioned, every access wrapped, in-memory fallback.
-//
-// Where the rest lives, so nothing is stored twice:
-//   theme, density, reading pane   prefs/display.ts (device-wide; needed before sign-in)
-//   label colours                  labels/labelPrefs.ts
-//   desktop notifications          notify/settings.ts
-//   allowed image senders          render/allowance.ts
-//
-// To add a preference (the PWA work added swipeLeft / swipeRight, conversation view off
-// conversationView): add a field to AccountPrefs, its default to
-// DEFAULT_PREFS, a validator line in normalise(), and a getter/setter pair at
-// the bottom (or read it with usePrefs()). Bump PREFS_VERSION only
-// for a change that cannot be read by the old normalise().
-
 import { setAlwaysDisplayImages } from "../render/allowance";
 import { setUndoSendDelay } from "../send/undoDelay";
 import { isRecord, readRaw, writeRaw } from "./storage";
@@ -22,23 +6,16 @@ export const PREFS_VERSION = 1;
 export const UNDO_SEND_SECONDS = [5, 10, 20, 30] as const;
 export type UndoSendSeconds = (typeof UNDO_SEND_SECONDS)[number];
 export type ImagesPreference = "ask" | "always";
-/** What swiping a conversation row does on a touch screen. "read" toggles read and unread. */
 export const SWIPE_ACTIONS = ["archive", "delete", "read", "none"] as const;
 export type SwipeAction = (typeof SWIPE_ACTIONS)[number];
 
 export interface AccountPrefs {
-  /** How long a sent message is held so Undo works. */
   undoSendSeconds: UndoSendSeconds;
-  /** "ask": show external images per message or sender. "always": show them everywhere. */
   images: ImagesPreference;
-  /** Keyboard shortcuts on or off (the keyboard shortcuts read it). */
   shortcuts: boolean;
-  /** The identity new messages are sent from, when the composer has no better guess. null = the first one. */
   defaultIdentityId: string | null;
-  /** Swiping a row to the left / to the right on a touch screen. Gmail's default: both archive. */
   swipeLeft: SwipeAction;
   swipeRight: SwipeAction;
-  /** One row per conversation (Gmail's default), or one per message when off. */
   conversationView: boolean;
 }
 
@@ -67,7 +44,6 @@ function key(username: string): string {
   return `${PREFIX}${username.toLowerCase()}`;
 }
 
-/** Turn whatever was stored into valid prefs: bad fields fall back to their default. */
 export function normalise(raw: unknown): AccountPrefs {
   if (!isRecord(raw) || raw["version"] !== PREFS_VERSION) return { ...DEFAULT_PREFS };
   const undo = raw["undoSendSeconds"];
@@ -96,12 +72,6 @@ function lastAccount(): string | null {
   return typeof raw === "string" && raw !== "" ? raw : null;
 }
 
-/**
- * Load the prefs of the signed-in account and apply them (undo-send delay,
- * images). Call it once the account is known (PrefsHost does). Before that,
- * the prefs of the account last seen on this device are in force, so the first
- * send after a reload already honours the setting.
- */
 export function setPrefsAccount(username: string | null): void {
   if (username !== null) writeRaw(LAST, username.toLowerCase());
   account = username === null ? null : username.toLowerCase();
@@ -110,12 +80,10 @@ export function setPrefsAccount(username: string | null): void {
   for (const l of [...listeners]) l(current);
 }
 
-/** The prefs in force. A new object after every change. */
 export function getPrefs(): AccountPrefs {
   return current;
 }
 
-/** Change one or more prefs (invalid values are ignored), save, apply, notify. */
 export function setPrefs(patch: Partial<AccountPrefs>): void {
   const next = normalise({ version: PREFS_VERSION, ...current, ...patch });
   if (JSON.stringify(next) === JSON.stringify(current)) return;
@@ -132,7 +100,6 @@ export function subscribePrefs(listener: (prefs: AccountPrefs) => void): () => v
   };
 }
 
-/** Start-up: pick up the account last seen here. Safe to call more than once. */
 export function startPrefs(): void {
   if (account === null) {
     const last = lastAccount();
@@ -144,16 +111,12 @@ export function startPrefs(): void {
   }
 }
 
-/** For tests: forget everything held in this module. */
 export function resetPrefs(): void {
   account = null;
   current = { ...DEFAULT_PREFS };
   apply();
 }
 
-// ---- Named accessors (what other briefs import) ----------------------------
-
-/** Keyboard shortcuts on? The keyboard shortcuts read this on each key press or subscribe. */
 export function getShortcutsEnabled(): boolean {
   return current.shortcuts;
 }
@@ -162,7 +125,6 @@ export function setShortcutsEnabled(on: boolean): void {
   setPrefs({ shortcuts: on });
 }
 
-/** Call `listener(enabled)` when shortcuts are switched on or off. */
 export function subscribeShortcutsEnabled(listener: (enabled: boolean) => void): () => void {
   let last = current.shortcuts;
   return subscribePrefs((p) => {
@@ -177,7 +139,6 @@ export function getDefaultIdentityId(): string | null {
   return current.defaultIdentityId;
 }
 
-/** What a swipe does, read when the swipe ends (so a change applies at once). */
 export function getSwipeActions(): { left: SwipeAction; right: SwipeAction } {
   return { left: current.swipeLeft, right: current.swipeRight };
 }

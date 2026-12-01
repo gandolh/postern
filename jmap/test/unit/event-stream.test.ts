@@ -15,12 +15,10 @@ function parse(chunks: string[]): { events: ServerSentEvent[]; comments: string[
   return { events, comments, retries };
 }
 
-/** Every way of cutting a string in two. */
 function allSplits(text: string): string[][] {
   return Array.from({ length: text.length + 1 }, (_, i) => [text.slice(0, i), text.slice(i)]);
 }
 
-// Recorded from Stalwart 0.16.25 on 2026-10-20: one chunk per event.
 const STATE = 'event: state\ndata: {"@type":"StateChange","changed":{"b":{"Email":"srila"}}}\n\n';
 const PING = 'event: ping\ndata: {"interval": 30}\n\n';
 
@@ -55,7 +53,6 @@ describe("EventStreamParser", () => {
         expect(parse(split).events).toEqual([{ type: "state", data: "a", lastEventId: "" }]);
       }
     }
-    // A CR at a chunk end and the LF at the next chunk's start are one line ending, not two.
     expect(parse(["data: a\r", "\ndata: b\r", "\n\r", "\n"]).events).toEqual([
       { type: "message", data: "a\nb", lastEventId: "" },
     ]);

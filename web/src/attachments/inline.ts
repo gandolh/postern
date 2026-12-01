@@ -1,20 +1,8 @@
-// Inline images (cid:) for the message frame. Stalwart's downloads need
-// Authorization, so an <img src> pointing at the download URL would 401; and
-// a blob: URL made by the app does not load inside the opaque-origin
-// sandboxed srcdoc frame (Chrome partitions blob URLs; checked 2026-10-20).
-// So each raster part the HTML refers to is downloaded and inlined as a
-// data: URL (the CSP draft allows img-src data:). SVG and anything that is
-// not a raster image by its bytes is never inlined: it stays an attachment.
-// Opening a message fetches at most MAX_INLINE_TOTAL_BYTES of them (each at
-// most MAX_INLINE_IMAGE_BYTES); the rest wait for the reader's "Load images".
-
 import { cidParts, isAbortError, normalizeCid, type DownloadParams, type EmailBodyPart } from "@postern/jmap";
 import { sniffRaster } from "./kind";
 
-/** Inline images larger than this are not fetched on open (a data: URL is held in memory twice). */
 export const MAX_INLINE_IMAGE_BYTES = 8_000_000;
 
-/** Every cid the HTML refers to (src, background, CSS url()), bare. */
 export function findCids(html: string): Set<string> {
   const out = new Set<string>();
   for (const m of html.matchAll(/cid:([^\s"'()<>\\]+)/gi)) out.add(normalizeCid(`cid:${m[1] as string}`));
@@ -28,32 +16,23 @@ function base64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
-/** A data: URL for raster image bytes, typed by their signature, or null if they are not a raster image. */
 export function rasterDataUrl(bytes: Uint8Array): string | null {
   const type = sniffRaster(bytes);
   return type ? `data:${type};base64,${base64(bytes)}` : null;
 }
 
 export interface InlineImages {
-  /** Bare cid → data: URL. */
   urls: Map<string, string>;
-  /** The cids shown inline: their parts are left off the attachment chips. */
   cids: Set<string>;
-  /** Raster cids left for later because they passed the budget: the reader loads them on request. */
   deferred: Set<string>;
-  /** Their total size in bytes. */
   deferredBytes: number;
 }
 
-/** Inline images fetched on open, at most this much per message; the rest wait for "Load images". */
 export const MAX_INLINE_TOTAL_BYTES = 16_000_000;
-/** No inline image larger than this, even on request: it stays an attachment to download. */
 export const MAX_INLINE_ON_REQUEST_BYTES = 20_000_000;
 
 export interface InlineBudget {
-  /** Total bytes to fetch. Default MAX_INLINE_TOTAL_BYTES. */
   total?: number;
-  /** Largest single image. Default MAX_INLINE_IMAGE_BYTES. */
   perImage?: number;
 }
 
@@ -63,11 +42,6 @@ function rasterPart(part: EmailBodyPart | undefined): part is EmailBodyPart & { 
   return !!part?.blobId && part.type.toLowerCase().startsWith("image/") && !/svg/i.test(part.type);
 }
 
-/**
- * Download and inline the raster parts among `wanted` (in the order the HTML
- * refers to them) within the budget; the rest are `deferred`. Failures leave
- * that image out (its alt text shows).
- */
 export async function cidPartsToInline(
   email: PartSource,
   wanted: Iterable<string>,

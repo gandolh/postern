@@ -1,7 +1,3 @@
-// A counting semaphore, to stay within the session's maxConcurrentRequests and
-// maxConcurrentUpload. A finishing task hands its slot straight to the next
-// waiter, so nothing can slip in between.
-
 export class Limiter {
   #max: number;
   #active = 0;
@@ -15,7 +11,6 @@ export class Limiter {
     return this.#max;
   }
 
-  /** Change the limit (after a session refresh). */
   set max(value: number) {
     this.#max = Math.max(1, value);
     while (this.#active < this.#max && this.#queue.length > 0) {

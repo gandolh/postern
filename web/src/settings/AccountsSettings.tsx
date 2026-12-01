@@ -1,6 +1,3 @@
-// Accounts: identities and signatures, the default identity (per device),
-// storage used, and links to Stalwart's account page.
-
 import type { Identity } from "@postern/jmap";
 import { useEffect, useId, useState } from "react";
 import { STALWART_ACCOUNT_URL, useAccount, useJmap } from "../auth";

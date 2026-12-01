@@ -1,14 +1,3 @@
-// Mail actions: archive, delete, star, read, important, spam,
-// labels and move, as plans of per-message patches with exact inverses.
-//
-//   useMailActions()          the actions with optimistic update, toast and undo
-//   createMailActions(deps)   the same without React
-//   plan*                     pure planners (./plans, ./spam)
-//   editToPatch / applyPatch / invertPatch   the patch logic (./patches)
-//   ensureAllMail             All Mail made on first need (./allMail)
-//   subscribeMailChanges      hear optimistic patches and "settled" (./bus)
-//   undoLast / peekUndo       the last undoable action, for `z` (./undo)
-
 export {
   applyPatch,
   editToPatch,

@@ -1,6 +1,3 @@
-// Best-effort work that must never hold up sign-in or sign-out.
-
-/** Resolves with `promise`'s result, or `undefined` once `ms` pass or it fails. */
 export async function withDeadline<T>(promise: Promise<T>, ms: number): Promise<T | undefined> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const deadline = new Promise<undefined>((resolve) => {
@@ -20,7 +17,6 @@ export class TimeoutError extends Error {
   }
 }
 
-/** Resolves or rejects with `promise`, or rejects with TimeoutError once `ms` pass. */
 export async function withTimeout<T>(promise: Promise<T>, ms: number, what: string): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<never>((_, reject) => {

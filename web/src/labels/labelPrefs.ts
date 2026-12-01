@@ -1,19 +1,3 @@
-// Per-device label settings: a label's colour and "show if unread". JMAP
-// Mailbox has no such fields, so they live in this browser's localStorage,
-// keyed per account (`postern:<username>:labels`). Owner decision
-// 2026-10-20: per device ("this browser only"). Not secret.
-//
-// Storage may be blocked or full (private window, site data off): every
-// read and write is wrapped, and the preferences then live in memory for the
-// page's life. Subscribe to hear changes (useLabelPrefs wraps it for React).
-//
-//   getLabelPrefs(username)                   { [labelId]: { color?, showIfUnread? } }
-//   getLabelPref(username, labelId)           one label's, {} when none
-//   setLabelPref(username, labelId, patch)    merge; `color: null` / `showIfUnread: false` clear
-//   forgetLabelPrefs(username, labelId)       a label was deleted
-//   subscribeLabelPrefs(fn)                   -> unsubscribe
-//   LABEL_COLORS, isLabelColor(value)         the palette keys
-
 import type { Id } from "@postern/jmap";
 
 export const LABEL_COLORS = ["red", "orange", "yellow", "green", "teal", "blue", "purple", "pink", "gray"] as const;
@@ -24,9 +8,7 @@ export function isLabelColor(value: unknown): value is LabelColor {
 }
 
 export interface LabelPref {
-  /** A palette key; absent = no colour. */
   color?: LabelColor;
-  /** In the navigation only while it has unread conversations. */
   showIfUnread?: boolean;
 }
 
@@ -76,7 +58,6 @@ function write(username: string, prefs: LabelPrefs): void {
   }
 }
 
-/** Every label's preferences for the account. The same object until something changes. */
 export function getLabelPrefs(username: string): LabelPrefs {
   const held = memory.get(username);
   if (held) return held;
@@ -124,7 +105,6 @@ export function subscribeLabelPrefs(listener: () => void): () => void {
   };
 }
 
-/** Test helper: drop the in-memory copies so storage is read again. */
 export function resetLabelPrefsCache(): void {
   memory.clear();
 }

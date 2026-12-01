@@ -9,7 +9,6 @@ import {
   type StateChange,
 } from "../../src/index.js";
 
-// Recorded from Stalwart 0.16.25 on 2026-10-20.
 const STATE = 'event: state\ndata: {"@type":"StateChange","changed":{"b":{"Email":"srila"}}}\n\n';
 const PING = 'event: ping\ndata: {"interval": 30}\n\n';
 
@@ -130,15 +129,14 @@ describe("PushReader on the stream", () => {
     await tick();
     expect(statuses.at(-1)).toBe("reconnecting");
 
-    // Delays with no jitter: 1 s, 2 s, 4 s.
     await tick(999);
     expect(source.opens).toHaveLength(1);
     await tick(1);
-    expect(source.opens).toHaveLength(2); // 503
+    expect(source.opens).toHaveLength(2);
     await tick(1999);
     expect(source.opens).toHaveLength(2);
     await tick(1);
-    expect(source.opens).toHaveLength(3); // 503
+    expect(source.opens).toHaveLength(3);
     await tick(3999);
     expect(source.opens).toHaveLength(3);
     await tick(1);
@@ -179,7 +177,6 @@ describe("PushReader on the stream", () => {
     source.polls.push(change({ Email: "srila", Mailbox: "m9", Thread: "t0" }));
     await tick(1000);
     expect(source.pollCount).toBe(1);
-    // Email was already known from the stream; only what moved is emitted.
     expect(changes.at(-1)).toEqual(change({ Mailbox: "m9", Thread: "t0" }));
   });
 

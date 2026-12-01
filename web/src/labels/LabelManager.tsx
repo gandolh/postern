@@ -1,14 +1,3 @@
-// The label manager (settings, section "labels"): every label with show or
-// hide in the navigation, "show if unread", a colour, rename, nest and
-// delete, and a form to create one. The settings page renders it.
-//
-//   <LabelManager />
-//
-// Show or hide is the mailbox's own isSubscribed (so IMAP clients agree), kept
-// on the server. Colour and "show if unread" are per device (labelPrefs.ts).
-// A sublabel follows its top-level label's visibility. System labels are
-// listed but cannot be renamed, nested, hidden or deleted.
-
 import type { Id } from "@postern/jmap";
 import { Pencil, Tag, Trash2 } from "lucide-react";
 import { useId, useMemo, useState, type FormEvent } from "react";
@@ -25,7 +14,6 @@ import { Input, inputClass } from "../components/ui/Input";
 
 interface Flat {
   node: LabelNode;
-  /** The top-level label this one sits under (or is). */
   root: LabelNode;
 }
 

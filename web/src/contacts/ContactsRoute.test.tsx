@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-// The Contacts page over a scripted address book: list, search, add, edit, delete.
 
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";

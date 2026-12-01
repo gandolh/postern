@@ -26,7 +26,6 @@ describe("attachment kinds", () => {
     expect(attachmentKind("application/octet-stream", "contract.pdf")).toBe("pdf");
     expect(attachmentKind("image/svg+xml", "chart.svg")).toBe("active");
     expect(attachmentKind("text/html", "invoice.pdf.html")).toBe("active");
-    // The name wins when it is more dangerous than the type.
     expect(attachmentKind("application/pdf", "invoice.pdf.html")).toBe("active");
     expect(attachmentKind("image/png", "x.svg")).toBe("active");
     expect(attachmentKind("text/csv", "data.csv")).toBe("other");
@@ -97,7 +96,6 @@ describe("bidi characters in file names (security review 2026-10-20)", () => {
     expect(stripBidiControls(RLO)).toBe("Invoice_fdp.exe");
     expect(typeLabel("application/pdf", RLO)).toBe("EXE");
     expect(attachmentKind("application/pdf", RLO)).toBe("other");
-    // Every control: embeddings, overrides, isolates, marks.
     expect(stripBidiControls("a\u202Ab\u202Bc\u202Cd\u202De\u2066f\u2067g\u2068h\u2069i\u200Ej\u200Fk\u061Cl")).toBe(
       "abcdefghijkl",
     );
@@ -110,7 +108,6 @@ describe("bidi characters in file names (security review 2026-10-20)", () => {
     expect(warning).toContain("Invoice_fdp.exe");
     expect(fileName({ blobId: "B", name: RLO, type: "application/pdf" })).toBe("Invoice_fdp.exe");
     expect(canPreview({ size: 10 }, "pdf", warning)).toBe(false);
-    // A double extension hidden behind an override is still caught.
     expect(doubleExtension("photo\u202Egpj.exe")).toBeNull();
     expect(doubleExtension("photo.jpg\u202E.exe")).toEqual({ shown: "jpg", real: "exe" });
   });
@@ -166,7 +163,6 @@ describe("size caps (security review 2026-10-20)", () => {
     });
     expect(fetched).toEqual(["blob-c", "blob-d"]);
     expect([...onRequest.cids]).toEqual(["c", "d"]);
-    // Past 20 MB an inline image is never inlined, even on request: it stays an attachment.
     expect(onRequest.deferred.size).toBe(0);
   });
 });

@@ -1,6 +1,3 @@
-// Postern's filters as Sieve: the model, the generator and a parser for
-// exactly what the generator writes. Pure: no network, no DOM.
-
 export {
   POSTERN_SCRIPT_NAME,
   GENERATED_MARKER,

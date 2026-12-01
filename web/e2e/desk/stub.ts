@@ -1,8 +1,3 @@
-// A browser-level stand-in for Stalwart, for the redesign's screenshots and the Floor checks (focus ring, reduced
-// motion, 390 overflow). It answers `/webmail-api` through `page.route`: the token and userinfo calls, the JMAP
-// session, the mailboxes, and the threads, taken from the seed in dev/seed (never a real mailbox, never Ward). The
-// event stream is held open, so the live banner stays out of the way. Any other `/webmail-api` request fails the test.
-
 import type { Page, Route } from "@playwright/test";
 import { allEmails } from "../../../dev/seed/fixtures.ts";
 import type { SeedEmail } from "../../../dev/seed/types.ts";
@@ -19,8 +14,6 @@ const ROLE_NAMES: Record<string, string> = {
   archive: "Archive",
 };
 const ROLE_ORDER = ["inbox", "sent", "drafts", "junk", "trash", "archive"];
-
-// ---------------------------------------------------------------- a small MIME reader
 
 interface Leaf {
   partId: string;
@@ -99,8 +92,6 @@ function walk(raw: string, partId: string, out: Leaf[]): void {
     bytes,
   });
 }
-
-// ---------------------------------------------------------------- the mailbox
 
 interface Entry {
   id: string;
@@ -182,7 +173,6 @@ export class Desk {
     };
   }
 
-  /** The thread id of the first conversation whose subject has this text (the screens table opens threads by subject). */
   threadBySubject(text: string, box = "inbox"): string {
     for (const e of this.entries) {
       if (!e.seed.mailboxes.includes(box as never)) continue;
@@ -191,7 +181,6 @@ export class Desk {
     throw new Error(`no thread with "${text}" in ${box}`);
   }
 
-  /** A part's bytes by blob id (`b-<email id>-<part id>`), for the download route. */
   blob(blobId: string): { type: string; bytes: Buffer } | undefined {
     const m = /^b-(e\d+)-(.+)$/.exec(blobId);
     const entry = m ? this.entries.find((e) => e.id === m[1]) : undefined;
@@ -441,7 +430,6 @@ export class Desk {
     return { error: "unknownMethod" };
   }
 
-  /** One JMAP request body to its response, resolving back-references. */
   respond(body: { methodCalls: Array<[string, Json, string]> }): Json {
     const results = new Map<string, { name: string; value: Json }>();
     const out: unknown[] = [];
@@ -483,8 +471,6 @@ function resolve(value: unknown, path: string): unknown {
   const flat = current.flat();
   return path.includes("*") ? flat : current[0];
 }
-
-// ---------------------------------------------------------------- the routes
 
 const SESSION = {
   capabilities: {
@@ -540,7 +526,6 @@ const json = (route: Route, body: unknown, status = 200) =>
 
 export const THE_DAY = new Date("2026-10-01T10:30:00Z");
 
-/** Sign a stored session in, route `/webmail-api` to the stub, and freeze the clock. Returns the stub. */
 export async function openDesk(page: Page, options: { signedIn?: boolean; desk?: Desk } = {}): Promise<Desk> {
   const desk = options.desk ?? new Desk();
   await page.clock.setFixedTime(THE_DAY);
@@ -580,7 +565,6 @@ export async function openDesk(page: Page, options: { signedIn?: boolean; desk?:
       if (blob) return route.fulfill({ status: 200, contentType: blob.type, body: blob.bytes });
     }
     if (path.startsWith("/jmap/eventsource")) {
-      // Held open: the reader stays "connecting", so no "Reconnecting..." pill shows in a shot.
       await new Promise((done) => setTimeout(done, 120_000));
       return route.abort("failed").catch(() => undefined);
     }

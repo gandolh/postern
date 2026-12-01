@@ -1,22 +1,11 @@
-// Senders and recipients as the cards show them, and the warnings about
-// them. Pure.
-//
-// The real address is always shown next to the display name. A display
-// name that is itself an e-mail address different from the real one
-// ("security@bank.example.com" <attacker@evil.test>) is flagged. Names and
-// addresses render in <bdi>, so bidi characters in a name cannot reorder the
-// address after it.
-
 import type { EmailAddress } from "@postern/jmap";
 
-/** The display name, cleaned of stray quotes; "" when there is none. */
 export function displayName(address: EmailAddress): string {
   return (address.name ?? "").replace(/^["'\s]+|["'\s]+$/g, "").trim();
 }
 
 const ADDRESS_IN_NAME = /(?<![^\s@<>"'])[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+/;
 
-/** The address a display name pretends to be, when it differs from the real one. */
 export function forgedAddressInName(address: EmailAddress): string | null {
   const m = ADDRESS_IN_NAME.exec(displayName(address));
   if (!m) return null;
@@ -24,12 +13,10 @@ export function forgedAddressInName(address: EmailAddress): string | null {
   return claimed === address.email.toLowerCase() ? null : claimed;
 }
 
-/** "Bob Baker" or the address when there is no name. */
 export function nameOrAddress(address: EmailAddress): string {
   return displayName(address) || address.email;
 }
 
-/** "me" for the signed-in address, else the first name (or the local part). */
 export function shortName(address: EmailAddress, me: string): string {
   if (address.email.toLowerCase() === me.toLowerCase()) return "me";
   const name = displayName(address);
@@ -37,7 +24,6 @@ export function shortName(address: EmailAddress, me: string): string {
   return address.email.split("@")[0] ?? address.email;
 }
 
-/** The short names of everyone a message went to (to, then cc). */
 export function recipientNames(
   to: readonly EmailAddress[] | null | undefined,
   cc: readonly EmailAddress[] | null | undefined,
@@ -46,7 +32,6 @@ export function recipientNames(
   return [...(to ?? []), ...(cc ?? [])].map((a) => shortName(a, me));
 }
 
-/** "to me, Carol, dave@x.test" — the recipients line under a sender, as text. */
 export function recipientsLine(
   to: readonly EmailAddress[] | null | undefined,
   cc: readonly EmailAddress[] | null | undefined,
@@ -56,18 +41,14 @@ export function recipientsLine(
   return names.length === 0 ? "to undisclosed recipients" : `to ${names.join(", ")}`;
 }
 
-/** "Bob Baker <bob@x.test>" for the details panel. */
 export function fullAddress(address: EmailAddress): string {
   const name = displayName(address);
   return name ? `${name} <${address.email}>` : address.email;
 }
 
 export interface AuthenticationSummary {
-  /** The server that checked: the authserv-id of the header. */
   checkedBy: string | null;
-  /** SPF's envelope sender domain when SPF passed: Gmail's "mailed-by". */
   mailedBy: string | null;
-  /** DKIM's signing domain when DKIM passed: Gmail's "signed-by". */
   signedBy: string | null;
   spf: string | null;
   dkim: string | null;

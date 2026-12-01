@@ -1,7 +1,4 @@
 // @vitest-environment jsdom
-// Schedule send over the compose test server: the times offered,
-// the submission with HOLDUNTIL and every recipient, cancel, the Scheduled
-// list, and filing in Sent once the server has sent it.
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -137,7 +134,6 @@ describe("the Scheduled list and filing in Sent", () => {
       at: new Date("2026-11-02T08:00:00Z"),
     });
     await scheduleDraft(client, { emailId: "soon", identityId: "I1", from: "alice@postern.test", at: AT });
-    // An ordinary send that is still pending for a moment carries no $scheduled.
     server.held.set("S-now", {
       id: "S-now",
       emailId: "now",
@@ -243,7 +239,6 @@ describe("ScheduledSync", () => {
     expect(looks()).toBe(1);
     await vi.advanceTimersByTimeAsync(2_000);
     expect(looks()).toBe(2);
-    // Then a minute after that one (t = 90 s).
     await vi.advanceTimersByTimeAsync(57_000);
     expect(looks()).toBe(2);
     await vi.advanceTimersByTimeAsync(3_000);

@@ -1,7 +1,4 @@
 // @vitest-environment jsdom
-// Inline images past the per-message budget wait for "Load images"
-// (security review 2026-10-20): the store defers them, the body offers the
-// control, and loading them fills the frame.
 
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -66,7 +63,6 @@ describe("the inline image budget", () => {
     await store.loadBodies(["x"]);
     let state = store.getSnapshot().bodies.get("x");
     if (state?.status !== "ready" || state.body.kind !== "html") throw new Error("no body");
-    // a (10 MB) is past the 8 MB per-image limit; b fits; c would pass 16 MB? 5 + 4 = 9: fits.
     expect(fetched.sort()).toEqual(["blob-b", "blob-c"]);
     expect([...state.body.deferredCids]).toEqual(["a"]);
     expect(state.body.deferredBytes).toBe(10 * MB);

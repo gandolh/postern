@@ -36,7 +36,7 @@ describe("NewMailDetector", () => {
   it("ignores mail you archived and moved back during this session", () => {
     const d = new NewMailDetector();
     d.observe([msg("1", "2026-10-20T10:00:00Z")]);
-    d.observe([]); // archived
+    d.observe([]);
     expect(d.observe([msg("1", "2026-10-20T10:00:00Z")])).toEqual([]);
   });
   it("skips read mail and drafts, and orders oldest first", () => {
@@ -75,7 +75,6 @@ describe("notifyNewMail", () => {
     expect(notifyNewMail([msg("2", "2026-10-20T10:05:00Z")], d)).toBe(1);
     expect(made[0]!.title).toBe("Bob");
     expect(made[0]!.options.body).toBe("Subject 2");
-    // The route a click opens when the worker shows it.
     expect(made[0]!.options.data).toEqual({ hash: "#inbox/T2" });
     made[0]!.onclick!();
     expect(d.focusWindow).toHaveBeenCalled();

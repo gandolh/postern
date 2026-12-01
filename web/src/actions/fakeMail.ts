@@ -1,17 +1,3 @@
-// A small in-memory JMAP mail server for unit tests, behind a real JmapClient
-// (so back-references, /set splitting and errors go through the real code).
-// Test-only: nothing in the app imports it.
-//
-//   const mail = new FakeMail({ mailboxes, emails });
-//   const client = await mail.connect();
-//   mail.posts            every API request sent, for counting round trips
-//   mail.failWith = ...   make a call fail (network, method error, refusals)
-//
-// It implements just what the list and the actions use: Email/query (with
-// collapseThreads, inMailbox, inMailboxOtherThan, hasKeyword, notKeyword,
-// AND/OR/NOT), Email/get, Email/set (patches, destroy), Email/changes,
-// Email/queryChanges, Thread/get, Mailbox/get, Mailbox/set, SearchSnippet/get.
-
 import { JmapClient, type EmailAddress, type Id, type SessionObject } from "@postern/jmap";
 
 export interface FakeEmail {
@@ -37,7 +23,6 @@ export interface FakeMailbox {
 type Args = Record<string, unknown>;
 type Invocation = [string, Args, string];
 
-/** A call's override: return a response tuple, "network" to fail the whole request, or undefined to run normally. */
 export type FakeFailure = (name: string, args: Args) => [string, Args] | "network" | undefined;
 
 const ACCOUNT = "A";
@@ -83,7 +68,6 @@ function unescapePointer(segment: string): string {
   return segment.replace(/~1/g, "/").replace(/~0/g, "~");
 }
 
-/** RFC 8620 §3.7 result-reference paths, with `*` over arrays. */
 function evaluatePointer(value: unknown, path: string): unknown {
   const parts = path.split("/").slice(1).map(unescapePointer);
   const walk = (v: unknown, i: number): unknown => {
@@ -105,7 +89,6 @@ function evaluatePointer(value: unknown, path: string): unknown {
 export class FakeMail {
   mailboxes: FakeMailbox[];
   emails = new Map<Id, FakeEmail>();
-  /** Every API request: its method calls. */
   readonly posts: Invocation[][] = [];
   failWith: FakeFailure | null = null;
   readonly maxObjectsInSet: number;
@@ -134,7 +117,6 @@ export class FakeMail {
     return `s${this.#state}`;
   }
 
-  /** A connected client on this server. */
   async connect(): Promise<JmapClient> {
     const client = new JmapClient({
       baseUrl: "http://fake",
@@ -145,12 +127,10 @@ export class FakeMail {
     return client;
   }
 
-  /** Method names of every call sent, request by request. */
   calls(): string[][] {
     return this.posts.map((p) => p.map((c) => c[0]));
   }
 
-  /** Change emails as another client would (new mail, another tab): bumps the state. */
   mutate(fn: (emails: Map<Id, FakeEmail>) => { created?: Id[]; updated?: Id[]; destroyed?: Id[] }): void {
     const change = fn(this.emails);
     this.#commit(change.created ?? [], change.updated ?? [], change.destroyed ?? []);
@@ -235,8 +215,6 @@ export class FakeMail {
     }
   }
 
-  // ---- Email/query -------------------------------------------------------
-
   #matches(e: FakeEmail, filter: unknown): boolean {
     if (!filter) return true;
     const f = filter as Record<string, unknown>;
@@ -306,8 +284,6 @@ export class FakeMail {
     };
   }
 
-  // ---- Email/get, Thread/get ------------------------------------------
-
   #emailGet(args: Args): Args {
     const ids = (args["ids"] as Id[] | null | undefined) ?? [...this.emails.keys()];
     if (ids.length > this.maxObjectsInGet) throw new MethodError("requestTooLarge");
@@ -342,8 +318,6 @@ export class FakeMail {
       notFound: ids.filter((id) => !list.some((t) => t.id === id)),
     };
   }
-
-  // ---- Email/set, Email/changes ------------------------------------------
 
   #emailSet(args: Args): Args {
     const update = (args["update"] as Record<Id, Record<string, unknown>> | undefined) ?? {};
@@ -432,12 +406,9 @@ export class FakeMail {
     };
   }
 
-  /** Forget the change history, so the next /changes from an old state cannot be calculated. */
   forgetHistory(): void {
     for (const key of [...this.#history.keys()]) if (key !== this.#state) this.#history.delete(key);
   }
-
-  // ---- Mailbox/set -------------------------------------------------------
 
   #mailboxSet(args: Args): Args {
     const create = (args["create"] as Record<Id, Partial<FakeMailbox>> | undefined) ?? {};
@@ -494,9 +465,6 @@ class MethodError extends Error {
   }
 }
 
-// ---- Building test mail -------------------------------------------------
-
-/** The dev account's labels, ids as on the dev Stalwart. */
 export const MAILBOXES: FakeMailbox[] = [
   { id: "a", name: "Inbox", role: "inbox", parentId: null },
   { id: "b", name: "Deleted Items", role: "trash", parentId: null },
@@ -511,7 +479,6 @@ export const ROLES = { inbox: "a", trash: "b", junk: "c", drafts: "d", sent: "e"
 
 let counter = 0;
 
-/** A message, with defaults: in the Inbox, unread, from Bob, received at `day` (ISO day) noon UTC. */
 export function fakeEmail(partial: Partial<FakeEmail> & { id: Id; threadId: Id }): FakeEmail {
   counter++;
   return {
@@ -527,7 +494,6 @@ export function fakeEmail(partial: Partial<FakeEmail> & { id: Id; threadId: Id }
   };
 }
 
-/** `count` one-message conversations in the Inbox, newest first by id order (t0 newest). */
 export function inboxThreads(count: number, start = 0): FakeEmail[] {
   return Array.from({ length: count }, (_, i) => {
     const n = start + i;

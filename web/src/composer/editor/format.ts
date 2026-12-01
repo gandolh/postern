@@ -1,17 +1,3 @@
-// Formatting in the composer's editor, with Ranges and DOM moves only (no
-// document.execCommand, which is deprecated and writes whatever markup each
-// browser likes). Text nodes are moved, never cloned, so the selection can be
-// put back on the same text afterwards.
-//
-//   toggleMark(root, range, "b")      bold, italic ("i"), underline ("u"), strikethrough ("s")
-//   toggleList(root, range, "ul")     bulleted / numbered ("ol") list
-//   toggleQuote(root, range)          blockquote
-//   clearFormatting(root, range)      remove inline formatting (links stay)
-//   insertLink / updateLink / removeLink, insertNodes
-//   activeFormats(root, range)        for the toolbar's pressed states
-//
-// Each returns the range to select afterwards (or null to leave it).
-
 export type Mark = "b" | "i" | "u" | "s";
 export type ListKind = "ul" | "ol";
 
@@ -21,7 +7,6 @@ const MARK_TAGS: Record<Mark, readonly string[]> = {
   u: ["u"],
   s: ["s", "strike", "del"],
 };
-/** Inline formatting that Remove formatting takes off (links are content, not formatting). */
 const INLINE_FORMAT = new Set([
   "b",
   "strong",
@@ -41,7 +26,6 @@ const INLINE_FORMAT = new Set([
   "big",
   "tt",
 ]);
-/** Elements that hold one line of text. */
 const LINE_TAGS = new Set(["div", "p", "li", "h1", "h2", "h3", "h4", "h5", "h6", "pre"]);
 const LINE_SELECTOR = [...LINE_TAGS].join(",");
 const BLOCK_TAGS = new Set([
@@ -65,9 +49,6 @@ const doc = (node: Node): Document => node.ownerDocument as Document;
 const tagOf = (n: Node | null | undefined): string =>
   n && n.nodeType === Node.ELEMENT_NODE ? n.nodeName.toLowerCase() : "";
 
-// ---- Selection ------------------------------------------------------------------
-
-/** The selection's range when it is inside `root`, else null. */
 export function editorRange(root: Element): Range | null {
   const selection = root.ownerDocument.getSelection();
   if (!selection || selection.rangeCount === 0) return null;
@@ -75,7 +56,6 @@ export function editorRange(root: Element): Range | null {
   return root.contains(range.commonAncestorContainer) ? range.cloneRange() : null;
 }
 
-/** Select `range`. */
 export function selectRange(range: Range): void {
   const selection = range.startContainer.ownerDocument?.getSelection();
   if (!selection) return;
@@ -83,7 +63,6 @@ export function selectRange(range: Range): void {
   selection.addRange(range);
 }
 
-/** A range at the end of `root` (where typing goes when nothing was selected). */
 export function rangeAtEnd(root: Element): Range {
   const range = root.ownerDocument.createRange();
   const last = lastLeaf(root);
@@ -99,8 +78,6 @@ function lastLeaf(node: Node): Node | null {
   while (n && n.lastChild) n = n.lastChild;
   return n;
 }
-
-// ---- Tree helpers ---------------------------------------------------------------
 
 function closestWithin(node: Node, root: Element, test: (el: Element) => boolean): Element | null {
   let el: Element | null = node.nodeType === Node.ELEMENT_NODE ? (node as Element) : node.parentElement;
@@ -137,10 +114,6 @@ function hasContent(node: Node): boolean {
     : false;
 }
 
-/**
- * Move everything in `ancestor` before and after `node` into shallow copies of
- * `ancestor` on either side, so `ancestor` holds only the path to `node`.
- */
 export function splitOut(ancestor: Element, node: Node): void {
   const doc = ancestor.ownerDocument;
   const before = doc.createRange();
@@ -167,7 +140,6 @@ export function splitOut(ancestor: Element, node: Node): void {
   }
 }
 
-/** Split text nodes at the range's ends, so the range covers whole text nodes. */
 function splitBoundaries(range: Range): void {
   let sc = range.startContainer;
   let so = range.startOffset;
@@ -187,7 +159,6 @@ function splitBoundaries(range: Range): void {
   range.setEnd(ec, eo);
 }
 
-/** The text nodes a range covers (after splitBoundaries: whole nodes), in order. */
 function textNodesIn(range: Range): Text[] {
   const container = range.commonAncestorContainer;
   if (container.nodeType === Node.TEXT_NODE) {
@@ -222,11 +193,9 @@ function caretAfter(node: Node): Range {
   return range;
 }
 
-/** Merge each element with an identical next sibling (same tag, same href), and drop empty inline elements. */
 function tidy(root: Element): void {
   for (const el of Array.from(root.querySelectorAll([...INLINE_FORMAT, "a"].join(",")))) {
     if (!el.isConnected) continue;
-    // Truly empty only: an element holding the caret's invisible character stays.
     if ((el.textContent ?? "") === "" && !el.querySelector("img, br")) {
       el.remove();
       continue;
@@ -247,13 +216,10 @@ function tidy(root: Element): void {
   }
 }
 
-// ---- Marks (bold, italic, underline, strikethrough) ----------------------------------
-
 function isMark(mark: Mark) {
   return (el: Element) => MARK_TAGS[mark].includes(tagOf(el));
 }
 
-/** Whether every character in the range (or the caret) has the mark. */
 export function isMarkActive(root: Element, range: Range, mark: Mark): boolean {
   if (range.collapsed) return closestWithin(range.startContainer, root, isMark(mark)) !== null;
   const probe = range.cloneRange();
@@ -261,7 +227,6 @@ export function isMarkActive(root: Element, range: Range, mark: Mark): boolean {
   return nodes.length > 0 && nodes.every((n) => closestWithin(n, root, isMark(mark)) !== null);
 }
 
-/** Text nodes a range touches, without splitting anything. */
 function touchedText(range: Range): Text[] {
   const container = range.commonAncestorContainer;
   if (container.nodeType === Node.TEXT_NODE) return [container as Text];
@@ -276,7 +241,6 @@ function touchedText(range: Range): Text[] {
   return out;
 }
 
-/** Remove the formatting elements matching `test` from around one text node. */
 function liftOut(text: Text, root: Element, test: (el: Element) => boolean): void {
   const line = closestWithin(text, root, (el) => LINE_TAGS.has(tagOf(el)) || tagOf(el) === "td" || tagOf(el) === "th");
   const top = outermostWithin(text, root, test, line);
@@ -292,12 +256,10 @@ function liftOut(text: Text, root: Element, test: (el: Element) => boolean): voi
   }
 }
 
-/** Bold, italic, underline or strike the range, or take it off if all of it has it already. */
 export function toggleMark(root: Element, range: Range, mark: Mark): Range | null {
   const doc = root.ownerDocument;
   let caret: Text | null = null;
   if (range.collapsed) {
-    // Toggling at the caret: type into an invisible character carrying the new formatting.
     caret = doc.createTextNode(ZWSP);
     range.insertNode(caret);
     range.setStart(caret, 0);
@@ -321,7 +283,6 @@ export function toggleMark(root: Element, range: Range, mark: Mark): Range | nul
   return rangeOver(nodes[0] as Text, nodes[nodes.length - 1] as Text);
 }
 
-/** Take inline formatting (bold, italic, fonts, spans...) off the range. Links stay. */
 export function clearFormatting(root: Element, range: Range): Range | null {
   if (range.collapsed) return null;
   splitBoundaries(range);
@@ -329,7 +290,6 @@ export function clearFormatting(root: Element, range: Range): Range | null {
   if (nodes.length === 0) return null;
   const test = (el: Element) => INLINE_FORMAT.has(tagOf(el));
   for (const n of nodes) liftOut(n, root, test);
-  // Headings become plain lines.
   for (const n of nodes) {
     const heading = closestWithin(n, root, (el) => /^h[1-6]$/.test(tagOf(el)));
     if (heading) {
@@ -342,9 +302,6 @@ export function clearFormatting(root: Element, range: Range): Range | null {
   return rangeOver(nodes[0] as Text, nodes[nodes.length - 1] as Text);
 }
 
-// ---- Lines, lists, quotes ----------------------------------------------------------------
-
-/** Wrap runs of text and inline elements directly in the editor into <div> lines (a <br> ends a line). */
 export function normalizeLines(root: Element): void {
   let run: Node[] = [];
   const flush = (before: Node | null) => {
@@ -361,7 +318,6 @@ export function normalizeLines(root: Element): void {
       continue;
     }
     if (child.nodeType === Node.TEXT_NODE && (child.textContent ?? "").trim() === "" && run.length === 0) {
-      // Whitespace between blocks (from loaded HTML) is not a line.
       if (!(child.textContent ?? "").includes("\u00a0")) continue;
     }
     run.push(child);
@@ -370,7 +326,6 @@ export function normalizeLines(root: Element): void {
   flush(null);
 }
 
-/** Where a boundary point is, held on a text node when possible (text nodes survive the moves below). */
 interface Point {
   node: Node;
   offset: number;
@@ -419,7 +374,6 @@ function restorePoints(root: Element, points: { start: Point; end: Point }): Ran
   return rangeAtEnd(root);
 }
 
-/** The line elements a range touches, in document order: list items, else the innermost line blocks. */
 function linesIn(root: Element, range: Range): Element[] {
   const lineOf = (node: Node): Element | null =>
     closestWithin(node, root, (el) => tagOf(el) === "li") ??
@@ -465,13 +419,11 @@ function mergeLists(root: Element): void {
   }
 }
 
-/** Whether the range's lines are all items of a `kind` list. */
 export function isListActive(root: Element, range: Range, kind: ListKind): boolean {
   const lines = linesIn(root, range);
   return lines.length > 0 && lines.every((l) => tagOf(l) === "li" && tagOf(l.parentElement) === kind);
 }
 
-/** Make the range's lines a bulleted or numbered list, or plain lines again if they already are one. */
 export function toggleList(root: Element, range: Range, kind: ListKind): Range {
   const points = savePoints(range);
   normalizeLines(root);
@@ -522,13 +474,11 @@ export function toggleList(root: Element, range: Range, kind: ListKind): Range {
   return restorePoints(root, points);
 }
 
-/** Whether the range is inside a quote. */
 export function isQuoteActive(root: Element, range: Range): boolean {
   const lines = linesIn(root, range);
   return lines.length > 0 && lines.every((l) => closestWithin(l, root, (el) => tagOf(el) === "blockquote") !== null);
 }
 
-/** Quote the range's lines, or unquote them if they are all quoted. */
 export function toggleQuote(root: Element, range: Range): Range {
   const points = savePoints(range);
   normalizeLines(root);
@@ -559,22 +509,14 @@ export function toggleQuote(root: Element, range: Range): Range {
   return restorePoints(root, points);
 }
 
-// ---- Links ---------------------------------------------------------------------------------
-
-/** The link the caret or selection starts in, if any. */
 export function linkAt(root: Element, range: Range): HTMLAnchorElement | null {
   return closestWithin(range.startContainer, root, (el) => tagOf(el) === "a") as HTMLAnchorElement | null;
 }
 
-/** The selected text, flattened. */
 export function selectedText(range: Range): string {
   return range.toString().replace(/\u200b/g, "");
 }
 
-/**
- * Link the selection to `href`. With nothing selected, or new `text` that
- * differs from the selection, insert `text` (or the address) as the link.
- */
 export function insertLink(root: Element, range: Range, href: string, text?: string): Range {
   const label = (text ?? "").trim();
   if (range.collapsed || (label && label !== selectedText(range).trim())) {
@@ -600,7 +542,6 @@ export function insertLink(root: Element, range: Range, href: string, text?: str
   return rangeOver(nodes[0] as Text, nodes[nodes.length - 1] as Text);
 }
 
-/** Change a link's address, and its text if given. */
 export function updateLink(a: HTMLAnchorElement, href: string, text?: string): Range {
   a.setAttribute("href", href);
   const label = (text ?? "").trim();
@@ -608,7 +549,6 @@ export function updateLink(a: HTMLAnchorElement, href: string, text?: string): R
   return caretAfter(a);
 }
 
-/** Unlink, keeping the text. */
 export function removeLink(a: HTMLAnchorElement): Range | null {
   const first = a.firstChild;
   const last = a.lastChild;
@@ -616,7 +556,6 @@ export function removeLink(a: HTMLAnchorElement): Range | null {
   return first && last ? rangeOver(first, last) : null;
 }
 
-/** What a typed web address or email address links to, or null if it is not one Postern links. */
 export function normalizeLinkInput(input: string): string | null {
   const value = input.trim();
   if (!value) return null;
@@ -633,21 +572,15 @@ export function normalizeLinkInput(input: string): string | null {
   }
 }
 
-// ---- Inserting -------------------------------------------------------------------------------
-
-/** Put nodes (a sanitised fragment, an image, text) where the range is; returns the caret after them. */
 export function insertNodes(root: Element, range: Range, fragment: DocumentFragment | Node): Range {
   const last = fragment.nodeType === Node.DOCUMENT_FRAGMENT_NODE ? fragment.lastChild : fragment;
   if (!last) return range;
   range.deleteContents();
-  // Never insert into the editor element's own text boundary in a way that leaves the range outside the root.
   if (!root.contains(range.startContainer)) range.selectNodeContents(root);
   range.insertNode(fragment);
   const after = caretAfter(last);
   return after;
 }
-
-// ---- Toolbar state ------------------------------------------------------------------------
 
 export interface ActiveFormats {
   b: boolean;

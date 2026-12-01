@@ -1,31 +1,19 @@
-// The layout states every screen shares: loading skeletons, the empty label,
-// and connection lost. Later briefs render these rather than inventing their own.
-//
-//   <ListSkeleton rows={8} />                     conversation rows at the current density
-//   <EmptyState title="No conversations in Spam">…</EmptyState>
-//   <ConnectionLost onRetry={…} />                the server cannot be reached
-//   emptyLabelMessage("Spam")                     "No conversations in Spam"
-//   emptyLabelMessage("Spam", "message")          "No messages in Spam" (conversation view off)
-
 import type { LucideIcon } from "lucide-react";
 import type { RowNoun } from "../actions/copy";
 import { Inbox, RefreshCw, WifiOff } from "lucide-react";
 import { useSyncExternalStore, type ReactNode } from "react";
 import { Button } from "../components/ui/Button";
 
-/** Gmail's wording for a label with nothing in it; it counts messages with conversation view off. */
 export function emptyLabelMessage(title: string, noun: RowNoun = "conversation"): string {
   return `No ${noun}s in ${title}`;
 }
 
 export interface EmptyStateProps {
   title: string;
-  /** A line or two under the title, and any action. */
   children?: ReactNode;
   icon?: LucideIcon;
 }
 
-/** A quiet centred message for a label, search or page with nothing to show. */
 export function EmptyState({ title, children, icon: Icon = Inbox }: EmptyStateProps) {
   return (
     <div className="flex flex-col items-center gap-2 px-6 py-12 text-center">
@@ -41,15 +29,11 @@ export function EmptyState({ title, children, icon: Icon = Inbox }: EmptyStatePr
 const WIDTHS = [62, 48, 70, 55, 66, 44, 58, 51, 68, 46, 60, 53];
 
 export interface ListSkeletonProps {
-  /** How many rows; default 12. */
   rows?: number;
-  /** Announce the loading to a screen reader (the rows are still either way). Default true. */
   animated?: boolean;
-  /** Read out while loading. Default "Loading conversations". */
   label?: string;
 }
 
-/** Placeholder conversation rows, `--row-height` tall, so they match the density. They draw still: nothing pulses. */
 export function ListSkeleton({ rows = 12, animated = true, label = "Loading conversations" }: ListSkeletonProps) {
   return (
     <div role={animated ? "status" : undefined} aria-label={animated ? label : undefined}>
@@ -72,7 +56,6 @@ export function ListSkeleton({ rows = 12, animated = true, label = "Loading conv
   );
 }
 
-/** Placeholder label rows for the navigation while the labels load. */
 export function NavSkeleton({ rows = 4 }: { rows?: number }) {
   return (
     <div className="in-data-[nav=rail]:hidden" aria-hidden="true">
@@ -91,12 +74,10 @@ export function NavSkeleton({ rows = 4 }: { rows?: number }) {
 
 export interface ConnectionLostProps {
   onRetry?: () => void;
-  /** Default: the server cannot be reached. */
   title?: string;
   children?: ReactNode;
 }
 
-/** The main area when the mail server cannot be reached. */
 export function ConnectionLost({ onRetry, title = "Can't reach the mail server", children }: ConnectionLostProps) {
   return (
     <div className="flex flex-col items-center gap-2 px-6 py-12 text-center" role="alert">
@@ -115,8 +96,6 @@ export function ConnectionLost({ onRetry, title = "Can't reach the mail server",
   );
 }
 
-// ---- Online / offline --------------------------------------------------------
-
 function subscribeOnline(listener: () => void): () => void {
   window.addEventListener("online", listener);
   window.addEventListener("offline", listener);
@@ -126,7 +105,6 @@ function subscribeOnline(listener: () => void): () => void {
   };
 }
 
-/** The browser's idea of whether it is online, live. */
 export function useOnline(): boolean {
   return useSyncExternalStore(
     subscribeOnline,
@@ -135,7 +113,6 @@ export function useOnline(): boolean {
   );
 }
 
-/** A slim bar over the main area while the browser is offline or the server unreachable. */
 export function ConnectionBanner({
   offline,
   unreachable,

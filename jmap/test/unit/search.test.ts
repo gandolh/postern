@@ -24,7 +24,6 @@ function parse(input: string, over: { roles?: typeof ROLES | Record<string, neve
   return parseSearch(input, { now: NOW, labels: createLabelResolver(LABELS), roles: over.roles ?? ROLES });
 }
 
-/** The filter without the default scope, for tests that are not about scope. */
 function core(input: string): unknown {
   const { filter } = parse(`${input} in:anywhere`);
   return filter;
@@ -76,7 +75,7 @@ describe("search: operators", () => {
     expect(core("label:my-label")).toEqual({ inMailbox: "l" });
     expect(core("label:my_label")).toEqual({ inMailbox: "l" });
     expect(core('label:"my label"')).toEqual({ inMailbox: "l" });
-    expect(core("label:clients")).toEqual({ inMailbox: "j" }); // the one label that ends with it
+    expect(core("label:clients")).toEqual({ inMailbox: "j" });
   });
 
   it("maps larger: and smaller: (strict, K = 1024)", () => {
@@ -400,7 +399,7 @@ describe("search: labels and helpers", () => {
     ]);
     expect(resolve("WORK")).toBe("1");
     expect(resolve("work/clients")).toBe("2");
-    expect(resolve("clients")).toBeUndefined(); // ambiguous
+    expect(resolve("clients")).toBeUndefined();
     expect(resolve("a-b")).toBe("4");
     expect(resolve("")).toBeUndefined();
     expect(resolve("nope")).toBeUndefined();

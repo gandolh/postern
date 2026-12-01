@@ -1,6 +1,4 @@
 // @vitest-environment jsdom
-// The hash routes: parse and format round trip, unknown hashes, conversation
-// helpers, and navigation with push and replace.
 
 import { afterEach, describe, expect, it } from "vitest";
 import {

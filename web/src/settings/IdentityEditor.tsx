@@ -1,8 +1,3 @@
-// One identity: name, reply-to, text signature, HTML signature. Applies when a
-// field loses focus. The HTML signature is edited as plain text; its preview is
-// the sanitised document in a sandboxed iframe, never in the app's DOM. The
-// composer sanitises it again when it inserts it.
-
 import type { Identity } from "@postern/jmap";
 import { useId, useMemo, useState } from "react";
 import { useJmap } from "../auth";
@@ -30,7 +25,6 @@ export function IdentityEditor({ identity }: { identity: Identity }) {
       const failure = res.notUpdated?.[current.id];
       if (failure) throw new Error(failure.description ?? failure.type);
     });
-    // The composer reads identities once; make its next open read them again.
     if (ok) getComposer()?.refreshIdentities();
   };
 

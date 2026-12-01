@@ -1,13 +1,3 @@
-// The composer windows: which drafts are open, where (docked, minimised, full
-// screen, inline under a conversation), and the actions on them: open, close
-// (keeps the draft), discard, send with Undo, schedule send. One
-// store per signed-in session, made by ComposerProvider; the keys reach
-// it through getComposer().
-//
-// A scheduled message is a draft marked `$scheduled` (send/schedule.ts): it is
-// never opened in a composer, inline or in a window, so an edit cannot make a
-// second message while the server still holds the first.
-
 import type { Id, Identity, JmapClient } from "@postern/jmap";
 import { publishMailChange, type MailChange } from "../actions/bus";
 import { DRAFT } from "../actions/conversation";
@@ -42,29 +32,21 @@ export interface ComposerDeps {
   recipients: RecipientSource;
   publish?: (change: MailChange) => void;
   navigate?: (route: Route) => void;
-  /** The per-device default identity, for new messages. */
   defaultIdentityId?: () => Id | null;
-  /** Whether the conversation `threadId` is on screen with its inline reply slot. */
   hasInlineSlot?: (threadId: Id) => boolean;
-  /** The window's width, to fit docked composers side by side. */
   viewportWidth?: () => number;
-  /** Passed to every session (tests). */
   session?: Partial<Pick<SessionDeps, "upload" | "unique" | "autosaveDelayMs">>;
 }
 
-/** A docked composer's width plus the gap, in px (composer.css). */
 export const DOCKED_WIDTH = 560;
-/** A minimised composer's width plus the gap. */
 export const MINIMISED_WIDTH = 276;
 
 export interface ThreadDrafts {
-  /** Every message of the conversation, oldest first: id, its labels, and whether it is a draft (`$draft` in Drafts). */
   messages: { id: Id; draft: boolean; mailboxIds: Record<Id, true> }[];
 }
 
 export class ComposerStore {
   readonly outbox = new Outbox();
-  /** Files scheduled messages in Sent once they have gone. */
   readonly scheduled: ScheduledSync;
   readonly #deps: ComposerDeps;
   readonly #listeners = new Set<() => void>();
@@ -72,15 +54,11 @@ export class ComposerStore {
   #sessions: ComposeSession[] = [];
   #snapshot: readonly ComposeSnapshot[] = [];
   #identities: Promise<readonly Identity[]> | null = null;
-  /** Drafts closed (or discarded) in this session: not opened again on their own. */
   readonly #closed = new Set<Id>();
   readonly #gone = new Set<Id>();
-  /** Send presses still saving their draft (not held yet). */
   readonly #starting = new Set<Promise<void>>();
-  /** The Undo of each message held for Undo send, in the shared undo list (`z`, the toast). */
   readonly #undo = new Map<string, UndoEntry>();
   #disposed = false;
-  /** A sign-out is under way: messages go out and drafts save, with no toasts or refreshes. */
   #signingOut = false;
 
   constructor(deps: ComposerDeps) {
@@ -92,17 +70,13 @@ export class ComposerStore {
     );
   }
 
-  /** The account can schedule: the server holds submissions (FUTURERELEASE). */
   get canSchedule(): boolean {
     return maxDelayedSendMs(this.#deps.client) > 0;
   }
 
-  /** How far ahead it can schedule, in ms (0: not at all). */
   get maxScheduleMs(): number {
     return maxDelayedSendMs(this.#deps.client);
   }
-
-  // ---- React ----------------------------------------------------------------------------
 
   getSnapshot = (): readonly ComposeSnapshot[] => this.#snapshot;
 
@@ -130,12 +104,10 @@ export class ComposerStore {
     return this.#sessions.find((s) => s.key === key);
   }
 
-  /** The open composer holding this draft (any copy of it), if any. */
   forDraft(draftId: Id): ComposeSession | undefined {
     return this.#sessions.find((s) => s.draftIds().includes(draftId));
   }
 
-  /** Drafts closed or discarded in this session (the inline reply offers them instead of opening them). */
   wasClosed(draftId: Id): boolean {
     return this.#closed.has(draftId) || this.#gone.has(draftId);
   }
@@ -144,9 +116,6 @@ export class ComposerStore {
     return this.#gone.has(draftId);
   }
 
-  // ---- Identities ---------------------------------------------------------------------------
-
-  /** Identity/get, once per session (the settings pages edit them; a new composer after that reads them again). */
   identities(): Promise<readonly Identity[]> {
     if (!this.#identities) {
       const fallback: Identity[] = [
@@ -172,17 +141,12 @@ export class ComposerStore {
     return this.#identities;
   }
 
-  /** Forget the identities (after editing them). */
   refreshIdentities(): void {
     this.#identities = null;
   }
 
-  // ---- Opening ---------------------------------------------------------------------------------
-
-  /** Open a composer (or bring back the one already holding that draft or reply). */
   open(options: ComposeOptions = {}): ComposeSession {
     const mode = options.mode ?? "new";
-    // One composer per draft, whatever opens it: the draft itself, or Reply / Forward pressed on it.
     const held = options.draftId
       ? this.forDraft(options.draftId)
       : options.emailId
@@ -252,7 +216,6 @@ export class ComposerStore {
     session.requestFocus("body");
   }
 
-  /** Minimise the oldest docked composers when more are open than fit side by side. */
   #fit(keep: ComposeSession): void {
     const width = this.#deps.viewportWidth?.() ?? (typeof window !== "undefined" ? window.innerWidth : 1600);
     const docked = this.#sessions.filter((s) => s.state.placement === "docked" && !s.state.sending);
@@ -269,7 +232,6 @@ export class ComposerStore {
     const before = session.state.placement;
     session.setPlacement(placement);
     if (placement === "docked") this.#fit(session);
-    // Coming back from a title bar, or into / out of full screen: back to the text.
     if (placement !== "minimised" && before !== placement) session.requestFocus("body");
   }
 
@@ -326,15 +288,10 @@ export class ComposerStore {
     void this.#deps.labels.sync();
   }
 
-  // ---- Closing ---------------------------------------------------------------------------------
-
-  /** Close the window. The draft is saved first (nothing is left behind for an untouched composer). */
   async close(key: string): Promise<void> {
     const session = this.get(key);
     if (!session || session.state.sending) return;
     if (session.uploading()) {
-      // Closing now would save the draft without the files (and stop their uploads):
-      // keep the window and close it, saved, once they are up.
       session.setClosing(true);
       return;
     }
@@ -348,10 +305,8 @@ export class ComposerStore {
       await session.flush();
     } catch (err) {
       if (session.disposed || this.#disposed) return;
-      // Not saved: keep the window (minimised) so nothing is lost.
       session.setPlacement("minimised");
       this.#add(session);
-      // Session trouble is the sign-in layer's to show (actions/runner.ts).
       if (!isQuietError(err))
         this.#deps.toast.show({ message: explainSaveError(err) || "Couldn't save the draft.", duration: null });
       return;
@@ -361,10 +316,8 @@ export class ComposerStore {
     this.#settled();
   }
 
-  /** Discard the draft (the window asks first). */
   async discard(key: string): Promise<void> {
     const session = this.get(key);
-    // A message held for Undo or being sent is not a draft to discard (Undo brings it back first).
     if (!session || session.state.sending || this.outbox.has(key)) return;
     this.#remove(session);
     const ids = session.draftIds();
@@ -384,13 +337,6 @@ export class ComposerStore {
     }
   }
 
-  // ---- Sending -----------------------------------------------------------------------------------
-
-  /**
-   * Send (the window has checked the recipients and asked its questions):
-   * save the draft as it stands, hide the window, hold the message for the
-   * undo delay, then submit it.
-   */
   async send(key: string): Promise<void> {
     const run = this.#send(key);
     this.#starting.add(run);
@@ -470,7 +416,6 @@ export class ComposerStore {
       },
     });
     if (delay > 0) {
-      // In the shared undo list, so `z` undoes this send too, and the toast's Undo runs its own entry.
       const entry: UndoEntry = {
         label: "Message sent.",
         undo: async () => {
@@ -489,7 +434,6 @@ export class ComposerStore {
     }
   }
 
-  /** Undo send: nothing was submitted; the draft comes back in its window. */
   undoSend(key: string): boolean {
     if (!this.outbox.undo(key)) return false;
     this.#dropUndo(key);
@@ -509,11 +453,6 @@ export class ComposerStore {
     return true;
   }
 
-  /**
-   * Schedule send (the window has checked, as for Send): save the draft, hand
-   * it to the server to send at `at`, close the window. Undo on the toast
-   * cancels it, leaving the draft in Drafts.
-   */
   async schedule(key: string, at: Date): Promise<void> {
     const session = this.get(key);
     if (!session || session.state.sending || this.outbox.has(key)) return;
@@ -571,7 +510,6 @@ export class ComposerStore {
     });
   }
 
-  /** Cancel send: the message stays a draft in Drafts. Says so, or that it had already gone. */
   async cancelScheduled(submissionId: Id, emailId: Id): Promise<"canceled" | "sent" | "failed"> {
     try {
       const outcome = await cancelScheduled(this.#deps.client, submissionId, emailId);
@@ -590,7 +528,6 @@ export class ComposerStore {
     }
   }
 
-  /** The held message went out or came back: its Undo is gone from `z` and the toast. */
   #dropUndo(key: string): void {
     const entry = this.#undo.get(key);
     if (!entry) return;
@@ -598,9 +535,6 @@ export class ComposerStore {
     clearUndo(entry);
   }
 
-  // ---- Drafts in a conversation ------------------------------------------------------------------
-
-  /** The messages of a conversation and which are drafts (one request). */
   async threadDrafts(threadId: Id, signal?: AbortSignal): Promise<ThreadDrafts> {
     const r = this.#deps.client.request();
     const t = r.call("Thread/get", { ids: [threadId] });
@@ -612,7 +546,6 @@ export class ComposerStore {
     const messages = order
       .map((id) => byId.get(id))
       .filter((e): e is NonNullable<typeof e> => e !== undefined)
-      // A scheduled message is the server's to send now, not a draft to edit.
       .map((e) => ({
         id: e.id,
         draft:
@@ -624,13 +557,6 @@ export class ComposerStore {
     return { messages };
   }
 
-  /**
-   * The draft to open in a window when a conversation opened from a list is
-   * nothing but drafts, as that list shows it: Trash and Spam show only their
-   * own messages, every other view leaves Trash and Spam out (a reply whose
-   * original was deleted is a draft on its own). Null when it is a real
-   * conversation.
-   */
   async draftOnlyConversation(threadId: Id, view: "trash" | "spam" | null, signal?: AbortSignal): Promise<Id | null> {
     const { messages } = await this.threadDrafts(threadId, signal);
     const trash = this.#deps.labels.mailboxIdForRole("trash");
@@ -647,18 +573,10 @@ export class ComposerStore {
     return this.isGone(newest.id) ? null : newest.id;
   }
 
-  /**
-   * A sign-out is coming (the user's or the idle timeout's) and the tokens
-   * still work (auth/beforeSignOut.ts): send every message held for Undo now,
-   * since the user already saw "Message sent", and save every draft with
-   * unsaved changes. Resolves once all of it has its answer; the sign-out
-   * bounds the wait.
-   */
   async flushForSignOut(): Promise<void> {
     if (this.#disposed) return;
     this.#signingOut = true;
     const sends = (async () => {
-      // A Send still saving its draft holds the message a moment later.
       await Promise.allSettled([...this.#starting]);
       await this.outbox.sendAllNow();
     })();
@@ -671,7 +589,6 @@ export class ComposerStore {
     await Promise.allSettled([sends, ...saves]);
   }
 
-  /** The session ended: stop every composer. A sign-out sent the held messages first (flushForSignOut); any still held here stay in Drafts. */
   dispose(): void {
     this.#disposed = true;
     this.scheduled.stop();
@@ -684,7 +601,6 @@ export class ComposerStore {
     this.#emit();
   }
 
-  /** StrictMode's dev re-run disposes and activates again; a real unmount leaves it disposed. */
   activate(): void {
     this.#disposed = false;
     this.#signingOut = false;

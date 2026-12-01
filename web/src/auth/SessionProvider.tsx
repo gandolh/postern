@@ -1,19 +1,3 @@
-// <SessionProvider>: the sign-in page while signed out, the app while signed
-// in, and the session-expired dialog over the app when a refresh is refused.
-//
-// One AuthSession per signed-in stint: signing out (by the user, or after the
-// idle timeout) drops it together with the JmapClient, and unmounts the
-// children, so every token, cache and piece of in-memory mail state goes with
-// it. The next sign-in starts from a fresh one. The access token never leaves
-// the AuthSession; since 2026-10-28 the refresh token goes to this tab's
-// sessionStorage (./sessionStore.ts), so a reload signs in again with one
-// refresh grant: a quiet "Signing you in" page instead of the form while it
-// runs. Closing the tab ends it (corpus/wiki/security.md).
-//
-// Before either sign-out drops the tokens, the app's before-sign-out hooks
-// run (./beforeSignOut.ts: unsaved drafts, a message held for Undo, Web
-// Push), for at most BEFORE_SIGN_OUT_MS.
-
 import {
   AuthSession,
   JmapClient,
@@ -33,16 +17,11 @@ import { browserSessionStore } from "./sessionStore";
 import { ResumingPage, SignInPage, type SignInNotice } from "./SignInPage";
 import { useActivity } from "./useActivity";
 
-/** Read once, when the provider mounts: changing them later would mean a new session. */
 export interface SessionProviderProps {
   children: ReactNode;
-  /** Where Stalwart is. Default `/webmail-api`. */
   baseUrl?: string;
-  /** For tests: the fetch to reach Stalwart with. */
   fetch?: FetchLike;
-  /** For tests: the idle timeout. Default 8 hours (`IDLE_TIMEOUT_MS`). */
   idleTimeoutMs?: number;
-  /** For tests: where a reload finds the session. Default this tab's sessionStorage. */
   store?: SessionStore;
 }
 
@@ -51,16 +30,6 @@ type View =
   | { kind: "signedOut"; auth: AuthSession; notice?: SignInNotice }
   | { kind: "signedIn"; auth: AuthSession; session: SignedInSession; expired: boolean };
 
-/**
- * Nothing of the session that just ended may reach the next one in this tab.
- * The address bar goes back to the base (`/`) with no hash: a `#search/<query>/<id>`
- * left there would be the next person's first screen, and their search box
- * would show the query. replaceState swaps the current entry instead of
- * adding one. The page cannot erase the earlier history entries, so Back can
- * still reach the old hashes; they open on the sign-in page. The undo list
- * (closures over the old client) goes too, and so do the optimistic patches
- * still waiting on a write (actions/bus.ts).
- */
 function forgetTheSession(): void {
   clearUndo();
   clearPendingPatches();
@@ -68,7 +37,6 @@ function forgetTheSession(): void {
 }
 
 export function SessionProvider({ children, baseUrl = API_BASE, fetch, idleTimeoutMs, store }: SessionProviderProps) {
-  // Frozen at mount, so a parent re-rendering with a new `fetch` cannot sign the user out.
   const [options] = useState(() => ({ baseUrl, fetch, idleTimeoutMs, store: store ?? browserSessionStore }));
   const createAuth = useCallback(
     () =>
@@ -82,18 +50,14 @@ export function SessionProvider({ children, baseUrl = API_BASE, fetch, idleTimeo
       }),
     [options],
   );
-  // A reload with a session kept in this tab resumes it before the form shows.
   const [view, setView] = useState<View>(() => {
     const auth = createAuth();
     return auth.resumable() ? { kind: "resuming", auth } : { kind: "signedOut", auth };
   });
   const { auth } = view;
-  // The AuthSession whose app is on screen (a sign-in whose connect failed never showed one).
   const shown = useRef<AuthSession | null>(null);
 
-  // Follow the token holder: expired, signed in again, signed out (by the user or the idle timeout).
   useEffect(() => {
-    // The app's hooks, before every sign-out of this session; the same bound on both sides.
     const offBeforeSignOut = auth.onBeforeSignOut(() => runBeforeSignOut(BEFORE_SIGN_OUT_MS));
     const unsubscribe = auth.onStatus((event) => {
       if (event.status === "signedOut") {
@@ -114,14 +78,12 @@ export function SessionProvider({ children, baseUrl = API_BASE, fetch, idleTimeo
     return () => {
       offBeforeSignOut();
       unsubscribe();
-      // Leaving the tree must not leave tokens or timers behind.
       void auth.signOut();
     };
   }, [auth, createAuth]);
 
   useActivity(auth, view.kind === "signedIn");
 
-  /** Signed in (by the form or a resume): connect the client and show the app. A failed connect signs out. */
   const openApp = useCallback(async (): Promise<void> => {
     const client = new JmapClient({ baseUrl: options.baseUrl, auth, fetch: options.fetch });
     try {
@@ -135,7 +97,6 @@ export function SessionProvider({ children, baseUrl = API_BASE, fetch, idleTimeo
     const session: SignedInSession = {
       client,
       account: account.name ? { username: account.username, name: account.name } : { username: account.username },
-      // The before-sign-out hooks run inside (see the effect above).
       signOut: () => auth.signOut("user"),
     };
     shown.current = auth;
@@ -152,12 +113,6 @@ export function SessionProvider({ children, baseUrl = API_BASE, fetch, idleTimeo
     [auth, openApp],
   );
 
-  // A reload signs in again from the refresh token this tab kept.
-  // A refused token, or the idle deadline passed meanwhile, clears it and shows
-  // the form (with the idle notice for the second); a server out of reach
-  // shows the form with the offline notice, and the token stays for the next
-  // reload. Under StrictMode the first run is cancelled by the cleanup above
-  // (a sign-out of a session never started), which leaves the store alone.
   const resuming = view.kind === "resuming";
   useEffect(() => {
     if (!resuming) return;

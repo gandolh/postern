@@ -2,7 +2,6 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { PHONE_QUERY, WIDE_QUERY } from "./breakpoints";
 
-/** A `--breakpoint-<name>` value in rem, from a stylesheet's text. */
 function breakpoint(css: string, name: string): number {
   const match = new RegExp(`--breakpoint-${name}:\\s*([\\d.]+)rem`).exec(css);
   if (!match?.[1]) throw new Error(`--breakpoint-${name} is not in the stylesheet`);
@@ -10,7 +9,6 @@ function breakpoint(css: string, name: string): number {
 }
 
 const index = readFileSync(new URL("../styles/index.css", import.meta.url), "utf8");
-// `lg` is Tailwind's own; the file gives it no value of its own.
 const tailwind = readFileSync(new URL("../../../node_modules/tailwindcss/theme.css", import.meta.url), "utf8");
 
 describe("breakpoints.ts and index.css", () => {

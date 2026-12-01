@@ -1,18 +1,4 @@
 #!/usr/bin/env bash
-# dev/setup.sh — start Postern's local Stalwart and make it ready to seed.
-#
-#   npm run dev:mail          (this script)
-#   npm run dev:mail:reset    stop it and wipe dev/data (dev/setup.sh reset)
-#
-# Idempotent: run it as often as you like.
-#   1. dev/.env: random passwords, written only if missing (0600, git-ignored).
-#   2. dev/data/stalwart: the store, handed to Stalwart's uid (2000).
-#   3. The container, then plan.ndjson through the CLI, then a restart, because
-#      a settings reload does not rebind listeners (as in production).
-#   4. alice@postern.test and bob@postern.test, created only if missing.
-#   5. dev/accounts.ts: system labels (All Mail included), identities, and
-#      alice's labels, each created only if missing.
-# Then `npm run dev:seed` fills the mailboxes.
 set -euo pipefail
 
 DEV="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -24,9 +10,6 @@ say()  { printf '\033[1m==>\033[0m %s\n' "$*"; }
 die()  { printf 'error: %s\n' "$*" >&2; exit 1; }
 
 compose() {
-  # --env-file only when it exists: `reset` may run before dev/.env is written,
-  # and docker compose errors on a missing env file. The reset path exports a
-  # placeholder admin password for interpolation in that case.
   if [[ -f "$ENV_FILE" ]]; then
     docker compose --project-directory "$DEV" -f "$DEV/docker-compose.yml" --env-file "$ENV_FILE" "$@"
   else
@@ -47,13 +30,10 @@ wait_ready() {
 reset() {
   say "Stopping the stack and wiping dev/data ..."
   if [[ ! -f "$ENV_FILE" ]]; then
-    # compose refuses to parse the file without the admin password; any value
-    # does for `down` and the wipe.
     export STALWART_ADMIN_PASSWORD=unused
   fi
   compose --profile tools down --remove-orphans
   if [[ -d "$DEV/data" ]]; then
-    # The store belongs to uid 2000, so this machine's user cannot delete it.
     compose run --rm --entrypoint sh data-owner -c 'rm -rf /mnt/data/stalwart'
     rm -rf "$DEV/data"
   fi
@@ -70,7 +50,6 @@ command -v docker >/dev/null || die "docker is not on PATH."
 docker info >/dev/null 2>&1 || die "Docker is not running (start Docker Desktop)."
 command -v node >/dev/null || die "node is not on PATH."
 
-# --- 1. passwords ----------------------------------------------------------
 KEYS=(STALWART_ADMIN_PASSWORD ALICE_PASSWORD BOB_PASSWORD)
 if [[ ! -f "$ENV_FILE" ]]; then
   say "Writing dev/.env with random passwords ..."
@@ -87,15 +66,11 @@ else
   done
 fi
 chmod 600 "$ENV_FILE"
-# The CLI container reads these as another uid; a strict umask at checkout
-# would otherwise hide them from it.
 chmod a+r "$DEV/plan.ndjson" "$DEV/config.json"
 
-# --- 2. the store ------------------------------------------------------------
 mkdir -p "$DEV/data"
 compose run --rm data-owner
 
-# --- 3. the server and its settings -------------------------------------------
 say "Starting Stalwart ..."
 compose up -d stalwart
 wait_ready
@@ -105,7 +80,6 @@ say "Restarting Stalwart so listener changes take effect ..."
 compose restart stalwart
 wait_ready
 
-# --- 4. accounts ----------------------------------------------------------------
 cli() { compose run --rm -T cli "$@"; }
 
 ensure_account() {
@@ -114,8 +88,6 @@ ensure_account() {
     echo "  $name@$DOMAIN: present"
     return
   fi
-  # The plan is built by node, which reads the password from dev/.env itself,
-  # so it never appears on a command line.
   ENV_FILE="$ENV_FILE" node -e '
     const [name, display, key] = process.argv.slice(1);
     process.loadEnvFile(process.env.ENV_FILE);
@@ -134,7 +106,6 @@ say "Accounts ..."
 ensure_account alice "Alice Archer" ALICE_PASSWORD
 ensure_account bob "Bob Baker" BOB_PASSWORD
 
-# --- 5. labels and identities ---------------------------------------------------
 say "Labels and identities ..."
 node "$DEV/accounts.ts"
 

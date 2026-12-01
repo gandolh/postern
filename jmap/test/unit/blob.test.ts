@@ -14,7 +14,6 @@ import {
 } from "../../src/index.js";
 import { BASE, fixture, json, problem, SESSION, setup, FakeServer } from "./helpers.js";
 
-/** Recorded from Stalwart: "Photos from the offsite", two inline images by cid and one attachment. */
 const EMAIL = fixture<Pick<Email, "bodyStructure" | "attachments" | "htmlBody" | "bodyValues">>("email-with-cid.json");
 
 const UPLOADED = { accountId: "b", blobId: "Gblob1", type: "text/plain", size: 5 };

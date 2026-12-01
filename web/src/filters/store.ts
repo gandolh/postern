@@ -1,10 +1,3 @@
-// The filters of the signed-in account, shared by the settings page, the
-// conversation view's Block menu and "Filter messages like these": loaded
-// once per client, refreshed after every save. Saves run one at a time.
-//
-//   const filters = useFilters();          // snapshot; loads on first use
-//   await filters.store.save((set) => withBlocked(set, "bob@x.test"));
-
 import { isAbortError, type FilterSet, type JmapClient } from "@postern/jmap";
 import { useEffect, useSyncExternalStore } from "react";
 import { useJmap } from "../auth";
@@ -22,7 +15,6 @@ export interface FiltersSnapshot {
   status: "idle" | "loading" | "ready" | "error";
   loaded: LoadedFilters | null;
   error: string | null;
-  /** A save is running. */
   saving: boolean;
 }
 
@@ -33,7 +25,6 @@ export class FiltersStore {
   #snapshot: FiltersSnapshot = IDLE;
   readonly #listeners = new Set<() => void>();
   #loading: Promise<void> | null = null;
-  /** The tail of the save queue. */
   #queue: Promise<unknown> = Promise.resolve();
 
   constructor(io: SieveIo) {
@@ -52,7 +43,6 @@ export class FiltersStore {
     for (const l of this.#listeners) l();
   }
 
-  /** Load once (or again with `force`). Never rejects: errors land in the snapshot. */
   load(force = false): Promise<void> {
     if (this.#loading) return this.#loading;
     if (!force && this.#snapshot.status === "ready") return Promise.resolve();
@@ -89,7 +79,6 @@ export class FiltersStore {
     return run;
   }
 
-  /** Change the filters (applied to the server's current set) and save. Rejects with FilterScriptError or a JMAP error. */
   save(change: (set: FilterSet) => FilterSet, options: Omit<SaveOptions, "signal"> = {}): Promise<SaveOutcome> {
     return this.#run(
       () => saveFilters(this.#io, change, options),
@@ -97,7 +86,6 @@ export class FiltersStore {
     );
   }
 
-  /** Make Postern's script the active one (turns Stalwart's vacation responder off). */
   turnOn(): Promise<LoadedFilters> {
     return this.#run(
       () => activateFilters(this.#io),
@@ -108,7 +96,6 @@ export class FiltersStore {
 
 const stores = new WeakMap<JmapClient, FiltersStore>();
 
-/** The filters store of a client (one per signed-in session). */
 export function filtersStoreFor(client: JmapClient): FiltersStore {
   let store = stores.get(client);
   if (!store) {
@@ -118,12 +105,10 @@ export function filtersStoreFor(client: JmapClient): FiltersStore {
   return store;
 }
 
-/** Tests: use this store for this client. */
 export function provideFiltersStore(client: JmapClient, store: FiltersStore): void {
   stores.set(client, store);
 }
 
-/** The account's filters; loads them on first use. */
 export function useFilters(): FiltersSnapshot & { store: FiltersStore } {
   const client = useJmap();
   const store = filtersStoreFor(client);

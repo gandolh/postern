@@ -1,24 +1,15 @@
-// Stalwart 0.16.25's sign-in endpoints, one function each. Verified against
-// its source (crates/http/src/auth/oauth/) and the dev server on 2026-10-20;
-// corpus/wiki/sign-in.md has the shapes. Nothing here keeps
-// state: the caller holds the tokens.
-
 import { isAbortError } from "../errors.js";
 import type { FetchLike } from "../http.js";
 import { SignInError, TokenEndpointError } from "./errors.js";
 
-/** Postern's OAuth client ID. Stalwart does not look it up (registration is off); it must match between the two calls. */
 export const POSTERN_CLIENT_ID = "postern";
 
-/** What Postern asks for. Stalwart's tokens carry no scope, so this is advisory. */
 export const DEFAULT_SCOPE =
   "openid offline_access urn:ietf:params:oauth:scope:mail urn:ietf:params:oauth:scope:contacts";
 
-/** The body of `POST /api/auth` for the authorization-code flow. */
 export interface AuthCodeRequest {
   accountName: string;
   accountSecret: string;
-  /** The TOTP code, on the retry after `mfaRequired`. */
   mfaToken?: string;
   clientId: string;
   redirectUri: string;
@@ -26,25 +17,17 @@ export interface AuthCodeRequest {
   codeChallenge: string;
 }
 
-/** What `POST /api/auth` can answer, minus `failure` (thrown as `SignInError("rejected")`). */
 export type AuthCodeResult = { type: "authenticated"; code: string } | { type: "mfaRequired" };
 
-/** The parts of a token response Postern keeps. `id_token` is dropped. */
 export interface TokenGrant {
   accessToken: string;
-  /** Absent on most refreshes: Stalwart renews it only near its own expiry. */
   refreshToken: string | undefined;
-  /** Seconds. */
   expiresIn: number;
 }
 
-/** `GET /auth/userinfo`. */
 export interface UserInfo {
-  /** Stalwart's account id. */
   sub: string;
-  /** The address the account signs in with. */
   email: string;
-  /** The account's description, shown as the display name. */
   name: string | undefined;
 }
 
@@ -71,12 +54,6 @@ async function readJson(res: Response): Promise<unknown> {
   }
 }
 
-/**
- * Exchange credentials for an authorization code: `POST {baseUrl}/api/auth`.
- * Returns the code, or `mfaRequired` when the password was right and TOTP is
- * on; then call again with `mfaToken` (and the password again).
- * @throws SignInError
- */
 export async function requestAuthCode(
   fetchImpl: FetchLike,
   baseUrl: string,
@@ -164,12 +141,6 @@ async function tokenRequest(
   };
 }
 
-/**
- * Swap an authorization code for tokens: `POST {baseUrl}/auth/token`. The code
- * is single use and expires in 10 minutes; `clientId` and `redirectUri` must
- * be the ones sent to `/api/auth`.
- * @throws TokenEndpointError, SignInError (network, rateLimited, blocked, server)
- */
 export function exchangeCode(
   fetchImpl: FetchLike,
   baseUrl: string,
@@ -190,11 +161,6 @@ export function exchangeCode(
   );
 }
 
-/**
- * A new access token for a refresh token: `POST {baseUrl}/auth/token`.
- * `refreshToken` in the result is usually undefined; keep the old one then.
- * @throws TokenEndpointError (the session is over), SignInError (transient)
- */
 export function refreshGrant(
   fetchImpl: FetchLike,
   baseUrl: string,
@@ -209,10 +175,6 @@ export function refreshGrant(
   );
 }
 
-/**
- * The signed-in account: `GET {baseUrl}/auth/userinfo`.
- * @throws SignInError (network, server)
- */
 export async function fetchUserInfo(
   fetchImpl: FetchLike,
   baseUrl: string,

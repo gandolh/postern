@@ -1,7 +1,3 @@
-// The Contacts page at #contacts: list and search, add, edit (name, addresses,
-// phones, a note) and delete with a confirmation. What is saved here is the
-// owner's address book, so it shows on a phone through CardDAV.
-
 import {
   contactDraft,
   contactEmails,
@@ -26,7 +22,6 @@ import { Input, inputClass } from "../components/ui/Input";
 
 const EMPTY: ContactDraft = { name: "", emails: [], phones: [], note: "" };
 
-/** Cards whose name, address, phone or note contains what was typed (case-insensitive), by name. */
 export function filterCards(cards: readonly ContactCard[], query: string): ContactCard[] {
   const q = query.trim().toLowerCase();
   const list = [...cards].sort((a, b) =>
@@ -75,7 +70,6 @@ export function ContactsRoute() {
       if (editing?.kind === "edit" && editing.card.id === card.id) setEditing(null);
       toast.show({ message: `Deleted ${contactName(card) || "contact"}` });
     } catch (e) {
-      // Session trouble is the sign-in layer's to show.
       if (isQuietError(e)) return;
       toast.show({
         message: e instanceof Error ? `Could not delete: ${e.message}` : "Could not delete the contact",

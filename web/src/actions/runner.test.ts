@@ -270,7 +270,6 @@ describe("the other actions", () => {
     const archiveToast = h.toasts.at(-1)!;
     expect(archiveToast.message).toBe("Conversation archived.");
     await h.actions.star(conversations(h.mail, "T2"), scope, { toast: false });
-    // The archive's toast is still the one on screen; z now means the star.
     expect(h.toasts.at(-1)).toBe(archiveToast);
     expect(peekUndo()).toEqual({ label: "Conversation starred." });
 

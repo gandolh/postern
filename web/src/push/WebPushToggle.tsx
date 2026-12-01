@@ -1,7 +1,3 @@
-// The Web Push opt-in for the settings page, rendered next to the
-// desktop notifications. Off by default; turning it on asks for
-// notification permission and subscribes this device; off unsubscribes it.
-
 import { useId, useSyncExternalStore } from "react";
 import { Switch } from "../components/ui/Switch";
 import { useActiveWebPush } from "./active";

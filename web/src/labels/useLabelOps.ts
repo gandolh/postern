@@ -1,15 +1,3 @@
-// Applying, removing and moving labels on conversations, and editing the
-// labels themselves, for React. Wraps the useMailActions so the
-// optimistic update, the toast and Undo are the list's own.
-//
-//   const ops = useLabelOps(current);       // current: the label route being viewed, or null (search)
-//   await ops.apply(threadIds, labelId, true);          // add (false: remove) a label on conversations
-//   await ops.move(threadIds, targetLabelId);           // Gmail's "Move to"
-//   ops.edits.create("Clients", parentId) ...           // labelEdits.ts bound to the session
-//
-// `threadIds` are conversation (Thread) ids. With `{ all: true }` the whole
-// mounted list is used ("Select all N"); isAllSelected(ids) tells you.
-
 import type { Id } from "@postern/jmap";
 import { useMemo } from "react";
 import { capitalised, nounFor, rolesFrom, useMailActions, type ActionCopy, type ActionOutcome } from "../actions";
@@ -20,10 +8,6 @@ import { createLabel, deleteLabel, nestLabel, renameLabel, setLabelSubscribed, t
 import { useLabelsStore } from "./useLabels";
 
 const count = (n: number) => n.toLocaleString();
-
-// The copy quotes the label's name, so it is built here rather than from
-// actionCopy's tokens. `noun` is the conversation, or the message with
-// conversation view off (the runner passes it).
 
 export function addedCopy(name: string): ActionCopy {
   return {
@@ -79,7 +63,6 @@ export function useLabelOps(current: LabelRoute | null): LabelOps {
   return useMemo(() => {
     const deps: LabelEditDeps = { caller: client, labels: store };
     const titleOf = (id: Id) => store.getSnapshot().byId.get(id)?.title ?? "label";
-    /** The mailbox being viewed, which "Move to" takes the conversations out of. */
     const fromId = (): Id | undefined => {
       if (current === null) return undefined;
       const snapshot = store.getSnapshot();

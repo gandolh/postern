@@ -1,6 +1,3 @@
-// "Also apply to matching conversations": the search, the conversations it
-// finds, and one plan with one exact undo.
-
 import { emptyActions, emptyCriteria, parseSearch, type FilterActions, type FilterCriteria } from "@postern/jmap";
 import { describe, expect, it } from "vitest";
 import type { Conversation, ConversationMessage, ConversationScope } from "../actions/conversation";
@@ -96,7 +93,6 @@ describe("one plan for the filter's actions", () => {
       "2": { "mailboxIds/i": true, "mailboxIds/a": null, "keywords/$flagged": true },
     });
     expect(plan.conversationIds).toEqual(["T"]);
-    // Undo puts everything back exactly.
     expect(run(run([conv], plan.update), plan.inverse)).toEqual([conv]);
   });
 

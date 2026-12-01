@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-// ConfirmDialog's pending state: while onConfirm's promise runs, nothing closes it.
 
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";

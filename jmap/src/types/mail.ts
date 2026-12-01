@@ -1,6 +1,3 @@
-// RFC 8621 (JMAP for Mail): Mailbox, Thread, Email, SearchSnippet and their
-// method arguments.
-
 import type {
   ChangesArgs,
   ChangesWithPropertiesResponse,
@@ -15,9 +12,6 @@ import type {
   UTCDate,
 } from "./core.js";
 
-// ---- Mailbox (RFC 8621 §2) -------------------------------------------------
-
-/** Mailbox roles from the IANA registry. Find system mailboxes by role, never by name. */
 export type MailboxRole =
   | "inbox"
   | "archive"
@@ -45,7 +39,6 @@ export interface MailboxRights {
   mayShare?: boolean;
 }
 
-/** A mailbox. The UI calls it a label. */
 export interface Mailbox {
   id: Id;
   name: string;
@@ -72,7 +65,6 @@ export type MailboxComparator = Comparator<"sortOrder" | "name">;
 
 export type MailboxGetArgs = GetArgs<Mailbox>;
 export type MailboxChangesArgs = ChangesArgs;
-/** `Mailbox/changes` adds `updatedProperties` (counts-only changes). */
 export type MailboxChangesResponse = ChangesWithPropertiesResponse;
 
 export interface MailboxQueryArgs extends QueryArgs<MailboxFilterCondition, MailboxComparator> {
@@ -82,25 +74,18 @@ export interface MailboxQueryArgs extends QueryArgs<MailboxFilterCondition, Mail
 
 export type MailboxQueryChangesArgs = QueryChangesArgs<MailboxFilterCondition, MailboxComparator>;
 
-/** The writable Mailbox properties. */
 export type MailboxCreate = Partial<Pick<Mailbox, "name" | "parentId" | "role" | "sortOrder" | "isSubscribed">>;
 
 export interface MailboxSetArgs extends SetArgs<Mailbox, MailboxCreate> {
-  /** Destroy a mailbox's messages with it (else `mailboxHasEmail`). */
   onDestroyRemoveEmails?: boolean;
 }
 
-// ---- Thread (RFC 8621 §3) --------------------------------------------------
-
-/** A conversation: the ids of its messages, oldest first. */
 export interface Thread {
   id: Id;
   emailIds: Id[];
 }
 
 export type ThreadGetArgs = GetArgs<Thread>;
-
-// ---- Email (RFC 8621 §4) ---------------------------------------------------
 
 export interface EmailAddress {
   name: string | null;
@@ -117,7 +102,6 @@ export interface EmailHeader {
   value: string;
 }
 
-/** One MIME part (RFC 8621 §4.1.4). Multipart parts have `subParts` and no `partId`. */
 export interface EmailBodyPart {
   partId: string | null;
   blobId: Id | null;
@@ -127,24 +111,20 @@ export interface EmailBodyPart {
   type: string;
   charset: string | null;
   disposition: string | null;
-  /** The Content-Id without angle brackets, for `cid:` URLs. */
   cid: string | null;
   language?: string[] | null;
   location: string | null;
   subParts?: EmailBodyPart[] | null;
 }
 
-/** The decoded text of a text part. */
 export interface EmailBodyValue {
   value: string;
   isEncodingProblem: boolean;
   isTruncated: boolean;
 }
 
-/** Keywords as a set: `{ "$seen": true }`. Common: `$seen`, `$flagged`, `$draft`, `$answered`, `$junk`, `$notjunk`. */
 export type Keywords = Record<string, true>;
 
-/** A message. All properties come back only when asked for (`properties`). */
 export interface Email {
   id: Id;
   blobId: Id;
@@ -174,7 +154,6 @@ export interface Email {
   preview: string;
 }
 
-/** Email property names, including `header:Name:asForm` forms. */
 export type EmailProperty = keyof Email | `header:${string}`;
 
 export type EmailBodyPartProperty = keyof EmailBodyPart | `header:${string}`;
@@ -187,7 +166,6 @@ export interface EmailGetArgs {
   fetchTextBodyValues?: boolean;
   fetchHTMLBodyValues?: boolean;
   fetchAllBodyValues?: boolean;
-  /** Truncate each body value to this many UTF-8 bytes (0 = no limit). */
   maxBodyValueBytes?: number;
 }
 
@@ -211,7 +189,6 @@ export interface EmailFilterCondition {
   bcc?: string;
   subject?: string;
   body?: string;
-  /** Does nothing on Stalwart 0.16: header conditions match no message. */
   header?: [name: string] | [name: string, value: string];
 }
 
@@ -228,12 +205,10 @@ export interface EmailComparator extends Comparator<
   | "allInThreadHaveKeyword"
   | "someInThreadHaveKeyword"
 > {
-  /** Required with the keyword sorts. */
   keyword?: string;
 }
 
 export interface EmailQueryArgs extends QueryArgs<EmailFilterCondition, EmailComparator> {
-  /** One message per conversation: the conversation list. */
   collapseThreads?: boolean;
 }
 
@@ -243,7 +218,6 @@ export interface EmailQueryChangesArgs extends QueryChangesArgs<EmailFilterCondi
 
 export type EmailChangesArgs = ChangesArgs;
 
-/** The properties an Email can be created with (a draft). */
 export type EmailCreate = Partial<
   Pick<
     Email,
@@ -295,9 +269,6 @@ export interface EmailImportResponse {
   notCreated: Record<Id, SetError> | null;
 }
 
-// ---- SearchSnippet (RFC 8621 §5) -------------------------------------------
-
-/** Highlighted search excerpts. `subject` and `preview` are HTML with `<mark>`. */
 export interface SearchSnippet {
   emailId: Id;
   subject: string | null;
@@ -313,6 +284,5 @@ export interface SearchSnippetGetArgs {
 export interface SearchSnippetGetResponse {
   accountId: Id;
   list: SearchSnippet[];
-  /** Stalwart sends `null` here. */
   notFound: Id[] | null;
 }

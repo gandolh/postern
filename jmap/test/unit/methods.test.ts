@@ -105,7 +105,6 @@ describe("wrappers send the right calls", () => {
     server.always("POST /jmap/upload/b/", () =>
       json({ accountId: "b", blobId: "Gs1", type: "application/sieve", size: 9 }),
     );
-    // Recorded: Stalwart's answer to "if foo bar".
     apiAnswers(server, (name) => [
       name,
       { accountId: "b", error: { type: "invalidScript", description: "Unexpected end of file at line 1, column 9." } },

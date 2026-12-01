@@ -1,6 +1,3 @@
-// The redesign's browser checks, with no Docker: the built app under `vite preview`, answered by the stub in
-// stub.ts. Run: `npx playwright test -c web/e2e/desk/desk.config.ts` (build first). Screenshots: SHOTS_DIR=<dir>.
-
 import { defineConfig, devices } from "@playwright/test";
 
 const PORT = Number(process.env.POSTERN_DESK_PORT ?? 5197);

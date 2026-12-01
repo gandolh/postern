@@ -1,9 +1,3 @@
-// The left navigation: Compose, the system labels with their counts (and
-// Scheduled after Drafts, when the server can hold a message:), the
-// user labels nested and collapsible with "More" for the hidden ones, and
-// Contacts.
-// In rail mode only the icons show; the names stay for screen readers.
-
 import type { LucideIcon } from "lucide-react";
 import {
   CalendarClock,
@@ -58,7 +52,6 @@ const SYSTEM_ICONS: Record<SystemView, LucideIcon> = {
 
 const countFormat = new Intl.NumberFormat();
 
-/** The number beside a label, shown only; the link's aria-label says it (countLabel). */
 function Count({ value }: { value: number | null }) {
   if (value === null || value <= 0) return null;
   return (
@@ -71,7 +64,6 @@ function Count({ value }: { value: number | null }) {
   );
 }
 
-/** "Inbox 127 unread": the accessible name of a label with a count; it starts with the visible text. */
 function countLabel(title: string, value: number | null, noun: string): string | undefined {
   return value !== null && value > 0 ? `${title} ${countFormat.format(value)} ${noun}` : undefined;
 }
@@ -84,11 +76,6 @@ function isCurrentLabel(route: Route, id: string): boolean {
   return route.kind === "label" && route.labelId === id;
 }
 
-/**
- * What the label tree remembers: which parents are folded, whether the hidden
- * labels show, and where the panel was scrolled. The shell keeps it above the
- * navigation, because the drawer mounts a fresh `Nav` each time it opens.
- */
 export interface NavMemory {
   collapsed: ReadonlySet<string>;
   setCollapsed: Dispatch<SetStateAction<ReadonlySet<string>>>;
@@ -105,9 +92,7 @@ export function NavMemoryProvider({ memory, children }: { memory: NavMemory; chi
 
 export interface NavProps {
   route: Route;
-  /** expanded: names and icons; rail: icons only; drawer: expanded, over the page. */
   mode: "expanded" | "rail" | "drawer" | "hidden";
-  /** A link in the navigation was followed (the drawer closes). */
   onNavigate?: () => void;
 }
 
@@ -239,7 +224,6 @@ interface LabelTreeProps {
 function LabelTree({ tree: allTree, hidden: allHidden, route, rail }: LabelTreeProps) {
   const { prefs } = useLabelPrefs();
   const currentId = route.kind === "label" ? route.labelId : undefined;
-  // "Show if unread" labels leave the navigation while they have nothing unread.
   const tree = useMemo(() => visibleNodes(allTree, prefs, currentId), [allTree, prefs, currentId]);
   const hidden = useMemo(() => visibleNodes(allHidden, prefs, currentId), [allHidden, prefs, currentId]);
   const local = {

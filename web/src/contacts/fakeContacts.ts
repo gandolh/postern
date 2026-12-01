@@ -1,6 +1,3 @@
-// A scripted JMAP for contacts tests: AddressBook/get, ContactCard query/get/set
-// over an in-memory list, plus an empty Sent label. Not shipped.
-
 import type { ContactCard, JmapClient } from "@postern/jmap";
 import { vi } from "vitest";
 import type { SignedInSession } from "../auth/context";

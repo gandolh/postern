@@ -1,5 +1,3 @@
-// A CSS media query as React state, live.
-
 import { useCallback, useSyncExternalStore } from "react";
 
 export function useMediaQuery(query: string, serverValue = false): boolean {

@@ -1,11 +1,3 @@
-// The search box in the top bar: a combobox with suggestions (recent
-// searches, labels, people), and the advanced-search form under it.
-//
-//   Enter            search (the chosen suggestion, if one is highlighted)
-//   Up / Down        move through the suggestions
-//   Escape           close the list; then clear the box; then leave it
-//   focusSearch()    from ./focus: the keyboard shortcuts' `/`
-
 import { Popover } from "../components/ui/Popover";
 import { Search, SlidersHorizontal, X } from "lucide-react";
 import { iconButtonClass } from "../shell/IconButton";
@@ -17,7 +9,6 @@ import { suggestionQuery, type Suggestion, type SuggestionSource } from "./sugge
 import { useSuggestionSources } from "./suggestionSources";
 
 export interface SearchBoxProps {
-  /** The query on screen when the route is search results; undefined elsewhere. */
   query?: string;
 }
 
@@ -39,7 +30,6 @@ export function SearchBox({ query }: SearchBoxProps) {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const rootRef = useRef<HTMLDivElement | null>(null);
 
-  // The box shows the search on screen: follow the route, not every render.
   if (shownQuery !== query) {
     setShownQuery(query);
     setValue(query ?? "");
@@ -50,7 +40,6 @@ export function SearchBox({ query }: SearchBoxProps) {
     registerSearchInput(el);
   }, []);
 
-  // Ask the sources whenever the text changes (each may answer later).
   useEffect(() => {
     if (!focused) return;
     const controller = new AbortController();
@@ -90,7 +79,6 @@ export function SearchBox({ query }: SearchBoxProps) {
       search(item.text);
       return;
     }
-    // Leave the box open for more: a space after what was completed.
     setValue(`${item.text} `);
     setDismissed(false);
     inputRef.current?.focus();
@@ -139,7 +127,6 @@ export function SearchBox({ query }: SearchBoxProps) {
       <Popover.Root
         open={advanced}
         onOpenChange={(next, details) => {
-          // A press in the search box itself leaves the form open, as before; anywhere else closes it.
           const target = details.event.target;
           if (
             !next &&
@@ -253,7 +240,6 @@ export function SearchBox({ query }: SearchBoxProps) {
               </li>
             ))}
         </ul>
-        {/* Portalled into the search root, so focus in the form still counts as in the search. */}
         <Popover.Popup
           container={rootRef}
           positionerClassName="z-overlay w-(--anchor-width)"

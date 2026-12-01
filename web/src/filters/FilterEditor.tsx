@@ -1,8 +1,3 @@
-// The filter form, Gmail's two steps on one page: what to match (From, To,
-// Subject, Has the words, Doesn't have, Size, Has attachment), then what to do
-// (skip the Inbox, mark as read, star, apply a label, forward, delete, never
-// send to Spam), and "Also apply to matching conversations".
-
 import {
   emptyActions,
   filterProblems,
@@ -23,12 +18,10 @@ import { Input, inputClass } from "../components/ui/Input";
 
 export interface LabelChoice {
   id: string;
-  /** The label's path ("Work/Clients"). */
   title: string;
 }
 
 export interface FilterEditorProps {
-  /** The filter being edited, or a new one's starting point. */
   initial: { criteria: FilterCriteria; actions?: MailFilter["actions"] };
   isNew: boolean;
   labels: readonly LabelChoice[];

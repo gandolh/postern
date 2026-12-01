@@ -1,6 +1,3 @@
-// Conversations with quoted replies: two of 12+ messages in the Inbox, one of
-// 22 in All Mail, and short ones shared between alice and bob.
-
 import { ics, pdf, png } from "./mime.ts";
 import type { Attachment, MessageSpec } from "./mime.ts";
 import { PEOPLE as P, domainOf, escapeHtml, humanDate, paragraphsHtml, seed } from "./people.ts";
@@ -14,7 +11,6 @@ interface Turn {
   cc?: Person[];
   at: Date;
   text: string;
-  /** Plain text only, as some correspondents send. */
   plain?: boolean;
   attachments?: Attachment[];
   unread?: boolean;
@@ -25,13 +21,10 @@ interface Conversation {
   slug: string;
   subject: string;
   turns: Turn[];
-  /** Where alice's received copies go. Her own messages go to Sent. */
   alice: MailboxRef[];
-  /** Where bob's received copies go, when he is on the thread. */
   bob?: MailboxRef[];
 }
 
-/** Replies quote the message before, which quotes the one before: 3 levels at most. */
 const QUOTE_DEPTH = 3;
 
 function quotedText(turns: Turn[], i: number, depth = 0): string {
@@ -86,7 +79,6 @@ function conversation(c: Conversation): SeedEmail[] {
       const where = account === "alice" ? c.alice : c.bob;
       if (!where || !everyone.includes(me)) continue;
       const mine = t.from.email === me;
-      // The unread and starred marks are alice's; bob has read everything.
       const keywords =
         mine || account === "bob" ? ["$seen"] : [...(t.unread ? [] : ["$seen"]), ...(t.starred ? ["$flagged"] : [])];
       out.push(
@@ -99,8 +91,6 @@ function conversation(c: Conversation): SeedEmail[] {
   });
   return out;
 }
-
-// ---------------------------------------------------------------- the threads
 
 function d(iso: string): Date {
   return at(`${iso}:00Z`);
@@ -305,7 +295,6 @@ function invoice(): Conversation {
   return {
     slug: "invoice-0142",
     subject: "Invoice INV-2026-0142 from Northwind Studio",
-    // In Work, Work/Clients and Receipts at once: the several-labels case.
     alice: ["inbox", "label:Work", "label:Work/Clients", "label:Receipts"],
     turns: [
       {
@@ -328,7 +317,6 @@ function invoice(): Conversation {
 
 export const CONVERSATIONS = [roadmap, lisbon, bookClub, lunch, invoice].map((f) => f());
 
-/** The Message-IDs of a conversation, oldest first. */
 export function conversationMessageIds(slug: string): string[] {
   const c = CONVERSATIONS.find((x) => x.slug === slug);
   if (!c) throw new Error(`no conversation ${slug}`);

@@ -1,15 +1,9 @@
-/* Postern's one stylesheet. The layer order comes first: it fixes the order for the whole page.
-   Tailwind's reset sits in `base` and its utilities in `utilities`; third-party CSS (the fonts) goes in
-   `vendor`, after `base`, so the reset can't beat it; `components` holds the few element rules no class reaches. */
 @layer theme, base, vendor, components, utilities;
 
 @import "tailwindcss";
 @import "@fontsource-variable/atkinson-hyperlegible-next/wght.css" layer(vendor);
 @import "@fontsource/atkinson-hyperlegible-mono/400.css" layer(vendor);
 
-/* dark: follows the theme switch, never the system alone. No class needs it today: the tokens
-   below are light-dark() pairs that color-scheme resolves. It is the hook for a later difference
-   a token can't carry. */
 @custom-variant dark {
   &:where([data-theme="dark"], [data-theme="dark"] *) {
     @slot;
@@ -21,10 +15,6 @@
   }
 }
 
-/* Postern's own names, in Tailwind's namespaces. Tailwind's default colours, sizes, radii, shadows
-   and animations are cleared, so only these exist. Every value is light-dark(light, dark),
-   resolved by the color-scheme of <html>. `static` keeps every variable in the output, because the
-   base layer and arbitrary values read them with var(). Contrast ratios for each pair: corpus/wiki/design.md. */
 @theme static {
   --color-*: initial;
   --text-*: initial;
@@ -33,76 +23,56 @@
   --animate-*: initial;
   --breakpoint-sm: 37.5rem;
 
-  /* ---- Colour: surfaces ------------------------------------------------ */
-  /* The page behind the navigation and top bar: limestone. */
   --color-canvas: light-dark(#e8ebe7, #0d110f);
-  /* The main panel, where the list and conversations sit. */
   --color-surface: light-dark(#ffffff, #1d2421);
-  /* Menus, popovers, dialogs. */
   --color-surface-raised: light-dark(#ffffff, #262e2a);
-  /* Wells and inputs on the canvas. */
   --color-surface-sunken: light-dark(#e1e5e0, #121714);
-  /* Hover on any row, nav item or quiet button. */
   --color-hover: light-dark(#dbe0db, #27302b);
-  /* Pressed. */
   --color-active: light-dark(#cfd6d0, #313c36);
 
-  /* ---- Colour: text ---------------------------------------------------- */
   --color-text: light-dark(#18201c, #e3e9e5);
   --color-text-muted: light-dark(#4e5853, #aab5af);
-  /* Placeholders and tertiary text; still 4.5:1. */
   --color-text-subtle: light-dark(#5d6862, #9aa59f);
 
-  /* ---- Colour: lines --------------------------------------------------- */
   --color-border: light-dark(#c4ccc6, #3b4641);
-  /* Input outlines and anything that must be seen (3:1). */
   --color-border-strong: light-dark(#7d8882, #76827b);
 
-  /* ---- Colour: the accent (patina) ------------------------------------- */
   --color-accent: light-dark(#1c6a57, #72cbae);
   --color-accent-hover: light-dark(#155444, #8ed8bf);
   --color-on-accent: light-dark(#ffffff, #062a20);
-  /* The selected label in the navigation, chips, soft buttons. */
   --color-accent-soft: light-dark(#d5ebe2, #1f3d33);
   --color-accent-soft-hover: light-dark(#c6e3d7, #26493d);
   --color-on-accent-soft: light-dark(#0e4537, #b4ead7);
   --color-focus: light-dark(#1c6a57, #72cbae);
   --color-selection: light-dark(#c6e3d7, #2b5547);
 
-  /* ---- Colour: meaning ------------------------------------------------- */
-  /* Star: brass. */
   --color-star: light-dark(#a86a00, #e9b949);
   --color-danger: light-dark(#a8352b, #f2998d);
   --color-danger-soft: light-dark(#f9e3e0, #3b1f1b);
   --color-warning-soft: light-dark(#fbeed3, #3a2e14);
   --color-on-warning-soft: light-dark(#5a3b00, #f6dda6);
 
-  /* ---- Colour: list rows ------------------------------------ */
   --color-row: var(--color-surface);
   --color-row-read: light-dark(#f4f6f3, #171d1a);
   --color-row-hover: light-dark(#edf1ec, #232b27);
   --color-row-selected: light-dark(#d5ebe2, #1f3d33);
 
-  /* ---- Colour: toasts and tooltips (inverse) --------------------------- */
   --color-inverse: light-dark(#1f2924, #e3e9e5);
   --color-on-inverse: light-dark(#eef3f0, #18201c);
   --color-inverse-accent: light-dark(#8cd9bf, #1c6a57);
 
-  /* ---- Colour: loading ------------------------------------------------- */
   --color-skeleton: light-dark(#e3e8e4, #26302b);
   --color-scrim: light-dark(rgb(17 21 19 / 0.32), rgb(0 0 0 / 0.55));
 
   --font-sans: "Atkinson Hyperlegible Next Variable", "Atkinson Hyperlegible Next", system-ui, sans-serif;
   --font-mono: "Atkinson Hyperlegible Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
 
-  /* Fixed rem scale, ratio ~1.14. */
-  --text-xs: 0.75rem; /* 12px: counts, captions */
-  --text-sm: 0.8125rem; /* 13px: secondary lines, chips */
-  --text-md: 0.875rem; /* 14px: the UI and list rows */
-  --text-lg: 1rem; /* 16px: message bodies, inputs */
-  --text-xl: 1.25rem; /* 20px: the wordmark, panel titles */
-  --text-2xl: 1.5rem; /* 24px: page titles, sign-in */
-  /* Line heights per size (board: 12/16, 13/18, 14/20, 16/24, 20/28, 24/32). */
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-md: 0.875rem;
+  --text-lg: 1rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
   --text-xs--line-height: 1rem;
   --text-sm--line-height: 1.125rem;
   --text-md--line-height: 1.25rem;
@@ -112,14 +82,12 @@
   --leading-tight: 1.25;
   --leading-normal: 1.45;
 
-  /* ---- Shape ----------------------------------------------------------- */
   --radius-sm: 0.25rem;
   --radius-md: 0.5rem;
   --radius-lg: 0.75rem;
   --radius-xl: 1rem;
   --radius-pill: 999px;
 
-  /* ---- Depth ----------------------------------------------------------- */
   --shadow-sm: 0 1px 2px light-dark(rgb(24 32 28 / 0.12), rgb(0 0 0 / 0.5));
   --shadow-md:
     0 2px 6px light-dark(rgb(24 32 28 / 0.12), rgb(0 0 0 / 0.45)),
@@ -128,7 +96,6 @@
     0 8px 24px light-dark(rgb(24 32 28 / 0.16), rgb(0 0 0 / 0.55)),
     0 2px 6px light-dark(rgb(24 32 28 / 0.1), rgb(0 0 0 / 0.4));
 
-  /* ---- Motion ---------------------------------------------------------- */
   --duration-fast: 120ms;
   --duration-normal: 200ms;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
@@ -142,7 +109,6 @@
     }
   }
 
-  /* ---- Stacking: one scale, in the order the layers stack ------------------ */
   --z-index-above: 1;
   --z-index-header: 2;
   --z-index-sticky: 3;
@@ -158,7 +124,6 @@
   --z-index-skip: 100;
   --z-index-modal: 200;
 
-  /* ---- Keyframes: motion-safe:animate-* ------------------------------------ */
   --animate-pop: pop var(--duration-normal) var(--ease-out);
   --animate-toast-in: toast-in var(--duration-normal) var(--ease-out);
 
@@ -178,16 +143,12 @@
 }
 
 @layer base {
-  /* Light on a first visit; the switch sets data-theme on <html>, and color-scheme follows it here, in the
-     same stylesheet, which is what lets the build turn light-dark() into variables. */
   :root {
     color-scheme: light;
 
-    /* ---- Motion ---- */
     --duration-fast: 120ms;
     --duration-normal: 200ms;
 
-    /* ---- Layout ---- */
     --topbar-height: 3.5rem;
     --nav-width: 15rem;
     --list-width: 27.5rem;
@@ -199,7 +160,6 @@
     --focus-ring: 2px solid var(--color-focus);
     --focus-offset: 2px;
 
-    /* ---- Density: default (changes at run time with data-density on <html>) ---- */
     --row-height: 4.5rem;
     --row-padding-inline: 1rem;
     --nav-item-height: 2.25rem;
@@ -228,7 +188,6 @@
     --toolbar-height: 2.5rem;
   }
 
-  /* ---- The document's defaults, past Tailwind's reset ---------------------------- */
   body {
     font-family: var(--font-sans);
     font-size: var(--text-md);
@@ -250,7 +209,6 @@
     text-wrap: balance;
   }
 
-  /* The reset drops a link's colour and underline: links read as links. */
   a {
     color: var(--color-accent);
     text-decoration-line: underline;
@@ -272,18 +230,15 @@
     outline-offset: var(--focus-offset);
   }
 
-  /* The reset zeroes a checkbox's and a radio's browser margin; the layouts were drawn with it. */
   input:where([type="checkbox"], [type="radio"]) {
     margin: 3px 3px 3px 4px;
   }
 
-  /* Scrollbars that belong to the palette, thin and quiet. */
   * {
     scrollbar-width: thin;
     scrollbar-color: var(--color-border-strong) transparent;
   }
 
-  /* Icons: lucide-react, sized here so a bare <Inbox /> fits anywhere. */
   .lucide {
     flex: none;
     width: var(--icon-size);
@@ -291,7 +246,6 @@
     stroke-width: var(--icon-stroke);
   }
 
-  /* ---- Label colours: a coloured thing carries data-label-color="<key>" -------- */
   :root {
     --label-red: light-dark(oklch(58% 0.19 27), oklch(72% 0.16 27));
     --label-orange: light-dark(oklch(64% 0.17 55), oklch(75% 0.15 55));
@@ -337,19 +291,15 @@
     --label-chip-bg: color-mix(in oklab, var(--label-color) 20%, var(--color-surface));
   }
 
-  /* The mark in front of the sign-in wordmark: a wall with a small gate in it, drawn in the accent. */
   :root {
     --mask-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill-rule='evenodd' d='M8 0h16a8 8 0 0 1 8 8v16a8 8 0 0 1-8 8H8a8 8 0 0 1-8-8V8a8 8 0 0 1 8-8zM15 32V20a4 4 0 0 1 8 0v12z'/%3E%3C/svg%3E");
   }
 
-  /* The browser's pull-to-refresh reloads the page, and a reload signs you out (tokens live in memory only).
-     The list has its own (useListGestures). */
   html,
   body {
     overscroll-behavior-y: none;
   }
 
-  /* Phones: every target at least 44 px (Apple's and WCAG 2.5.5's size), at any density. */
   @media (width < 37.5rem) {
     :root,
     :root[data-density] {
@@ -367,8 +317,6 @@
 }
 
 @layer components {
-  /* Checkboxes: an 18 px box with a 2 px edge that clears 3:1 (--color-border-strong), filled with the accent when
-     checked or mixed. Native inputs, so the keyboard and the forms keep working. */
   input[type="checkbox"] {
     appearance: none;
     position: relative;
@@ -409,8 +357,6 @@
     background: var(--color-on-accent);
   }
 
-  /* A date field's calendar button is inside the browser's own control and never matches :focus-visible there: the
-     field draws its ring while anything in it has focus. */
   input[type="date"]:focus-within {
     outline: var(--focus-ring);
     outline-offset: -1px;
@@ -421,8 +367,6 @@
     opacity: 0.5;
   }
 
-  /* The composer's editor body holds the user's own content (paragraphs, lists, links, tables), which no
-     class of ours reaches, so its element rules stay as selectors. Tailwind's reset is undone for them. */
   [data-editor-body] {
     & ul,
     & ol {

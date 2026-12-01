@@ -1,7 +1,3 @@
-// "Show original": the message's raw source (headers and MIME), fetched as
-// its blob and shown as escaped text in a mono dialog, with what Stalwart's
-// Authentication-Results say on top, as Gmail does.
-
 import { isAbortError, type JmapClient } from "@postern/jmap";
 import { Download, X } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -12,7 +8,6 @@ import { Modal } from "../components/ui/Modal";
 import type { ConvMessage } from "./conversationStore";
 import { readAuthenticationResults } from "./people";
 
-/** More than this is cut in the dialog; the download has it all. */
 export const ORIGINAL_SHOWN_CHARS = 2_000_000;
 
 async function fetchOriginal(client: JmapClient, message: ConvMessage, signal: AbortSignal): Promise<string> {

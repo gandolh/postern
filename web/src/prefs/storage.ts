@@ -1,7 +1,3 @@
-// Versioned JSON in localStorage with an in-memory fallback. Every access is
-// wrapped: private mode, blocked storage and corrupt JSON all fall back to
-// this tab's memory, never to an error.
-
 const memory = new Map<string, string>();
 
 export function readRaw(key: string): unknown {
@@ -30,7 +26,6 @@ export function writeRaw(key: string, value: unknown): void {
   }
 }
 
-/** For tests. */
 export function clearMemory(): void {
   memory.clear();
 }

@@ -1,6 +1,3 @@
-// The files attached to a draft, with upload progress, failures and Remove.
-// Inline images show here only while they upload or if they failed.
-
 import { AlertCircle, Paperclip, X } from "lucide-react";
 import { iconButtonClass } from "../shell/IconButton";
 import { formatSize, stripBidiControls } from "../attachments/kind";

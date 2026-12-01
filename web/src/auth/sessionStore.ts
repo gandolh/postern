@@ -1,19 +1,5 @@
-// What a reload needs to sign in again, in this tab's
-// sessionStorage (the owner's call, 2026-10-28): the refresh token, the
-// account as the UI shows it, and the last activity time. Never the access
-// token. sessionStorage dies with the tab, so closing it (or Android killing
-// the installed app) still signs out; a reload keeps it. AuthSession saves it
-// after sign-in and after every refresh that returns a refresh token, and
-// clears it on sign-out, the idle timeout, a refused refresh and before
-// another account signs in.
-//
-// Any script on Postern's origin can read it; see corpus/wiki/security.md.
-// Every access is wrapped: storage that throws (disabled, full, a private
-// window) reads as empty, and the next reload asks for the password.
-
 import type { SessionStore, StoredSession } from "@postern/jmap";
 
-/** The one key Postern's session uses in sessionStorage. */
 export const SESSION_KEY = "postern.session";
 const VERSION = 1;
 
@@ -25,7 +11,6 @@ function storage(): Storage | undefined {
   }
 }
 
-/** A stored record, if it has the shape this version writes. */
 function parse(raw: string | null): StoredSession | undefined {
   if (!raw) return undefined;
   let value: unknown;
@@ -43,7 +28,6 @@ function parse(raw: string | null): StoredSession | undefined {
   return { refreshToken, username, lastActivity, ...(typeof name === "string" && name ? { name } : {}) };
 }
 
-/** AuthSession's store in this tab's sessionStorage. */
 export const browserSessionStore: SessionStore = {
   load() {
     try {

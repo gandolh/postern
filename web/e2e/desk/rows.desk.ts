@@ -1,6 +1,3 @@
-// How many whole rows the list shows on the first screen, at four sizes (the redesign's report: 9 at 1280x800,
-// 8 at 390x844). It prints the counts and asserts only that a screenful is there.
-
 import { expect, test } from "@playwright/test";
 import { openDesk } from "./stub.ts";
 
@@ -19,7 +16,6 @@ for (const [width, height] of [
     const whole = await page.evaluate(() => {
       const body = document.querySelector("[data-testid=list-body]") as HTMLElement;
       const top = body.getBoundingClientRect().top;
-      // The phone's bottom bar and Compose cover the foot of the list: count what is above them.
       const bar = document.querySelector("nav[aria-label='Mail shortcuts']")?.getBoundingClientRect().top;
       const bottom = Math.min(body.getBoundingClientRect().bottom, bar ?? Infinity);
       return Array.from(document.querySelectorAll("[data-row-id]")).filter((row) => {

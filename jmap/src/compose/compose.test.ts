@@ -62,7 +62,6 @@ describe("subjects", () => {
     expect(baseSubject("Re: Fwd: RE: [team] Aw: Lisbon   trip")).toBe("Lisbon trip");
     expect(baseSubject("Lisbon")).toBe("Lisbon");
     expect(baseSubject(replySubject(forwardSubject("Lisbon")))).toBe("Lisbon");
-    // "Rebate:" is a word, not a prefix.
     expect(baseSubject("Rebate: 20%")).toBe("Rebate: 20%");
   });
 });
@@ -448,7 +447,6 @@ describe("the MIME body", () => {
       references: ["a@x"],
     });
     expect(email.sentAt).toBeUndefined();
-    // Stalwart refuses null address headers on create: empty ones are left out.
     expect("cc" in email).toBe(false);
     expect("replyTo" in email).toBe(false);
   });

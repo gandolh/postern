@@ -1,7 +1,3 @@
-// "Swipe actions" for the settings page: what swiping a
-// conversation left or right does on a touch screen. Per account, on this
-// device (prefs). Gmail's default: both archive.
-
 import { useId } from "react";
 import { SWIPE_ACTIONS, usePrefs, type SwipeAction } from "../prefs";
 import { inputClass } from "../components/ui/Input";

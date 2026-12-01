@@ -1,7 +1,4 @@
 // @vitest-environment jsdom
-// The vacation responder and Postern's filters share Stalwart's one active
-// script: the form warns before turning the responder on, and turns the
-// filters back on after turning it off.
 
 import { emptyActions, emptyCriteria, generateSieve, type JmapClient, type VacationResponse } from "@postern/jmap";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
@@ -12,7 +9,6 @@ import { FakeScripts } from "../filters/fakeScripts";
 import { FiltersStore, provideFiltersStore } from "../filters/store";
 import { FILTERS_STOP_WARNING, VacationForm } from "./VacationForm";
 
-/** A server where, as on Stalwart, the responder is on exactly when the "vacation" script is active. */
 function setup(withFilters: boolean) {
   const io = new FakeScripts();
   io.add("vacation", 'require "vacation";');

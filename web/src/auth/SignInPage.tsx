@@ -1,11 +1,8 @@
-// The sign-in page: Postern's two-step sign-in, shaped like Gmail's.
-
 import type { SignInOutcome } from "@postern/jmap";
 import { useSyncExternalStore } from "react";
 import { STALWART_ACCOUNT_URL } from "./config";
 import { SignInForm } from "./SignInForm";
 
-/** Why the form shows when it was not the user's choice: the idle timeout, or a reload that could not reach the server. */
 export type SignInNotice = "idle" | "offline";
 
 export interface SignInPageProps {
@@ -22,7 +19,6 @@ function subscribeOnline(onChange: () => void): () => void {
   };
 }
 
-/** The installed app opens offline to this page (tokens die with the tab), so say why signing in can't work yet. */
 function useOnline(): boolean {
   return useSyncExternalStore(
     subscribeOnline,
@@ -64,7 +60,6 @@ export function SignInPage({ onSignIn, notice }: SignInPageProps) {
   );
 }
 
-/** While a reload signs in again from the kept refresh token. Quiet: no form, no flash of one. */
 export function ResumingPage() {
   return (
     <main

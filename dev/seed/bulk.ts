@@ -1,17 +1,9 @@
-// Volume: 2,400 generated conversations for alice, 2,000 in the Inbox and 400
-// in All Mail, over the two years before the anchor date, from dozens of
-// senders. Most are one message; a few are short exchanges with alice, whose
-// replies go to Sent. For list performance
-// (the conversation list) and date and size searches. Seeded PRNG, so every
-// run generates the same mail.
-
 import { png, prng, pick } from "./mime.ts";
 import type { Address, Attachment } from "./mime.ts";
 import { PEOPLE as P, escapeHtml, paragraphsHtml, seed } from "./people.ts";
 import { daysBefore } from "./types.ts";
 import type { MailboxRef, SeedEmail } from "./types.ts";
 
-/** Conversations, not messages. */
 export const BULK_INBOX = 2000;
 export const BULK_ARCHIVE = 400;
 
@@ -250,7 +242,6 @@ export function bulk(): SeedEmail[] {
     const day = 1 + Math.floor(rand() * 729);
     const start = daysBefore(day, 6 + Math.floor(rand() * 15), Math.floor(rand() * 60));
     const subject = subjectFor(rand, kind);
-    // Every so often a short conversation between the sender and alice.
     const replies = (kind === "personal" || kind === "work") && rand() < 0.08 ? 1 + Math.floor(rand() * 3) : 0;
     const length = 1 + replies;
     const labels = [home, ...extraLabel(rand, kind)];

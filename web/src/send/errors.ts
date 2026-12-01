@@ -1,6 +1,3 @@
-// Saying why a save or a send failed, in words a person can act on. The draft
-// is always kept, so every message ends on what to do next.
-
 import {
   isAbortError,
   JmapHttpError,
@@ -22,7 +19,6 @@ function bytes(value: unknown): string {
   return `${value} bytes`;
 }
 
-/** Why sending failed. */
 export function explainSendError(err: unknown): string {
   if (err instanceof SessionExpiredError || err instanceof SignedOutError)
     return "Your session ended before the message was sent. Sign in again, then press Send.";
@@ -73,7 +69,6 @@ export function explainSendError(err: unknown): string {
   return "Something went wrong while sending. Press Send to try again.";
 }
 
-/** Why saving the draft failed (shown next to the Send button). */
 export function explainSaveError(err: unknown): string {
   if (isAbortError(err)) return "";
   if (err instanceof SessionExpiredError || err instanceof SignedOutError) return "Not saved: sign in again.";
@@ -86,7 +81,6 @@ export function explainSaveError(err: unknown): string {
   return "Couldn't save the draft.";
 }
 
-/** Why an attachment did not upload. */
 export function explainUploadError(err: unknown): string {
   if (err instanceof JmapLimitError) return "Too large for the mail server.";
   if (err instanceof JmapHttpError && err.status === 413) return "Too large for the mail server.";

@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-// The sender's card opens on pointer rest and on keyboard focus, closes on Escape and blur.
 
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";

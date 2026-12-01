@@ -1,9 +1,3 @@
-// A conversation opened from search results. It shows what the search's own
-// scope shows, as the results list does: `in:trash` and `in:spam` only those
-// messages, every other search leaves them out. Both the scope and which
-// messages are reply drafts or in Trash come from the labels, so it waits for
-// them, as a conversation opened from a label does (shell/MainArea.tsx).
-
 import { ConversationLoading, ConversationView } from "../conversation/ConversationView";
 import { useLabels } from "../labels/useLabels";
 import { formatRoute, withoutConversation, type SearchResultsRoute } from "../shell/router";

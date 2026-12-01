@@ -1,7 +1,3 @@
-// The signed-in user's contacts, held in memory per JmapClient (so they go at
-// sign-out with the client). The Contacts page, the hover card and the
-// recipient suggestions all read this one copy.
-
 import {
   contactAddresses,
   createContact,
@@ -24,7 +20,6 @@ export interface ContactsSnapshot {
   error: string | null;
 }
 
-/** A load older than this is repeated before suggesting (another device may have changed the book). */
 export const STALE_MS = 30_000;
 
 const IDLE: ContactsSnapshot = { status: "idle", cards: [], error: null };
@@ -52,7 +47,6 @@ export class ContactsDirectory {
     for (const fn of [...this.#listeners]) fn();
   }
 
-  /** Read the address book (one load at a time). Never rejects: a failure is in the snapshot. */
   load(signal?: AbortSignal): Promise<void> {
     if (this.#loading) return this.#loading;
     if (this.#snapshot.status !== "ready") this.#set({ ...this.#snapshot, status: "loading", error: null });
@@ -62,7 +56,6 @@ export class ContactsDirectory {
         this.#set({ status: "ready", cards, error: null });
       })
       .catch((e: unknown) => {
-        // A sign-out or an abort is not a failure to show.
         if (signal?.aborted) return;
         this.#set({
           status: this.#snapshot.cards.length > 0 ? "ready" : "error",
@@ -76,7 +69,6 @@ export class ContactsDirectory {
     return this.#loading;
   }
 
-  /** Loaded, and not stale: what the suggestions use. */
   async ensureFresh(signal?: AbortSignal): Promise<readonly ContactCard[]> {
     if (this.#snapshot.status !== "ready" || Date.now() - this.#loadedAt > STALE_MS) await this.load(signal);
     return this.#snapshot.cards;
@@ -97,12 +89,10 @@ export class ContactsDirectory {
     await this.load();
   }
 
-  /** The saved contact with this address, if any (from what is loaded). */
   find(email: string): ContactCard | undefined {
     return findByAddress(this.#snapshot.cards, email);
   }
 
-  /** Contacts as suggestion candidates: one per address, plus the members of each group (flagged when the query matches the group). */
   candidates(query: string): Candidate[] {
     const cards = this.#snapshot.cards;
     const out: Candidate[] = contactAddresses(cards).map((a) => ({
@@ -131,7 +121,6 @@ export class ContactsDirectory {
     return out;
   }
 
-  /** Contacts matching `query`, best first (no sending history). */
   search(query: string, limit: number): Candidate[] {
     return rankCandidates(this.candidates(query), query, limit);
   }
@@ -139,7 +128,6 @@ export class ContactsDirectory {
 
 const directories = new WeakMap<JmapClient, ContactsDirectory>();
 
-/** The directory for a signed-in client. */
 export function contactsDirectory(client: JmapClient): ContactsDirectory {
   let d = directories.get(client);
   if (!d) {

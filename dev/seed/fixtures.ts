@@ -1,6 +1,3 @@
-// Assembles the whole seed and computes the manifest the integration tests
-// in later briefs assert against. Deterministic: the same inputs every run.
-
 import { bulk } from "./bulk.ts";
 import { conversations } from "./conversations.ts";
 import { hostile, hostileFixtures, HOSTILE_HEADER, HOSTILE_LABEL } from "./hostile.ts";
@@ -11,7 +8,6 @@ import type { MailboxRef, SeedEmail } from "./types.ts";
 export { HOSTILE_HEADER, HOSTILE_LABEL } from "./hostile.ts";
 export { LARGE_ATTACHMENT_BYTES, LARGE_MESSAGE_ID, INLINE_IMAGES_MESSAGE_ID } from "./singles.ts";
 
-/** Every seeded message, in a stable order, deduped on (account, Message-ID). */
 export function allEmails(): SeedEmail[] {
   const all = [...conversations(), ...newsletters(), ...singles(), ...hostile(), ...bulk()];
   const seen = new Set<string>();
@@ -23,9 +19,6 @@ export function allEmails(): SeedEmail[] {
   return all;
 }
 
-// -------------------------------------------------------------------- manifest
-
-/** The labels the manifest reports, per account: roles, then user-label paths. */
 const LABELS: Record<SeedEmail["account"], MailboxRef[]> = {
   alice: [
     "inbox",
@@ -59,7 +52,6 @@ export interface AccountManifest {
 }
 
 export interface Manifest {
-  /** Bumped when the shape changes, so a stale manifest is obvious. */
   version: number;
   anchor: string;
   generatedFrom: string;
@@ -93,7 +85,6 @@ function countLabel(emails: SeedEmail[], label: MailboxRef): LabelCounts {
   };
 }
 
-/** The label key used in the manifest: a role name, or the user-label path. */
 export function labelKey(label: MailboxRef): string {
   return label.startsWith("label:") ? label.slice("label:".length) : label;
 }
@@ -125,7 +116,6 @@ export function buildManifest(): Manifest {
   };
 }
 
-/** The labels a manifest reports for an account, as refs (for the verifier). */
 export function accountLabels(account: SeedEmail["account"]): MailboxRef[] {
   return LABELS[account];
 }

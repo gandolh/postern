@@ -1,13 +1,3 @@
-// Snooze and unsnooze as plans, so they run like every other
-// action: applied at once, one Email/set, Undo from the inverse. Pure.
-//
-//   snooze     out of the Inbox into the Snoozed label, with $snoozed-<time>
-//              on every message (snooze/keyword.ts). Other labels stay. A
-//              second snooze moves the time.
-//   unsnooze   out of Snoozed back into the Inbox, the time dropped. Waking
-//              (snooze/wake.ts) also marks the newest message unread and
-//              $woken, so the Inbox shows it on top.
-
 import type { Id } from "@postern/jmap";
 import { snoozeKeyword, snoozeKeywordsOf, WOKEN } from "../snooze/keyword";
 import { latest, SEEN, type Conversation, type ConversationScope, type MailboxRoles } from "./conversation";
@@ -16,7 +6,6 @@ import { MissingLabelError, movedMessages } from "./plans";
 import { actionCopy, type ActionCopy } from "./copy";
 import { formatSnoozeTime } from "../snooze/times";
 
-/** Snooze until `at`: every message moved (a reply draft stays, as for archive) leaves the Inbox for Snoozed. */
 export function planSnooze(
   conversations: readonly Conversation[],
   scope: ConversationScope,
@@ -39,15 +28,9 @@ export function planSnooze(
 }
 
 export interface UnsnoozeOptions {
-  /** Waking at the time (or on a reply): the newest message turns unread and $woken. */
   wake?: boolean;
 }
 
-/**
- * Back to the Inbox: every message in Snoozed, or carrying a snooze time, is
- * moved back and loses its time.
- * @throws MissingLabelError("inbox") when the account has no Inbox.
- */
 export function planUnsnooze(
   conversations: readonly Conversation[],
   roles: Pick<MailboxRoles, "inbox">,
@@ -78,7 +61,6 @@ export function planUnsnooze(
   });
 }
 
-/** "Conversation snoozed until Tue 08:00." (`when` is a formatted time: no tokens in it.) */
 export function snoozeCopy(at: Date, now: Date = new Date()): ActionCopy {
   const when = formatSnoozeTime(at, now);
   return actionCopy(

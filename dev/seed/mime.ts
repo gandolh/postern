@@ -1,13 +1,5 @@
-// A small, deterministic RFC 5322 / MIME writer for the seed, plus the binary
-// bits the fixtures attach (PNG, PDF, iCalendar, a large CSV). Same input,
-// same bytes: boundaries come from the message key, never from the clock or
-// Math.random.
-
 import { crc32, deflateSync } from "node:zlib";
 
-// ---------------------------------------------------------------- randomness
-
-/** mulberry32: a tiny seeded PRNG. Returns floats in [0, 1). */
 export function prng(seed: number): () => number {
   let a = seed >>> 0;
   return () => {
@@ -25,8 +17,6 @@ export function pick<T>(rand: () => number, items: readonly T[]): T {
   return item;
 }
 
-// ------------------------------------------------------------------- headers
-
 export interface Address {
   name?: string;
   email: string;
@@ -38,10 +28,8 @@ function isAscii(s: string): boolean {
   return /^[\x20-\x7e]*$/.test(s);
 }
 
-/** RFC 2047 encoded-word for a header value with non-ASCII text. */
 function encodeWord(s: string): string {
   if (isAscii(s)) return s;
-  // Split on whole characters so no encoded-word ends mid-sequence.
   const words: string[] = [];
   let chunk = "";
   for (const ch of s) {
@@ -62,7 +50,6 @@ export function formatAddress(a: Address): string {
   return needsQuotes ? `"${a.name.replace(/(["\\])/g, "\\$1")}" <${a.email}>` : `${a.name} <${a.email}>`;
 }
 
-/** Fold a header at spaces to stay under 78 characters a line. */
 function foldHeader(name: string, value: string): string {
   const line = `${name}: ${value}`;
   if (line.length <= 78) return line;
@@ -84,7 +71,6 @@ function foldHeader(name: string, value: string): string {
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-/** RFC 5322 date in UTC: "Tue, 20 Oct 2026 10:00:00 +0000". */
 export function rfc5322Date(d: Date): string {
   const p = (n: number) => String(n).padStart(2, "0");
   return (
@@ -93,9 +79,6 @@ export function rfc5322Date(d: Date): string {
   );
 }
 
-// ------------------------------------------------------------------ encodings
-
-/** Quoted-printable over UTF-8 bytes, CRLF line ends, 76-column soft breaks. */
 export function quotedPrintable(text: string): string {
   const lines = text.replace(/\r\n/g, "\n").split("\n");
   const out: string[] = [];
@@ -129,19 +112,14 @@ export function base64Lines(data: Uint8Array | string): string {
   return lines.join(CRLF);
 }
 
-// ---------------------------------------------------------------------- parts
-
 export interface Attachment {
   filename: string;
-  /** Media type, with parameters if any. */
   type: string;
   data: Uint8Array | string;
-  /** Set for an inline image referenced from the HTML as cid:<contentId>. */
   contentId?: string;
 }
 
 export interface MessageSpec {
-  /** Stable key, e.g. "alice/conv/roadmap/03"; seeds the MIME boundaries. */
   key: string;
   from: Address;
   to: Address[];
@@ -154,12 +132,9 @@ export interface MessageSpec {
   references?: string[];
   text?: string;
   html?: string;
-  /** Inline images for the HTML part (multipart/related). */
   inline?: Attachment[];
   attachments?: Attachment[];
-  /** A text/calendar alternative, as calendar invitations carry. */
   calendar?: { method: string; ics: string };
-  /** Extra headers, in order, after the standard ones. */
   headers?: Array<[string, string]>;
 }
 
@@ -202,7 +177,6 @@ function renderPart(p: Part): string {
   return p.headers.map(([k, v]) => foldHeader(k, v)).join(CRLF) + CRLF + CRLF + p.body;
 }
 
-/** The whole message, CRLF line ends throughout. */
 export function buildMessage(spec: MessageSpec): string {
   let n = 0;
   const boundary = () => `=_postern_${spec.key.replace(/[^A-Za-z0-9]/g, "_")}_${n++}`;
@@ -249,9 +223,6 @@ export function buildMessage(spec: MessageSpec): string {
   return renderPart({ headers: [...headers, ...body.headers], body: body.body }) + CRLF;
 }
 
-// ------------------------------------------------------------------- binaries
-
-/** A width x height RGB PNG with a diagonal two-colour gradient. */
 export function png(
   width: number,
   height: number,
@@ -261,7 +232,7 @@ export function png(
   const raw = Buffer.alloc((width * 3 + 1) * height);
   for (let y = 0; y < height; y++) {
     const row = y * (width * 3 + 1);
-    raw[row] = 0; // filter: none
+    raw[row] = 0;
     for (let x = 0; x < width; x++) {
       const t = (x + y) / (width + height - 2 || 1);
       for (let c = 0; c < 3; c++) {
@@ -280,7 +251,7 @@ export function png(
   const ihdr = Buffer.alloc(13);
   ihdr.writeUInt32BE(width, 0);
   ihdr.writeUInt32BE(height, 4);
-  ihdr.set([8, 2, 0, 0, 0], 8); // 8-bit RGB
+  ihdr.set([8, 2, 0, 0, 0], 8);
   return Buffer.concat([
     Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
     chunk("IHDR", ihdr),
@@ -289,7 +260,6 @@ export function png(
   ]);
 }
 
-/** A one-page PDF with lines of Helvetica text. ASCII only. */
 export function pdf(title: string, lines: readonly string[]): Uint8Array {
   const esc = (s: string) => s.replace(/([\\()])/g, "\\$1");
   const content = [
@@ -340,10 +310,8 @@ export interface CalendarEvent {
   organizer: Address;
   attendees: Address[];
   stamp: Date;
-  /** Wall times in an IANA zone instead of UTC, e.g. { tzid: "Europe/Lisbon", start: "20261105T100000", end: ... }. */
   zone?: { tzid: string; start: string; end: string };
   sequence?: number;
-  /** CANCELLED on a cancellation. */
   status?: string;
 }
 
@@ -383,7 +351,6 @@ export function ics(method: string, e: CalendarEvent): string {
   );
 }
 
-/** At least `bytes` of deterministic CSV: sensor readings. */
 export function largeCsv(bytes: number, seed: number): string {
   const rand = prng(seed);
   const sites = ["north-gate", "pump-house", "east-field", "weir", "boathouse", "orchard"];

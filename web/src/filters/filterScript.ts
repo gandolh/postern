@@ -36,32 +36,22 @@ import {
 } from "@postern/jmap";
 import type { SieveIo } from "./scriptIo";
 
-export type FilterScriptProblem =
-  /** A script named "postern" that Postern did not write. */
-  | { kind: "foreign-name" }
-  /** Postern's script, changed by hand so Postern can't read it. */
-  | { kind: "unreadable"; message: string };
+export type FilterScriptProblem = { kind: "foreign-name" } | { kind: "unreadable"; message: string };
 
 export interface ActiveScript {
   id: Id;
   name: string;
-  /** Stalwart's vacation responder. */
   vacation: boolean;
 }
 
 export interface LoadedFilters {
-  /** The filters, blocked senders and includes (empty when there is no script or it can't be read). */
   set: FilterSet;
-  /** Postern's script, if there is one. */
   scriptId: Id | null;
-  /** Postern's script is the active one: the filters run. */
   active: boolean;
-  /** The active script when it is not Postern's. */
   otherActive: ActiveScript | null;
   problem: FilterScriptProblem | null;
 }
 
-/** Saving was refused before anything was written, for a reason the person can read. */
 export class FilterScriptError extends Error {
   constructor(message: string) {
     super(message);
@@ -72,7 +62,6 @@ export class FilterScriptError extends Error {
 export const FOREIGN_NAME_MESSAGE = `Your account has a filter script named "${POSTERN_SCRIPT_NAME}" that Postern didn't write. Postern won't overwrite it. Rename or delete it in the app that made it, then try again.`;
 export const UNREADABLE_MESSAGE = "Postern's filter script was changed outside Postern, so Postern can't read it.";
 
-/** Read the account's scripts and Postern's filters. */
 export async function loadFilters(io: SieveIo, signal?: AbortSignal): Promise<LoadedFilters> {
   const scripts = await io.list(signal);
   const ours = scripts.find((s) => s.name === POSTERN_SCRIPT_NAME) ?? null;
@@ -99,24 +88,16 @@ export async function loadFilters(io: SieveIo, signal?: AbortSignal): Promise<Lo
 }
 
 export interface SaveOptions {
-  /** Replace an unreadable Postern script (the change then starts from an empty set). */
   replaceUnreadable?: boolean;
   signal?: AbortSignal;
 }
 
 export interface SaveOutcome {
   loaded: LoadedFilters;
-  /** The script was saved but not activated: the vacation responder holds the one active slot. */
   heldByVacation: boolean;
-  /** A script the person wrote that Postern now runs from its own. */
   newlyIncluded: string | null;
 }
 
-/**
- * Apply `change` to the filters on the server now, check, validate with the
- * server, save and (unless the vacation responder is on) activate.
- * @throws FilterScriptError for a reason to show (nothing was written).
- */
 export async function saveFilters(
   io: SieveIo,
   change: (set: FilterSet) => FilterSet,
@@ -134,7 +115,6 @@ export async function saveFilters(
     if (problems.length > 0) throw new FilterScriptError(`Filter ${i + 1}: ${problems.join(" ")}`);
   });
 
-  // Another script was running: keep it running, from Postern's.
   let newlyIncluded: string | null = null;
   const other = loaded.otherActive;
   if (other && !other.vacation && isIncludableName(other.name) && !next.includes.includes(other.name)) {
@@ -163,14 +143,12 @@ export async function saveFilters(
   };
 }
 
-/** Turn the filters on: make Postern's script the active one (the vacation responder goes off). */
 export async function activateFilters(io: SieveIo, signal?: AbortSignal): Promise<LoadedFilters> {
   const loaded = await loadFilters(io, signal);
   if (loaded.problem)
     throw new FilterScriptError(loaded.problem.kind === "foreign-name" ? FOREIGN_NAME_MESSAGE : UNREADABLE_MESSAGE);
   if (loaded.scriptId === null) return loaded;
   if (loaded.otherActive && !loaded.otherActive.vacation) {
-    // A hand-written script took over since: run it from Postern's, then activate.
     return (await saveFilters(io, (s) => s, { signal })).loaded;
   }
   await io.activate(loaded.scriptId, signal);

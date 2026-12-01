@@ -1,12 +1,3 @@
-// The hostile set: each .eml under dev/seed/hostile/ is filed in alice's
-// Inbox and in her "Hostile" label, so the security suite can find them by label or by
-// the X-Postern-Fixture header. Calendar invites sit in
-// hostile/invites/ and come after the rest: their danger is in the .ics the
-// invite card reads, not in an HTML body for the sanitiser's own fixture test
-// (web/src/render/), which reads hostile/*.eml only. The files are read as-is (they are the exact
-// bytes under test); this module only attaches the mailboxes, keywords and a
-// deterministic receivedAt, and reads back the slug and Message-ID.
-
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { daysBefore } from "./types.ts";
@@ -14,9 +5,7 @@ import type { SeedEmail } from "./types.ts";
 
 const HOSTILE_DIR = join(import.meta.dirname, "hostile");
 
-/** The label every hostile fixture also lives in. */
 export const HOSTILE_LABEL = "Hostile";
-/** The header every hostile fixture carries: `hostile/<slug>`. */
 export const HOSTILE_HEADER = "X-Postern-Fixture";
 
 function headerValue(raw: string, name: string): string {
@@ -34,7 +23,6 @@ export interface HostileFixture {
   messageId: string;
 }
 
-/** The fixtures, sorted by file for a stable order; the invites after the rest, so the others keep their place. */
 export function hostileFixtures(): HostileFixture[] {
   const emls = (dir: string, prefix: string) =>
     readdirSync(join(HOSTILE_DIR, dir))
@@ -56,7 +44,6 @@ export function hostile(): SeedEmail[] {
     messageId: fx.messageId,
     thread: fx.messageId,
     mailboxes: ["inbox", `label:${HOSTILE_LABEL}`],
-    // A couple are unread so the Hostile label shows an unread count.
     keywords: i % 4 === 0 ? [] : ["$seen"],
     receivedAt: daysBefore(30 - i, 7, i * 3),
     hostile: fx.slug,
@@ -64,7 +51,6 @@ export function hostile(): SeedEmail[] {
   }));
 }
 
-/** Mail is CRLF; the committed .eml may be checked out with LF. */
 function normalise(raw: string): string {
   return raw.replace(/\r\n/g, "\n").replace(/\n/g, "\r\n");
 }

@@ -1,6 +1,4 @@
 // @vitest-environment jsdom
-// Block "<sender>": asks, saves the address in Postern's script, says so with
-// an Undo; Unblock takes it out.
 
 import { generateSieve, parseFilterScript, SessionExpiredError } from "@postern/jmap";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";

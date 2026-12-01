@@ -1,9 +1,3 @@
-// Web Push for the signed-in session. The shell renders it once,
-// inside the labels provider. On sign-in it extends (or makes) this device's
-// subscription if the person turned Web Push on here; before every sign-out
-// (the user's or the idle timeout's) it destroys it while the tokens still
-// work; after any sign-out it unsubscribes the browser, which needs no token.
-
 import type { EmailPushConfig, Id, JmapClient } from "@postern/jmap";
 import { useEffect, useState } from "react";
 import { useAccount, useJmap } from "../auth";
@@ -19,7 +13,6 @@ import { EMAIL_PUSH_PROPERTIES, WebPush } from "./webPush";
 export const WEB_PUSH_VAPID = "urn:ietf:params:jmap:webpush-vapid";
 export const EMAIL_PUSH = "urn:ietf:params:jmap:emailpush";
 
-/** The session's VAPID public key (base64url), or null when the server has none. */
 export function vapidKeyOf(client: JmapClient): string | null {
   const capability = client.session?.capabilities?.[WEB_PUSH_VAPID] as { applicationServerKey?: unknown } | undefined;
   return typeof capability?.applicationServerKey === "string" && capability.applicationServerKey !== ""
@@ -27,7 +20,6 @@ export function vapidKeyOf(client: JmapClient): string | null {
     : null;
 }
 
-/** Ask Stalwart to put sender and subject in the push for new Inbox mail, when it can. */
 async function emailPushConfig(client: JmapClient, labels: LabelsStore): Promise<Record<Id, EmailPushConfig> | null> {
   if (!client.session?.hasCapability(EMAIL_PUSH)) return null;
   let inbox = labels.mailboxIdForRole("inbox");
@@ -40,7 +32,6 @@ async function emailPushConfig(client: JmapClient, labels: LabelsStore): Promise
 }
 
 function makeWebPush(client: JmapClient, username: string, labels: LabelsStore): WebPush | null {
-  // Test doubles (the shell tests' fake client) have no session or push methods.
   if (!client.pushSubscription || !client.session) return null;
   return new WebPush({
     username,

@@ -1,8 +1,3 @@
-// Quoting helpers for the reply and forward. Pure, text only: the
-// composer's editor is the app's DOM, so a message's HTML must never be
-// pasted into it. Quote as text (these), or carry the sanitised HTML as a
-// string into the outgoing MIME without rendering it.
-
 import type { EmailAddress } from "@postern/jmap";
 import { fullAddress } from "./people";
 
@@ -28,13 +23,11 @@ function when(message: QuotedMessage, locale?: string): string {
   }).format(date);
 }
 
-/** "On Tue, Oct 20, 2026, 10:05 AM, Bob Baker <bob@x.test> wrote:" */
 export function quoteAttribution(message: QuotedMessage, locale?: string): string {
   const from = message.from?.[0];
   return `On ${when(message, locale)}, ${from ? fullAddress(from) : "someone"} wrote:`;
 }
 
-/** Each line prefixed with "> " (">" alone for blank lines; already-quoted lines get ">" more). */
 export function quotePlainText(text: string): string {
   return text
     .replace(/\r\n?/g, "\n")
@@ -43,7 +36,6 @@ export function quotePlainText(text: string): string {
     .join("\n");
 }
 
-/** The block Gmail puts above a forwarded message. */
 export function forwardHeaderText(message: QuotedMessage, locale?: string): string {
   const list = (addresses: readonly EmailAddress[] | null | undefined) => (addresses ?? []).map(fullAddress).join(", ");
   const lines = [
@@ -59,7 +51,6 @@ export function forwardHeaderText(message: QuotedMessage, locale?: string): stri
 
 const BLOCKS = /^(p|div|br|li|tr|h[1-6]|blockquote|pre|table|ul|ol|hr|section|article|header|footer)$/i;
 
-/** The text of a sanitised (detached) message body, with line breaks where blocks end. For quoting an HTML message as text. */
 export function htmlBodyText(body: Element): string {
   let out = "";
   const walk = (node: Node) => {

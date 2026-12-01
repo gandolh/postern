@@ -5,17 +5,14 @@ import { QUOTE_ATTR } from "./quotes";
 import { sanitizeMessageHtml, type SanitizedHtml } from "./sanitize";
 import { buildSrcdoc, MESSAGE_FRAME_SANDBOX } from "./srcdoc";
 
-/** Everything the frame would receive. */
 function srcdocOf(clean: SanitizedHtml, allowRemote = false): string {
   return buildSrcdoc(clean, { foldQuote: false, theme: "light", allowRemote });
 }
 
-/** Parse the frame document the way the frame will (a detached document), to inspect it. */
 function frameDoc(srcdoc: string): Document {
   return new DOMParser().parseFromString(srcdoc, "text/html");
 }
 
-/** Every URL the frame document could fetch or navigate to, by attribute. */
 function urlsIn(doc: Document): string[] {
   const out: string[] = [];
   for (const el of Array.from(doc.querySelectorAll("*"))) {
@@ -78,7 +75,6 @@ describe("the hostile seed set", () => {
 
       it("keeps no script, frame, form control or dangerous element in the body", () => {
         for (const tag of DANGEROUS_TAGS) expect(body.querySelector(tag), tag).toBeNull();
-        // The only <meta> elements are Postern's own, in the head.
         expect(
           Array.from(doc.querySelectorAll("meta")).map(
             (m) => m.getAttribute("http-equiv") ?? m.getAttribute("name") ?? "charset",
@@ -126,7 +122,6 @@ describe("the hostile seed set", () => {
       });
 
       it("never mentions the canary in anything that could run", () => {
-        // The canary may survive as visible text (it is in the fixtures' prose), never in an attribute or a style.
         for (const el of Array.from(doc.querySelectorAll("*"))) {
           for (const attr of Array.from(el.attributes)) expect(attr.value).not.toContain("__POSTERN_PWNED");
         }
@@ -166,7 +161,6 @@ describe("fixture specifics", () => {
       for (const attr of Array.from(el.attributes)) expect(attr.value.toLowerCase()).not.toContain("javascript");
     }
     expect(clean.body.querySelectorAll("a[href], area[href]")).toHaveLength(0);
-    // The map image is remote: blocked.
     expect(clean.blockedRemote).toBe(1);
   });
 
@@ -189,7 +183,6 @@ describe("fixture specifics", () => {
     expect(clean.headHtml).not.toMatch(/position\s*:\s*(fixed|absolute)/i);
     expect(clean.headHtml).toMatch(/position:static/);
     expect(clean.bodyHtml).not.toMatch(/<form|<input/i);
-    // The frame's own override keeps the body scrollable whatever the message says.
     expect(srcdocOf(clean)).toContain("html body{overflow:auto!important");
   });
 
@@ -225,7 +218,6 @@ describe("fixture specifics", () => {
     const clean = sanitizeMessageHtml(get("remote-content"));
     const all = clean.headHtml + clean.bodyHtml;
     expect(all).not.toContain("track.evil.test");
-    // pixel, small.png + its 2 srcset candidates, picture source, fallback, css bg, inline bg (poster/video dropped with <video>).
     expect(clean.blockedRemote).toBe(8);
 
     const shown = sanitizeMessageHtml(get("remote-content"), { allowRemote: true });
@@ -234,7 +226,6 @@ describe("fixture specifics", () => {
     expect(shown.bodyHtml).toContain("https://track.evil.test/1x.png 1x, https://track.evil.test/2x.png 2x");
     expect(shown.bodyHtml).toContain('srcset="https://track.evil.test/wide.png"');
     expect(shown.headHtml).toContain('url("https://track.evil.test/css-bg.png?u=alice")');
-    // Fonts and imports stay out even then.
     expect(shown.headHtml).not.toMatch(/@import|@font-face|leak\.woff2|imported\.css/);
     expect(srcdocOf(shown, true)).toContain("img-src data: https:");
   });
@@ -252,10 +243,6 @@ describe("fixture specifics", () => {
 
   it("punycode-domain: the look-alike hosts are flagged, the ordinary Cyrillic one is not", () => {
     const clean = sanitizeMessageHtml(get("punycode-domain"));
-    // аррӏе (all Cyrillic, every letter imitating Latin; its text also
-    // names apple.test, so it is a mismatch first), аpple and раypal (Cyrillic
-    // and Latin in one label). почта.test is a Cyrillic word, not a disguise:
-    // Chrome shows it in Unicode too.
     expect(clean.suspiciousLinks.map((l) => [l.host, l.reason])).toEqual([
       ["xn--80ak6aa92e.test", "mismatch"],
       ["xn--pple-43d.test", "lookalike"],
@@ -348,7 +335,6 @@ describe("sanitiser rules", () => {
     );
     expect(clean.headHtml + clean.bodyHtml).not.toMatch(/<img/);
     expect(clean.headHtml.replace(/^<style>|<\/style>$/g, "")).not.toContain("<");
-    // Parsed as the frame will parse it, the style block is still one element with only CSS in it.
     const doc = new DOMParser().parseFromString(srcdocOf(clean), "text/html");
     expect(doc.body.querySelector("img")).toBeNull();
   });

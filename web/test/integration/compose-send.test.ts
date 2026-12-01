@@ -1,17 +1,3 @@
-// Against the dev Stalwart: alice writes to bob with an attachment
-// and an inline image (multipart/mixed > alternative > related), the draft is
-// replaced on each save, the submission files it in Sent; bob receives it
-// with the same bytes, replies, alice forwards with the original's
-// attachments, and every copy sits in one conversation in both mailboxes.
-// Everything the test creates is destroyed again, and the counts are checked
-// against dev/seed/manifest.json.
-//
-// Stalwart indexes new mail for search in the background, so a subject
-// search can miss a message for some milliseconds after it is written, and
-// longer when the server is busy. The file reads what it wrote by id (`read`,
-// Thread/get, a plain Email/query) and searches only to wait for mail to
-// arrive (`waitFor`) and to sweep up at the end.
-
 import {
   buildDraftEmail,
   fetchUploadTransport,
@@ -80,7 +66,6 @@ const PROPERTIES = [
   "to",
 ] as const;
 
-/** A subject search: it trails new mail, so only for mail that comes by delivery, or for the sweep. */
 async function find(client: JmapClient, subjectWord: string): Promise<Email[]> {
   const res = await client.email.queryAndGet(
     { filter: { subject: subjectWord }, sort: [{ property: "receivedAt", isAscending: true }] },
@@ -89,7 +74,6 @@ async function find(client: JmapClient, subjectWord: string): Promise<Email[]> {
   return res.list;
 }
 
-/** Messages by id: sees a write at once. */
 async function read(client: JmapClient, ids: Id[]): Promise<{ list: Email[]; notFound: Id[] }> {
   const res = await client.email.get({ ids, properties: [...PROPERTIES] });
   return { list: res.list, notFound: res.notFound ?? [] };
@@ -120,7 +104,6 @@ describe.skipIf(!live)("against the dev Stalwart: compose and send", () => {
   let bobIdentity: Id;
   let aliceSent: Email;
   let bobCopy: Email;
-  // What the tests wrote, so the sweep does not depend on the search alone.
   const aliceMade: Id[] = [];
   const bobMade: Id[] = [];
 
@@ -288,7 +271,6 @@ describe.skipIf(!live)("against the dev Stalwart: compose and send", () => {
     expect(new Set(bobAll.map((e) => e.threadId))).toEqual(new Set([bobCopy.threadId]));
     const bobForward = bobAll.find((e) => e.subject?.startsWith("Fwd:"))!;
     expect((bobForward.attachments ?? []).map((p) => p.name).sort()).toEqual(["dot.png", "notes.txt"]);
-    // Exactly alice's three copies, in one conversation: her sent message, bob's reply, her forward.
     const aliceThread = (await a.call("Thread/get", { ids: [aliceSent.threadId] })).list[0];
     expect(new Set(aliceThread?.emailIds)).toEqual(new Set([aliceSent.id, aliceGotReply.id, fwd.id]));
   });
@@ -313,17 +295,12 @@ describe.skipIf(!live)("against the dev Stalwart: compose and send", () => {
     );
     aliceMade.push(held.id);
     await new Promise((r) => setTimeout(r, 1500));
-    // Every message in bob's account, not a search, so a lagging index cannot hide an arrival.
     const bobMail = await b.email.queryAndGet({}, { properties: ["subject"] });
     expect(bobMail.list.some((e) => e.subject === `${TAG} held`)).toBe(false);
     await destroyDrafts(a, [held.id]);
   });
 
   it("reads a just-saved draft back while the search index is behind", async () => {
-    // 200 new messages in bob's account just before alice's save keep
-    // Stalwart's search index behind for a moment, so a subject search for the
-    // new draft usually comes back empty. Read by id, it is always there. The
-    // rounds make a read by search fail almost every run.
     const backlog: Id[] = [];
     const drafts: Id[] = [];
     try {

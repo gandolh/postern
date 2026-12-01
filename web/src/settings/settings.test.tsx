@@ -1,6 +1,4 @@
 // @vitest-environment jsdom
-// The settings forms against a stub client: General (prefs, vacation, image
-// senders, notifications), Accounts (identities, quota, links), the tabs.
 
 import type { JmapClient } from "@postern/jmap";
 import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";

@@ -1,31 +1,20 @@
-// What the filters need from the server, in four calls: list the Sieve
-// scripts, read one's source, validate a source, and save one (creating or
-// replacing Postern's script, optionally activating it). An interface so the
-// rules in ./filterScript.ts are tested without a server.
-
 import type { Id, JmapClient, SetError, SieveScript } from "@postern/jmap";
 
 export interface SaveScriptArgs {
-  /** Postern's script, to replace; null to create it. */
   id: Id | null;
   name: string;
   source: string;
-  /** Make it the active script (JMAP for Sieve allows one). */
   activate: boolean;
 }
 
 export interface SieveIo {
   list(signal?: AbortSignal): Promise<SieveScript[]>;
   read(script: SieveScript, signal?: AbortSignal): Promise<string>;
-  /** null when the server accepts the source, else its error. */
   validate(source: string, signal?: AbortSignal): Promise<SetError | null>;
-  /** Resolves with the script's id. Rejects with SieveSaveError when the server refuses. */
   save(args: SaveScriptArgs, signal?: AbortSignal): Promise<Id>;
-  /** Activate a script already saved. */
   activate(id: Id, signal?: AbortSignal): Promise<void>;
 }
 
-/** The server refused to store or activate the script. */
 export class SieveSaveError extends Error {
   readonly error: SetError | null;
   constructor(message: string, error: SetError | null = null) {
@@ -35,7 +24,6 @@ export class SieveSaveError extends Error {
   }
 }
 
-/** The SieveIo of a signed-in client. */
 export function jmapSieveIo(client: JmapClient): SieveIo {
   return {
     async list(signal) {

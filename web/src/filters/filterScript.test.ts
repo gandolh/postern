@@ -1,6 +1,3 @@
-// Postern's one script among the account's others: what it refuses, what it
-// keeps running, and the vacation responder (a fake server of scripts).
-
 import {
   emptyActions,
   emptyCriteria,
@@ -69,7 +66,6 @@ describe("saving", () => {
   it("starts from the script on the server, so another device's change is kept", async () => {
     const io = new FakeScripts();
     await saveFilters(io, addFilter(bobFilter));
-    // Another device blocks someone meanwhile.
     io.scripts[0]!.source = generateSieve({ filters: [bobFilter], blocked: ["spam@x.test"], includes: [] });
     await saveFilters(io, (s) => withBlocked(s, "other@x.test"));
     expect(parseFilterScript(io.source("postern")).blocked).toEqual(["spam@x.test", "other@x.test"]);
@@ -84,7 +80,6 @@ describe("saving", () => {
     expect(io.active()).toBe("postern");
     expect(io.source("my rules")).toBe(mine);
     expect(io.source("postern")).toContain('include :personal :optional "my rules";');
-    // Saving again doesn't include it twice.
     await saveFilters(io, (s) => s);
     expect(parseFilterScript(io.source("postern")).includes).toEqual(["my rules"]);
   });

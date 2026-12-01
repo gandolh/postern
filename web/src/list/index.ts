@@ -1,15 +1,3 @@
-// The conversation list. What other briefs import:
-//
-//   ListRoute                  the shell renders it for label routes
-//   ConversationList           the list body with a query of your own (the search results)
-//   labelListView              a label's ListQuery and presentation
-//   ListStore / useListStore   the data, kept current
-//   applyListStateChange       pass every push StateChange
-//   getActiveList / useActiveList / subscribeActiveList   the list keys drive
-//   undoLast                   z
-//   ROW_PROPERTIES / MESSAGE_PROPERTIES / PAGE_SIZE   what a page fetches
-//   summarizeSenders / formatListDate / chipLabels / parseHighlights   row text
-
 export { ListRoute, type ListRouteProps } from "./ListRoute";
 export { ConversationList, type ConversationListProps, type ListApi } from "./ConversationList";
 export { labelListView, type LabelListView } from "./view";

@@ -1,14 +1,3 @@
-// A calendar invite's card, above the message body: what, when (in
-// this browser's time zone), where, who organises, and Yes / No / Maybe with
-// the current answer marked. METHOD:CANCEL says the event was cancelled; an
-// invite that doesn't name one of the user's addresses shows the facts only;
-// anything else (PUBLISH, no METHOD: a plain .ics file) gets no card and stays
-// an attachment.
-//
-// Built from parsed values shown as text: nothing from the .ics is ever HTML,
-// and only an http(s) LOCATION becomes a link, opened like a link in mail (a
-// new tab, no opener, no referrer).
-
 import type { EmailBodyPart, Id, Identity, JmapClient } from "@postern/jmap";
 import { CalendarDays } from "lucide-react";
 import { buttonClass } from "../components/ui/Button";
@@ -21,7 +10,6 @@ import { useToast } from "../components/ui/Toast";
 import { parseInvite, type EventTime, type Invite } from "./ics";
 import { answerOf, myAttendance, sendInviteReply, type Answer } from "./reply";
 
-/** The parts that can carry an invite: a text/calendar alternative first, then an .ics file. */
 export function calendarParts(parts: readonly EmailBodyPart[]): EmailBodyPart[] {
   const isCalendar = (p: EmailBodyPart) =>
     /^(text\/calendar|application\/ics|text\/x-vcalendar)$/i.test(p.type ?? "") || /\.ics$/i.test(p.name ?? "");
@@ -30,7 +18,6 @@ export function calendarParts(parts: readonly EmailBodyPart[]): EmailBodyPart[] 
     .sort((a, b) => Number(/^text\/calendar$/i.test(b.type ?? "")) - Number(/^text\/calendar$/i.test(a.type ?? "")));
 }
 
-/** The invite a message carries, if any: REQUEST or CANCEL only. */
 export async function loadInvite(
   client: JmapClient,
   parts: readonly EmailBodyPart[],
@@ -98,7 +85,6 @@ function formatWhen(start: EventTime | null, end: EventTime | null): string {
   return out;
 }
 
-/** Only an http(s) address is a link; anything else (javascript:, data:) is text. */
 function placeLink(location: string): string | null {
   if (!/^https?:\/\//i.test(location)) return null;
   try {
@@ -146,7 +132,6 @@ export function InviteCard({ messageId, messageIdHeader, keywords, attachments }
       },
     );
     return () => ac.abort();
-    // The parts' blobs are what matter.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [client, partsKey]);
 

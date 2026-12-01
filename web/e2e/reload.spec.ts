@@ -1,8 +1,3 @@
-// A reload keeps the session, closing the tab ends it. The refresh
-// token (and only it, with the account and the last activity) is kept in this
-// tab's sessionStorage; a reload signs in again with one refresh grant. Tokens
-// are only ever compared, never printed.
-
 import { expect, test, type Page, type Request } from "@playwright/test";
 import { goTo, keptSession, sawPasswordField, signIn, stubOutsideWorld, watchPasswordField } from "./lib/app.ts";
 import { APP_URL, ORIGIN } from "./lib/env.ts";
@@ -11,7 +6,6 @@ const TOKEN_URL = `${ORIGIN}/webmail-api/auth/token`;
 const PASSWORD_URL = `${ORIGIN}/webmail-api/api/auth`;
 const KEY = "postern.session";
 
-/** The token and password posts a page makes from now on. */
 function recordAuthPosts(page: Page): {
   refreshGrants: () => Request[];
   codeGrants: () => Request[];
@@ -55,7 +49,6 @@ test("a reload shows the Inbox without the sign-in form: one refresh grant, no p
   expect(posts.refreshGrants()).toHaveLength(1);
   expect(posts.codeGrants()).toHaveLength(0);
   expect(posts.passwordPosts()).toHaveLength(0);
-  // What is kept is the refresh token and the account; no access token (compared, never printed).
   const raw = (await page.evaluate((key) => sessionStorage.getItem(key), KEY)) ?? "";
   expect(accessTokens.length).toBeGreaterThan(0);
   expect(
@@ -87,7 +80,6 @@ test("sign out, then reload: the sign-in form, and sessionStorage holds nothing 
 
 test("a reload after the idle deadline passed signs out, says why, and keeps nothing", async ({ page }) => {
   await signIn(page);
-  // As if the tab had sat 8 hours and a minute without input before the reload.
   await page.evaluate((key) => {
     const kept = JSON.parse(sessionStorage.getItem(key) ?? "{}") as { lastActivity: number };
     sessionStorage.setItem(key, JSON.stringify({ ...kept, lastActivity: Date.now() - (8 * 60 + 1) * 60_000 }));
@@ -121,7 +113,6 @@ test("two tabs with the same refresh token (a duplicated tab): each one's refres
   await signIn(page);
   const kept = await page.evaluate((key) => sessionStorage.getItem(key), KEY);
   expect(kept).toBeTruthy();
-  // Duplicating a tab copies its sessionStorage; Playwright cannot duplicate, so copy it in before the first load.
   const twin = await context.newPage();
   await twin.addInitScript(
     ([key, value]) => {

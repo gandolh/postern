@@ -1,8 +1,3 @@
-// The production headers (Caddyfile, lib/headers.ts) and every screen working
-// under them: the production build served by Caddy, the service worker on,
-// and no CSP violation anywhere (the page's securitypolicyviolation events and
-// every console line from every page, frames included).
-
 import { expect, test, type ConsoleMessage, type Page } from "@playwright/test";
 import { cspViolations, goTo, openConversation, signIn, stubOutsideWorld, watchCspViolations } from "./lib/app.ts";
 import { hostileSet, labelId, threadBySubject } from "./lib/devmail.ts";
@@ -14,7 +9,6 @@ test.use({ serviceWorkers: "allow" });
 const CSP_CONSOLE =
   /Content Security Policy|Refused to (load|apply|execute|frame|connect|create|send)|Permissions-Policy|Unrecognized feature/i;
 
-/** Collect CSP-looking console lines from every page the context opens (the PDF tab too). */
 function watchConsole(page: Page): string[] {
   const lines: string[] = [];
   const onMessage = (m: ConsoleMessage) => {
@@ -25,7 +19,6 @@ function watchConsole(page: Page): string[] {
   return lines;
 }
 
-/** Soft, so one run reports every screen that breaks the policy, not just the first. */
 async function noViolations(page: Page, consoleLines: string[], where: string): Promise<void> {
   expect.soft(await cspViolations(page), `securitypolicyviolation events after ${where}`).toEqual([]);
   expect.soft(consoleLines, `CSP console lines after ${where}`).toEqual([]);
@@ -65,8 +58,6 @@ test.describe("headers", () => {
     const session = await request.get(`${ORIGIN}/webmail-api/jmap/session`);
     expect(session.status()).toBe(200);
     for (const [name, value] of Object.entries(API_HEADERS)) expect(session.headers()[name], name).toBe(value);
-    // Stalwart's admin UI, account pages, OAuth login page, management API and discovery stay off Postern's origin,
-    // and the rest of the prefix is refused rather than given the app's fallback.
     for (const path of [
       "/webmail-api",
       "/webmail-api/",

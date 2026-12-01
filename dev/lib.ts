@@ -1,27 +1,17 @@
-// Shared by dev/accounts.ts and dev/seed.ts: dev/.env, the two accounts, and
-// a few lines of raw JMAP over fetch. The client does not exist yet,
-// and these scripts must not depend on it anyway: they build the server the
-// client is tested against.
-//
-// Runs on plain `node` (type stripping), so only erasable TypeScript here.
-
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 
 export const DEV_DIR = import.meta.dirname;
 export const ENV_FILE = join(DEV_DIR, ".env");
 
-/** Where Stalwart's HTTP listener is published. Override with POSTERN_DEV_API. */
 export const BASE_URL = (process.env.POSTERN_DEV_API ?? "http://127.0.0.1:18080").replace(/\/+$/, "");
 
 export const DOMAIN = "postern.test";
 
 export interface DevAccount {
-  /** The local part: alice, bob. */
   name: "alice" | "bob";
   email: string;
   displayName: string;
-  /** The dev/.env key holding the password. */
   passwordKey: "ALICE_PASSWORD" | "BOB_PASSWORD";
 }
 
@@ -52,14 +42,6 @@ export const USING = ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:mail", 
 
 export type Invocation = [name: string, args: Record<string, unknown>, callId: string];
 
-/**
- * A signed-in JMAP connection for one account, with Basic auth.
- *
- * Stalwart's session advertises absolute URLs built from its hostname
- * (`https://mail.postern.test/jmap/...`), which do not resolve here. Every
- * request is therefore made against BASE_URL with the standard paths, and only
- * the account id is taken from the session.
- */
 export class Jmap {
   readonly account: DevAccount;
   readonly accountId: string;
@@ -93,7 +75,6 @@ export class Jmap {
     return new Jmap(account, accountId, auth);
   }
 
-  /** One JMAP request. Throws on any method-level error. */
   async call(methodCalls: Invocation[]): Promise<Invocation[]> {
     const res = await fetch(`${BASE_URL}/jmap/`, {
       method: "POST",
@@ -108,7 +89,6 @@ export class Jmap {
     return body.methodResponses;
   }
 
-  /** One call, returning its arguments. */
   async one<T = Record<string, unknown>>(name: string, args: Record<string, unknown>): Promise<T> {
     const [first] = await this.call([[name, { accountId: this.accountId, ...args }, "0"]]);
     if (!first) throw new Error(`${name}: empty response`);
@@ -144,7 +124,6 @@ export async function getMailboxes(jmap: Jmap): Promise<MailboxInfo[]> {
   return res.list;
 }
 
-/** A label's path from the root, "Work/Clients", as IMAP shows it. */
 export function mailboxPath(mailbox: MailboxInfo, all: readonly MailboxInfo[]): string {
   const parts = [mailbox.name];
   let parent = mailbox.parentId;

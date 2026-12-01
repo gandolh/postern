@@ -1,16 +1,3 @@
-// Every mail action, run the same way:
-//
-//   1. plan the per-message patches (./plans), with All Mail created first if
-//      archiving needs it;
-//   2. apply them locally at once (the bus: every list and conversation view);
-//   3. send one Email/set; on failure, put the local state back and say so;
-//   4. offer Undo (toast and `z`, ./undo), which sends the inverse patch;
-//      a quiet action (no toast) is still on `z`;
-//   5. sync the label counts and tell the screens to refresh.
-//
-// Framework-free so it is testable; useMailActions() wires it to the session,
-// the labels store and the shell's toast.
-
 import {
   isAbortError,
   SessionExpiredError,
@@ -40,7 +27,6 @@ import { planSnooze, planUnsnooze, snoozeCopy, UNSNOOZE_COPY } from "./snooze";
 import { NOT_SPAM_COPY, planNotSpam, planReportSpam, REPORT_SPAM_COPY } from "./spam";
 import { runUndo, setUndo, type UndoEntry } from "./undo";
 
-/** The part of the shell's toast API the actions use. */
 export interface ActionToast {
   show(options: {
     message: string;
@@ -51,18 +37,12 @@ export interface ActionToast {
 
 export interface MailActionDeps {
   caller: MethodCaller;
-  /** The account's system labels now (the labels store's answer). */
   roles: () => MailboxRoles;
-  /** All Mail's id, creating it when the account has none (ensureAllMail). */
   ensureAllMail: () => Promise<Id>;
-  /** The Snoozed label's id, creating it on first use (snooze/label.ts). Without it, snooze fails. */
   ensureSnoozed?: () => Promise<Id>;
-  /** The Snoozed label's id if it exists (for unsnooze). */
   snoozedId?: () => Id | undefined;
-  /** Bring the label counts up to date (labels store sync). */
   syncLabels: () => void;
   toast: ActionToast | null;
-  /** What the toasts count, "conversation" (the default) or "message" with conversation view off. */
   noun?: () => RowNoun;
 }
 
@@ -71,9 +51,7 @@ export { actionCopy, type ActionCopy, type RowNoun };
 export type ActionOutcome = "done" | "partial" | "nothing" | "failed";
 
 export interface ActionOptions {
-  /** Show the toast (default true). The row's star toggle turns it off, as Gmail does; undo stays on `z`. */
   toast?: boolean;
-  /** What the toast counts, when not what the list's rows are (deps.noun): the open conversation says what it shows. */
   noun?: RowNoun;
 }
 
@@ -85,9 +63,7 @@ type Scoped = (
 
 export interface MailActions {
   archive: Scoped;
-  /** Delete: move to Trash. */
   trash: Scoped;
-  /** Delete forever (Trash and Spam): destroys the messages shown. No undo; confirm first. */
   deleteForever: Scoped;
   reportSpam: Scoped;
   notSpam: Scoped;
@@ -97,7 +73,6 @@ export interface MailActions {
   unstar: Scoped;
   markImportant: Scoped;
   markNotImportant: Scoped;
-  /** Apply and remove labels, with the same optimistic update, toast and undo. */
   applyLabels(
     conversations: readonly Conversation[],
     scope: ConversationScope,
@@ -105,7 +80,6 @@ export interface MailActions {
     copy: ActionCopy,
     options?: ActionOptions,
   ): Promise<ActionOutcome>;
-  /** Gmail's "Move to" (out of `from`, into `to`). */
   moveTo(
     conversations: readonly Conversation[],
     scope: ConversationScope,
@@ -114,20 +88,16 @@ export interface MailActions {
     copy: ActionCopy,
     options?: ActionOptions,
   ): Promise<ActionOutcome>;
-  /** Snooze until `at` (the Snoozed label is made on first use). */
   snooze(
     conversations: readonly Conversation[],
     scope: ConversationScope,
     at: Date,
     options?: ActionOptions,
   ): Promise<ActionOutcome>;
-  /** Back to the Inbox now. */
   unsnooze: Scoped;
-  /** Run any plan the same way. `make` may throw (MissingLabelError): that is reported as a failure. */
   run(make: MessagePlan | (() => MessagePlan), copy: ActionCopy, options?: ActionOptions): Promise<ActionOutcome>;
 }
 
-// "{Thing}" and "{things}" are the conversation, or the message with conversation view off (./copy).
 export const COPY = {
   archive: actionCopy(
     "{Thing} archived.",
@@ -147,7 +117,6 @@ export const COPY = {
     "Couldn't delete the {thing}.",
     "Couldn't delete {n} {things}.",
   ),
-  // Spam's own words: Stalwart trains its spam filter on both (spam.ts).
   reportSpam: REPORT_SPAM_COPY,
   notSpam: NOT_SPAM_COPY,
   read: actionCopy(
@@ -191,7 +160,6 @@ export const COPY = {
 export const UNDONE_MESSAGE = "Action undone.";
 export const UNDO_FAILED_MESSAGE = "Couldn't undo that. Try again.";
 
-/** Session and abort errors are the sign-in layer's to show, never a toast here. */
 export function isQuietError(err: unknown): boolean {
   return isAbortError(err) || err instanceof SessionExpiredError || err instanceof SignedOutError;
 }
@@ -206,10 +174,8 @@ function conversationsIn(plan: MessagePlan, messageIds: Iterable<Id>): number {
 }
 
 export function createMailActions(deps: MailActionDeps): MailActions {
-  // The labels store's roles now, not the ones a view captured when it mounted (All Mail may exist since).
   const fresh = (scope: ConversationScope): ConversationScope => ({ kind: scope.kind, roles: deps.roles() });
 
-  /** What the toasts count: the caller's word, else the list's rows'. */
   const nounOf = (options?: ActionOptions): RowNoun => options?.noun ?? deps.noun?.() ?? "conversation";
 
   const toast = (message: string, undo?: UndoEntry) => {
@@ -303,7 +269,6 @@ export function createMailActions(deps: MailActionDeps): MailActions {
     const noun = nounOf(options);
     const ids = new Set(destroyIds(conversations, s));
     if (ids.size === 0) return "nothing";
-    // Locally the messages leave every label, so every view drops them; put back if the server refuses.
     const hide: Record<Id, PatchObject> = {};
     const restore: Record<Id, PatchObject> = {};
     const conversationOf = new Map<Id, Id>();
@@ -385,7 +350,6 @@ export function createMailActions(deps: MailActionDeps): MailActions {
     markNotImportant: scoped((c, s) => planImportant(c, s, false), COPY.notImportant),
     async applyLabels(conversations, scope, change, copy, options) {
       let s = fresh(scope);
-      // Removing the last label sends a message to All Mail: make sure it exists.
       if (s.roles.archive === undefined && (change.remove?.length ?? 0) > 0) {
         try {
           s = { ...s, roles: { ...s.roles, archive: await deps.ensureAllMail() } };

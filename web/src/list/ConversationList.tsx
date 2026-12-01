@@ -1,18 +1,3 @@
-// The conversation list, reusable: label routes render it through ListRoute,
-// the search results with a query of their own.
-//
-//   <ConversationList query={...} presentation={...} title="Inbox" route={route} labelRoute={route} emptyMessage="..." />
-//
-// A grid (role="grid", aria-rowcount = every conversation, rows focusable
-// with one tab stop), virtualised to the rows in view, paged 50 at a time as
-// you scroll. While mounted it is the active list for keyboard shortcuts
-// (registry.getActiveList()).
-//
-// With conversation view off (a per-device pref) every row is one
-// message. Switching remounts the list, so a selection never carries over.
-// Since 2026-10-28 a message row opens that message alone (./openMessage.ts),
-// and the copy counts messages.
-
 import { JmapNetworkError, type Id } from "@postern/jmap";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { isImportant, isStarred, isUnread, shownMessages, type ConversationScope } from "../actions/conversation";
@@ -45,36 +30,25 @@ import { Button } from "../components/ui/Button";
 export interface ConversationListProps {
   query: ListQuery;
   presentation: ListPresentation;
-  /** The label's name ("Inbox", "Work"): the grid's name. */
   title: string;
-  /** The page's h1 (visually hidden, as Gmail has none). Default: `title`. */
   heading?: string;
-  /** How "Select all N conversations …" ends: "in Inbox" by default, "that match this search" for search results. */
   allLabel?: string;
-  /** Rows open with withConversation(route, row.conversationId), a message row alone; the open one's row is highlighted. */
   route: MailRoute;
-  /** The label route, for the label menus' `current` (null in search results). */
   labelRoute: LabelRoute | null;
-  /** What an empty list says: "No conversations in Spam". */
   emptyMessage: string;
-  /** Replace a row's subject and snippet. */
   renderSubject?: (row: ConversationRow) => ReactNode;
 }
 
 interface Selection {
   ids: ReadonlySet<Id>;
-  /** "Select all N conversations": every conversation in the list, loaded or not. */
   all: boolean;
-  /** The last row clicked, for shift-click ranges. */
   anchor: number | null;
 }
 
 const NO_SELECTION: Selection = { ids: new Set(), all: false, anchor: null };
 
-/** Start loading the next page this many rows before the end of what is loaded. */
 const LOAD_AHEAD = 10;
 
-/** What the list's handlers read at the moment they run. */
 interface Latest {
   rows: readonly ConversationRow[];
   selection: Selection;
@@ -85,7 +59,6 @@ interface Latest {
   store: ListStore;
   actions: MailActions;
   scrollToIndex: (index: number) => void;
-  /** One row per conversation, or per message. */
   conversationView: boolean;
 }
 
@@ -95,20 +68,17 @@ interface Setters {
   setConfirming: (rows: readonly ConversationRow[] | null) => void;
 }
 
-/** The list's behaviour beyond the keyboard controller: the toolbar's. */
 export interface ListApi extends ListController {
   selectAllMatching(): void;
   toggleAll(): void;
   setRead(read: boolean): Promise<void>;
   setStar(on: boolean): Promise<void>;
   setImportant(on: boolean): Promise<void>;
-  /** Snooze the targets until `at`, or bring them back now. */
   snooze(at: Date): Promise<void>;
   unsnooze(): Promise<void>;
   confirmDelete(rows: readonly ConversationRow[]): Promise<void>;
 }
 
-/** The list's behaviour, made once per list; each call reads the state of the moment. */
 function makeApi(get: () => Latest, set: Setters, requestFocus: () => void): { api: ListApi; handlers: RowHandlers } {
   const selected = (): ConversationRow[] => {
     const { selection, rows } = get();
@@ -124,7 +94,6 @@ function makeApi(get: () => Latest, set: Setters, requestFocus: () => void): { a
     return focused ? [focused] : [];
   };
 
-  /** Actions that take conversations out of the list end the selection, as Gmail's do. */
   const leaving = async (
     only: readonly ConversationRow[] | undefined,
     run: (rows: readonly ConversationRow[]) => Promise<unknown>,
@@ -140,7 +109,6 @@ function makeApi(get: () => Latest, set: Setters, requestFocus: () => void): { a
           : s,
       );
     }
-    // Keyboard focus moves to the next row (else the previous) so it is not lost with the row.
     const active = document.activeElement;
     if (active === document.body || active?.closest("[role='grid']")) {
       const gone = new Set(rows.map((r) => r.id));
@@ -201,7 +169,6 @@ function makeApi(get: () => Latest, set: Setters, requestFocus: () => void): { a
     const row = rows[index];
     set.setFocusId(target);
     rememberOpened(target, Math.max(0, index));
-    // A message row (conversation view off) opens that message alone.
     if (row && !conversationView) navigate(messageRowRoute(route, row));
     else navigate(withConversation(route, row?.conversationId ?? target));
   };
@@ -225,7 +192,6 @@ function makeApi(get: () => Latest, set: Setters, requestFocus: () => void): { a
     );
   };
 
-  /** Star when none is starred, else unstar every one; quiet like Gmail's star (undo stays on z). */
   const toggleStar = (only?: readonly ConversationRow[]) => {
     const { actions, scope } = get();
     return staying(only, (rows) =>
@@ -336,7 +302,6 @@ function makeApi(get: () => Latest, set: Setters, requestFocus: () => void): { a
   return { api, handlers };
 }
 
-/** One per mounted list: its behaviour, and the state the behaviour reads (updated after each render). */
 class ListBehaviour {
   #latest: Latest | null = null;
   #focusRequested = false;
@@ -359,7 +324,6 @@ class ListBehaviour {
     this.#latest = latest;
   }
 
-  /** A focus move waits for its row to render. */
   get focusRequested(): boolean {
     return this.#focusRequested;
   }
@@ -371,7 +335,6 @@ class ListBehaviour {
 
 export function ConversationList(props: ConversationListProps) {
   const { conversationView } = usePrefs().prefs;
-  // A new list when the mode changes: row ids mean conversations in one and messages in the other.
   return (
     <ListBody key={conversationView ? "conversations" : "messages"} {...props} conversationView={conversationView} />
   );
@@ -416,7 +379,6 @@ function ListBody(props: ConversationListProps & { conversationView: boolean }) 
     });
   });
 
-  // The reader's `j` / `k` step through the message rows, the list on screen or not.
   useLayoutEffect(() => {
     if (conversationView) forgetMessageRows();
   }, [conversationView]);
@@ -427,9 +389,6 @@ function ListBody(props: ConversationListProps & { conversationView: boolean }) 
 
   useEffect(() => setActiveList(api), [api]);
 
-  // On a touch screen, swipe a row (archive / delete / read, per the
-  // device's prefs) and pull the list down to refresh. The same row handlers
-  // as the hover buttons; the toolbar and keys still do it all.
   const gestureLayer = useListGestures({
     bodyRef,
     rows,
@@ -444,20 +403,17 @@ function ListBody(props: ConversationListProps & { conversationView: boolean }) 
     refresh: () => api.refresh(),
   });
 
-  // Load the next page as the end of what is loaded comes into view.
   useEffect(() => {
     if (snapshot.status !== "ready" || snapshot.complete) return;
     if (virtual.end > rows.length - LOAD_AHEAD) store.ensureLoaded(virtual.end + LOAD_AHEAD);
   }, [virtual.end, rows.length, snapshot.status, snapshot.complete, store]);
 
-  // Back from a conversation: focus returns to its row (or the one that took its place).
   useEffect(() => {
     if (snapshot.status !== "ready") return;
     const id = takeReturnFocus(rows);
     if (id) api.focusRow(id);
   });
 
-  // Keyboard focus follows focusRow / moveFocus once the row is rendered.
   useEffect(() => {
     if (!behaviour.focusRequested || focusId === null) return;
     const el = [...(gridRef.current?.querySelectorAll<HTMLElement>("[data-row-id]") ?? [])].find(
@@ -496,7 +452,6 @@ function ListBody(props: ConversationListProps & { conversationView: boolean }) 
     [scope, username, presentation, query.matches, chipLabels, now, props.renderSubject],
   );
 
-  // The open row: the message shown alone, else the open conversation's newest row.
   const openRowId = useMemo(() => {
     const open = route.conversationId;
     if (!open) return null;
@@ -546,7 +501,6 @@ function ListBody(props: ConversationListProps & { conversationView: boolean }) 
     count > 0
       ? `${(virtual.first + 1).toLocaleString()}–${Math.min(Math.max(virtual.last, virtual.first + 1), count).toLocaleString()} of ${count.toLocaleString()}`
       : "";
-  // The copy counts what a row is, a conversation or a message.
   const noun = rowNoun(conversationView);
   const things = nounFor(2, noun);
   const announcement =

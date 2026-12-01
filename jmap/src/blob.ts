@@ -1,11 +1,3 @@
-// Blobs (RFC 8620 §6): upload with progress, download, and `cid:` resolution.
-//
-// Stalwart's download endpoint needs the Authorization header (a bare
-// `<img src>` gets 401), always answers `Content-Disposition: attachment;
-// filename="<name>"`, and uses the `{type}` variable (its `?accept=` query)
-// only as the response Content-Type. To show an inline image, `download()` it
-// and make an object URL.
-
 import { JmapLimitError, JmapProtocolError } from "./errors.js";
 import {
   assertOk,
@@ -21,28 +13,22 @@ import type { DownloadParams, Session } from "./session.js";
 import type { Id, UploadResponse } from "./types/core.js";
 import type { Email, EmailBodyPart } from "./types/mail.js";
 
-/** What can be uploaded. Typed arrays must be over a plain ArrayBuffer (fetch and XHR both refuse SharedArrayBuffer). */
 export type UploadBody = Blob | ArrayBuffer | Uint8Array<ArrayBuffer> | string;
 
 export interface UploadProgress {
-  /** Bytes sent so far. */
   loaded: number;
-  /** Bytes in total. */
   total: number;
 }
 
-/** One upload, as handed to a transport. */
 export interface UploadRequest {
   url: string;
   body: UploadBody;
   contentType: string;
-  /** The Authorization header value for this attempt. Do not keep it. */
   authorization: string;
   signal?: AbortSignal;
   onProgress?: (progress: UploadProgress) => void;
 }
 
-/** A transport's answer: the raw status and body. The client maps errors and runs the 401 hook. */
 export interface UploadResult {
   status: number;
   statusText?: string;
@@ -50,23 +36,16 @@ export interface UploadResult {
   contentType: string | null;
 }
 
-/**
- * Sends an upload. The default uses `fetch`, which cannot report upload
- * progress, so it reports 0% then 100%. The web app can pass an
- * XMLHttpRequest-based one for real progress.
- */
 export interface UploadTransport {
   send(request: UploadRequest): Promise<UploadResult>;
 }
 
-/** The size of an upload body in bytes. */
 export function bodySize(body: UploadBody): number {
   if (typeof body === "string") return new TextEncoder().encode(body).byteLength;
   if (body instanceof ArrayBuffer || ArrayBuffer.isView(body)) return body.byteLength;
   return body.size;
 }
 
-/** The default transport: one fetch, progress 0 → 100%. */
 export function fetchUploadTransport(fetchImpl: FetchLike): UploadTransport {
   return {
     async send(req) {
@@ -91,15 +70,12 @@ export function fetchUploadTransport(fetchImpl: FetchLike): UploadTransport {
 }
 
 export interface UploadOptions {
-  /** The blob's media type, sent as Content-Type. */
   type: string;
-  /** Defaults to the mail account. */
   accountId?: Id;
   signal?: AbortSignal;
   onProgress?: (progress: UploadProgress) => void;
 }
 
-/** What BlobMethods needs from the client. */
 export interface BlobDeps {
   ensureSession(signal?: AbortSignal): Promise<Session>;
   currentSession(): Session;
@@ -109,17 +85,12 @@ export interface BlobDeps {
   uploads: Limiter;
 }
 
-/** Upload and download. */
 export class BlobMethods {
   readonly #d: BlobDeps;
   constructor(deps: BlobDeps) {
     this.#d = deps;
   }
 
-  /**
-   * Upload a blob. Stays within `maxConcurrentUpload`, refuses bodies over
-   * `maxSizeUpload`, and runs the 401 hook like any request.
-   */
   async upload(body: UploadBody, options: UploadOptions): Promise<UploadResponse> {
     const session = await this.#d.ensureSession(options.signal);
     const size = bodySize(body);
@@ -156,12 +127,10 @@ export class BlobMethods {
     return parsed as UploadResponse;
   }
 
-  /** The download URL for a blob (needs a loaded session). Fetch it with `download()`; it needs Authorization. */
   downloadUrl(params: DownloadParams): string {
     return this.#d.currentSession().downloadUrlFor(params);
   }
 
-  /** Download a blob with Authorization. Turn it into an object URL or save it. @throws JmapHttpError on 404 etc. */
   async download(params: DownloadParams, options: { signal?: AbortSignal } = {}): Promise<Response> {
     const session = await this.#d.ensureSession(options.signal);
     const res = await authorizedFetch(this.#d.fetch, this.#d.auth, session.downloadUrlFor(params), {
@@ -170,7 +139,6 @@ export class BlobMethods {
     return assertOk(res);
   }
 
-  /** `cid` → download URL for every part of a message that has a Content-ID. */
   cidUrls(email: CidSource): Map<string, string> {
     const session = this.#d.currentSession();
     const out = new Map<string, string>();
@@ -179,15 +147,8 @@ export class BlobMethods {
   }
 }
 
-// ---- cid: resolution -------------------------------------------------------
-
-/** The parts of an Email the cid helpers read. Fetch `bodyStructure` (best) or `attachments`. */
 export type CidSource = Partial<Pick<Email, "bodyStructure" | "attachments" | "htmlBody">>;
 
-/**
- * The bare Content-ID: `<a@b>` → `a@b`, `cid:a%40b` → `a@b`. Compare cids
- * through this; HTML uses the URL form, MIME headers the bracketed one.
- */
 export function normalizeCid(value: string): string {
   let v = value.trim();
   if (/^cid:/i.test(v)) {
@@ -208,7 +169,6 @@ function walk(part: EmailBodyPart | null | undefined, visit: (p: EmailBodyPart) 
   for (const sub of part.subParts ?? []) walk(sub, visit);
 }
 
-/** Every part with a Content-ID and a blob, keyed by bare cid. The first part wins on duplicates. */
 export function cidParts(email: CidSource): Map<string, EmailBodyPart> {
   const out = new Map<string, EmailBodyPart>();
   const add = (p: EmailBodyPart): void => {
@@ -222,7 +182,6 @@ export function cidParts(email: CidSource): Map<string, EmailBodyPart> {
   return out;
 }
 
-/** `cid` → download parameters (blobId, name, type), for `download()` or `downloadUrl()`. */
 export function cidDownloads(email: CidSource): Map<string, DownloadParams> {
   const out = new Map<string, DownloadParams>();
   for (const [cid, part] of cidParts(email)) {
@@ -231,7 +190,6 @@ export function cidDownloads(email: CidSource): Map<string, DownloadParams> {
   return out;
 }
 
-/** Look up one `cid:` URL (as found in HTML) in a message. */
 export function resolveCid(email: CidSource, url: string): DownloadParams | undefined {
   return cidDownloads(email).get(normalizeCid(url));
 }

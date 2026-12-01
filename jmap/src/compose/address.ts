@@ -1,15 +1,9 @@
-// Email addresses as people type and paste them: "Bob Baker <bob@x.test>,
-// carol@x.test; "Smith, Jo" <jo@x.test>". Parsing, validating, formatting and
-// comparing. Pure.
-
 import type { EmailAddress } from "../types/mail.js";
 
-/** One address from a typed or pasted list. `valid` is false when `email` is not a usable address. */
 export interface ParsedAddress {
   name: string | null;
   email: string;
   valid: boolean;
-  /** The text it came from, trimmed: what an invalid chip shows. */
   raw: string;
 }
 
@@ -20,7 +14,6 @@ const LOCAL = /^[\p{L}\p{N}!#$%&'*+/=?^_`{|}~-]+(?:\.[\p{L}\p{N}!#$%&'*+/=?^_`{|
 const LABEL = /^[\p{L}\p{N}](?:[\p{L}\p{N}-]{0,61}[\p{L}\p{N}])?$/u;
 const TLD = /^(?:[\p{L}]{2,63}|xn--[a-z0-9-]{1,59})$/iu;
 
-/** True when `email` is a plain address Postern will send to (`local@domain.tld`). */
 export function isValidEmail(email: string): boolean {
   if (email.length > 254) return false;
   const at = email.lastIndexOf("@");
@@ -34,7 +27,6 @@ export function isValidEmail(email: string): boolean {
   return TLD.test(labels[labels.length - 1] as string);
 }
 
-/** Split a list on commas, semicolons and line breaks, but not inside "quotes" or <angle brackets>. */
 export function splitAddressList(input: string): string[] {
   const out: string[] = [];
   let current = "";
@@ -67,7 +59,6 @@ function unquote(name: string): string {
   return n.replace(/\s+/g, " ").trim();
 }
 
-/** One address: `Name <a@b>`, `"Name" <a@b>`, `<a@b>`, `a@b`, `a@b (Name)`, `mailto:a@b`. */
 export function parseAddress(text: string): ParsedAddress {
   const raw = text.trim();
   let name: string | null = null;
@@ -87,22 +78,18 @@ export function parseAddress(text: string): ParsedAddress {
   return { name, email, valid: isValidEmail(email), raw };
 }
 
-/** Every address in a typed or pasted list, in order, invalid ones included (marked). */
 export function parseAddressList(input: string): ParsedAddress[] {
   return splitAddressList(input).map(parseAddress);
 }
 
-/** The comparable form of an address: trimmed and lower-cased. */
 export function addressKey(email: string): string {
   return email.trim().toLowerCase();
 }
 
-/** Same mailbox, ignoring case. */
 export function sameAddress(a: string, b: string): boolean {
   return addressKey(a) === addressKey(b);
 }
 
-/** Drop repeats (first one wins, case-insensitive) and any address in `exclude`. */
 export function dedupeAddresses(list: readonly EmailAddress[], exclude: Iterable<string> = []): EmailAddress[] {
   const seen = new Set<string>();
   for (const e of exclude) seen.add(addressKey(e));
@@ -118,7 +105,6 @@ export function dedupeAddresses(list: readonly EmailAddress[], exclude: Iterable
 
 const NEEDS_QUOTES = /[()<>[\]:;@\\,."]/;
 
-/** `Bob Baker <bob@x.test>`, quoting the name when it needs it; the bare address when there is no name. */
 export function formatAddress(address: EmailAddress): string {
   const name = address.name?.trim();
   if (!name) return address.email;

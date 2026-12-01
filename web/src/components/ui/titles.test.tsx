@@ -1,6 +1,4 @@
 // @vitest-environment jsdom
-// Every dialog in the app is named by its Title (base-ui rule 12): each of the
-// eight sites is rendered and found by role and name.
 
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -15,7 +13,6 @@ import { KeysProvider, useHelpSheet } from "../../keys/helpSheet";
 import { SnoozeDialog } from "../../snooze/SnoozeMenu";
 import { ConfirmDialog } from "./ConfirmDialog";
 
-// The two viewers fetch through the client: a request that never answers is enough here.
 vi.mock("../../auth", () => ({
   useJmap: () => ({ blob: { download: () => new Promise(() => undefined) } }),
 }));

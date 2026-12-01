@@ -1,14 +1,3 @@
-/**
- * `@postern/jmap`: the only code in Postern that speaks JMAP. A typed client
- * for Stalwart: sign-in and in-memory tokens, session and URL rebasing, batched requests with
- * back-references, the mail, submission, sieve, quota, push and contacts
- * methods, blobs, a state cache, and a fetch-based push reader.
- *
- * Plain TypeScript: no React, no DOM.
- *
- * @packageDocumentation
- */
-
 export { JmapClient, type JmapClientOptions } from "./client.js";
 export type { AuthProvider, FetchLike } from "./http.js";
 export { Session, DEFAULT_LIMITS, type DownloadParams, type EventSourceParams } from "./session.js";

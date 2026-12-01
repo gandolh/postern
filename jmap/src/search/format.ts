@@ -1,12 +1,10 @@
 import type { AdvancedSearchFields } from "./types.js";
 
-/** `value` as one operator argument: quoted when it has spaces or brackets. */
 function arg(value: string): string {
   const v = value.trim().replace(/"/g, "");
   return /[\s(){}]/.test(v) ? `"${v}"` : v;
 }
 
-/** Splits free text into words and "quoted phrases", dropping stray quotes. */
 function pieces(text: string): string[] {
   return [...text.matchAll(/"([^"]*)"|(\S+)/g)]
     .map((m) => (m[1] !== undefined ? (m[1].trim() ? `"${m[1].trim()}"` : "") : (m[2] ?? "").replace(/"/g, "")))
@@ -17,11 +15,6 @@ function ymd(date: Date): string {
   return `${date.getUTCFullYear()}/${String(date.getUTCMonth() + 1).padStart(2, "0")}/${String(date.getUTCDate()).padStart(2, "0")}`;
 }
 
-/**
- * The Advanced search form as a search string, in Gmail's operators.
- * `parseSearch` reads back what this writes. Empty fields write nothing.
- * "Within N days of D": `after:` D-N, `before:` D+N+1 (the day after the last day).
- */
 export function formatSearch(fields: AdvancedSearchFields): string {
   const out: string[] = [];
   const text = (name: string, value: string | undefined): void => {

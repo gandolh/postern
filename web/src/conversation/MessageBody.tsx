@@ -1,7 +1,3 @@
-// A message's body: HTML in the sandboxed frame (MessageFrame), plain text
-// as React text with links; the "Images are not displayed" bar; the link
-// warnings; the "…" that shows and hides the trailing quote.
-
 import { ImageOff, ShieldAlert } from "lucide-react";
 import { useMemo, useState } from "react";
 import { formatSize } from "../attachments/kind";
@@ -13,16 +9,13 @@ import { MessageFrame } from "./MessageFrame";
 
 export interface MessageBodyProps {
   state: BodyState | undefined;
-  /** The real From address, for "Always display images from …". */
   senderAddress: string | null;
   senderName: string;
   theme: "light" | "dark";
-  /** Remote images restored for this message (Display images, or the sender is on the list). */
   allowRemote: boolean;
   onDisplayImages: () => void;
   onAlwaysDisplayImages: (() => void) | null;
   onShowOriginal: () => void;
-  /** Fetch the inline images left out by the per-message budget. */
   onLoadInlineImages: () => void;
 }
 
@@ -144,7 +137,6 @@ function HtmlBody({
     () => sanitizeMessageHtml(body.html, { allowRemote, cidUrls: body.cidUrls }),
     [body, allowRemote],
   );
-  // Whether anything was blocked is a property of the blocked rendering, so ask it even when showing.
   const blocked = useMemo(() => (allowRemote ? 0 : clean.blockedRemote), [allowRemote, clean]);
 
   return (

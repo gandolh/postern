@@ -1,7 +1,3 @@
-// Desktop notifications. For the settings page:
-//   useDesktopNotifications() / getDesktopNotifications / setDesktopNotifications / subscribeDesktopNotifications
-// For the Web Push: NewMailDetector + notifyNewMail's wording rules (sender, subject, no body).
-
 export {
   getDesktopNotifications,
   notificationPermission,

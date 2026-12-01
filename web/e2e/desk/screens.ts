@@ -1,16 +1,11 @@
-// One table of screens, shared by the shots, the focus-ring, the reduced-motion and the 390-overflow specs.
-
 import type { Page } from "@playwright/test";
 import type { Desk } from "./stub.ts";
 
 export interface Screen {
   name: string;
   hash: string | ((desk: Desk) => string);
-  /** Waits until the screen has drawn. */
   ready: (page: Page) => Promise<void>;
-  /** Then does something to reach the state (opens a window, a menu). */
   after?: (page: Page) => Promise<void>;
-  /** Drawn on the board: shot and compared with its twin. */
   drawn?: boolean;
 }
 

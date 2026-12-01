@@ -1,12 +1,3 @@
-// What later briefs import from the shell. Shell itself is imported by App
-// from ./shell/Shell, so importing this never pulls the whole shell in.
-//
-//   router    Route, parseRoute, formatRoute, useRoute, navigate, withConversation, ...
-//   toast     useToast().show({ message, action?, duration? })
-//   status    <TopBarStatus> (live updates' "Reconnecting…")
-//   states    <EmptyState>, <ListSkeleton>, <ConnectionLost>, emptyLabelMessage, useOnline
-//   controls  <IconButton>, <PosternMark>
-
 export * from "./router";
 export {
   useToast,

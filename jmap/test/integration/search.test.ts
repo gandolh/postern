@@ -1,7 +1,3 @@
-// Read-only: the filter parseSearch builds returns what Email/query returns
-// for the same filter written by hand, and Stalwart honours every condition
-// the parser emits.
-
 import { beforeAll, describe, expect, it } from "vitest";
 import {
   createLabelResolver,

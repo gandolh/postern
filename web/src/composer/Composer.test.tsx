@@ -1,6 +1,4 @@
 // @vitest-environment jsdom
-// The composer window as a person uses it: chips (valid and invalid), the
-// checks before sending (an invalid address, the "attached" warning), Ctrl+Enter.
 
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -53,7 +51,6 @@ async function renderComposer(options: { maxDelayedSend?: number } = {}) {
   return { user, window };
 }
 
-/** Type into the contentEditable body (jsdom has no editing): put text in, fire input. */
 function write(window: HTMLElement, text: string) {
   const body = within(window).getByRole("textbox", { name: "Message body" });
   const line = document.createElement("div");
@@ -82,7 +79,6 @@ describe("the composer window", () => {
         .map((li) => li.textContent),
     ).toEqual(["bob@postern.test", "Carol", "not-an-address (not a valid email address)", ""]);
     expect(to.getAttribute("aria-invalid")).toBe("true");
-    // Backspace takes the last chip back into the box to fix it.
     await user.type(to, "{Backspace}");
     expect((to as HTMLInputElement).value).toBe("not-an-address");
   });
@@ -91,7 +87,6 @@ describe("the composer window", () => {
     const { user, window } = await renderComposer();
     const to = within(window).getByRole("combobox", { name: "To" });
     const chips = within(window).getByRole("list", { name: "To recipients" });
-    // Only the text box's own item: no chip yet.
     const count = () => within(chips).getAllByRole("listitem").length;
     await user.type(to, "bob@postern.test");
     fireEvent.keyDown(to, { key: "Enter", isComposing: true });
@@ -123,7 +118,6 @@ describe("the composer window", () => {
     const { user, window } = await renderComposer();
     await user.type(within(window).getByRole("textbox", { name: "Subject" }), "Lunch");
     write(window, "Noon?");
-    // The address is still being typed when Ctrl+Enter comes: it is taken, then sent.
     await user.type(within(window).getByRole("combobox", { name: "To" }), "bob@postern.test");
     await user.keyboard("{Control>}{Enter}{/Control}");
     await screen.findByText("Message sent.");
@@ -141,7 +135,6 @@ describe("the composer window", () => {
     expect(within(window).queryByRole("button", { name: "More send options" })).toBeNull();
   });
 
-  // Many steps of user input: more than the default 5 s on a loaded machine.
   it(
     "schedules from the menu beside Send: a preset, or a picked date and time, after the same checks",
     { timeout: 20_000 },
@@ -151,7 +144,6 @@ describe("the composer window", () => {
       await user.click(await screen.findByRole("menuitem", { name: "Schedule send" }));
       let dialog = await screen.findByRole("dialog", { name: "Schedule send" });
       await user.click(within(dialog).getByRole("button", { name: /^Tomorrow morning/ }));
-      // No recipient yet: the check Send makes stops it, and nothing is submitted.
       expect(within(window).getByRole("alert").textContent).toBe("Add at least one recipient.");
       expect(server.submissions).toHaveLength(0);
 
@@ -194,7 +186,6 @@ describe("the composer window", () => {
     write(window, "Bye");
     await user.keyboard("{Control>}{Enter}{/Control}");
     await screen.findByText("Message sent.");
-    // A second message, typed but not autosaved yet.
     await user.click(screen.getByRole("button", { name: "Compose" }));
     const second = await screen.findByRole("dialog", { name: "New Message" });
     await user.type(within(second).getByRole("textbox", { name: "Subject" }), "Unsaved");

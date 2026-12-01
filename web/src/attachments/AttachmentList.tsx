@@ -1,10 +1,3 @@
-// A message's attachments as chips: name, type, size; preview for raster
-// images (a sandboxed frame) and PDFs (a new tab); download for everything.
-// HTML, SVG and other active documents are download-only and say so, and a
-// double extension (invoice.pdf.html) or a name using bidi characters to
-// reverse itself ("Invoice_\u202Efdp.exe") is called out. Names are shown in
-// <bdi> with those characters taken out, so they read as they really are.
-
 import { useJmap } from "../auth";
 import type { EmailBodyPart, Id } from "@postern/jmap";
 import { AlertTriangle, Download, Eye, File, FileCode, FileImage, FileText } from "lucide-react";
@@ -25,17 +18,13 @@ import {
 } from "./kind";
 
 export interface AttachmentListProps {
-  /** The message's attachments (JMAP `attachments`). */
   parts: readonly EmailBodyPart[];
-  /** Content-IDs already shown inline in the body: those parts are not listed. */
   inlineCids?: ReadonlySet<string>;
-  /** For the list's accessible name: "Attachments from Bob". */
   label?: string;
 }
 
 const ICONS = { image: FileImage, pdf: FileText, active: FileCode, other: File } as const;
 
-/** Why a chip warns, or null. Exported for tests. */
 export function attachmentWarning(
   part: Pick<EmailBodyPart, "name" | "type">,
   kind: AttachmentKind = attachmentKind(part.type, part.name),
@@ -49,14 +38,12 @@ export function attachmentWarning(
   return null;
 }
 
-/** Images and PDFs preview, unless the chip warns or an image is past MAX_PREVIEW_BYTES (download it instead). */
 export function canPreview(part: Pick<EmailBodyPart, "size">, kind: AttachmentKind, warning: string | null): boolean {
   if (warning !== null) return false;
   if (kind === "image") return part.size <= MAX_PREVIEW_BYTES;
   return kind === "pdf";
 }
 
-/** The parts worth a chip: real attachments, not the inline images already in the body. */
 export function listedAttachments(parts: readonly EmailBodyPart[], inlineCids?: ReadonlySet<string>): EmailBodyPart[] {
   return parts.filter((p) => {
     if (!p.blobId) return false;

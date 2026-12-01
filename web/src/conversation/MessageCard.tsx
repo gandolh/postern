@@ -1,7 +1,3 @@
-// One message of the conversation: a single line when collapsed (sender,
-// snippet, date), or open (sender name AND address, recipients, the details
-// dropdown, date, star, reply and a menu; the body; the attachments).
-
 import { AlertTriangle, ChevronDown, CornerUpLeft, CornerUpRight, MoreVertical, ReplyAll, Star } from "lucide-react";
 import { useId, useState } from "react";
 import { FLAGGED, SEEN } from "../actions/conversation";
@@ -28,9 +24,7 @@ export interface MessageCardActions {
   markUnreadFromHere: () => void;
   trash: () => void;
   reportSpam: () => void;
-  /** Open the filter editor with this sender. */
   filterLike: () => void;
-  /** Block (or unblock, when `senderBlocked`) the sender. */
   block: () => void;
   showOriginal: () => void;
   displayImages: () => void;
@@ -41,15 +35,12 @@ export interface MessageCardActions {
 export interface MessageCardProps {
   message: ConvMessage;
   expanded: boolean;
-  /** The newest message shown: it carries the Reply / Reply all / Forward buttons. */
   last: boolean;
   me: string;
   body: BodyState | undefined;
   theme: "light" | "dark";
   allowRemote: boolean;
-  /** Spam and Trash have no "Report spam" for a message. */
   canReportSpam: boolean;
-  /** The sender is on the blocked list (the menu offers Unblock). */
   senderBlocked?: boolean;
   actions: MessageCardActions;
   onFocusCard: () => void;
@@ -69,7 +60,6 @@ function cardDate(iso: string): string {
   }).format(date);
 }
 
-/** "to me, Bob, Carol", each name isolated so a name's bidi characters cannot reorder the others. */
 function Recipients({ to, cc, me }: { to: ConvMessage["to"]; cc: ConvMessage["cc"]; me: string }) {
   const names = recipientNames(to, cc, me);
   if (names.length === 0) return <span>to undisclosed recipients</span>;
@@ -272,7 +262,6 @@ export function MessageCard({
           />
         </div>
       </header>
-      {/* A calendar invite's card, from parsed text only; the body below is untouched. */}
       <InviteCard
         messageId={message.id}
         messageIdHeader={message.messageId}

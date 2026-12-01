@@ -1,7 +1,3 @@
-// "Delete forever?": a modal confirmation (Base UI's AlertDialog, through
-// components/ui/Modal), the only confirmation the list asks for (Gmail asks before
-// deleting from Trash or Spam for good). Cancel takes focus first.
-
 import { useState } from "react";
 import { Modal } from "./Modal";
 import { Button } from "./Button";
@@ -10,14 +6,8 @@ export interface ConfirmDialogProps {
   title: string;
   body: string;
   confirmLabel: string;
-  /**
-   * Runs when the confirm button is pressed. Returning a promise keeps the
-   * dialog up until it settles: both buttons are disabled, Escape does nothing
-   * and the confirm button says `pendingLabel`. Whoever called closes it.
-   */
   onConfirm: () => void | Promise<unknown>;
   onCancel: () => void;
-  /** The confirm button's text while `onConfirm`'s promise runs. */
   pendingLabel?: string;
 }
 

@@ -1,7 +1,4 @@
 // @vitest-environment jsdom
-// Paste is untrusted: whatever arrives on the clipboard (or in a draft from
-// the server) must come out of sanitizeForEditor with nothing that can run,
-// load, submit or position itself, before it reaches the editor (the app's DOM).
 
 import { describe, expect, it } from "vitest";
 import { HOSTILE_FIXTURES } from "../../render/hostileFixtures";
@@ -17,7 +14,6 @@ function holder(fragment: DocumentFragment): HTMLDivElement {
   return div;
 }
 
-/** Every element and attribute left, as "tag[attr,attr]". */
 function shape(root: Element): string[] {
   return Array.from(
     root.querySelectorAll("*"),
@@ -89,7 +85,6 @@ describe("pasted HTML", () => {
     expect(root.querySelector("[class]")).toBeNull();
     expect(root.querySelector(`[${CID_ATTR}]`)).toBeNull();
     expect(root.querySelector("[id]")).toBeNull();
-    // What the user pasted counts as their own text.
     expect(serializeEditor(root).ownText).toBe("q\n-- \nMallory");
   });
 

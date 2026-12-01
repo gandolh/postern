@@ -1,9 +1,3 @@
-// The composer's rich-text editor: a contentEditable region with Postern's
-// own formatting (./format.ts), its own undo stack (./history.ts), and every
-// way HTML can arrive (paste, drop, draft, signature, quote) going through
-// ./sanitize.ts first. The editor's DOM is the app's DOM: nothing reaches it
-// any other way.
-
 import {
   Bold,
   Italic,
@@ -57,15 +51,11 @@ import { Input } from "../../components/ui/Input";
 
 export interface EditorProps {
   session: ComposeSession;
-  /** Bumped by the session when it replaces the body (a draft loaded, plain text turned rich): the editor reloads. */
   revision: number;
   label: string;
   showToolbar: boolean;
-  /** Where the toolbar sits (the window's footer area). */
   toolbarId?: string;
-  /** Files dropped on the body: attach them. */
   onAttach(files: File[]): void;
-  /** Shown between the text and the formatting bar (the trimmed-content button, the attachments). */
   children?: ReactNode;
 }
 
@@ -79,7 +69,6 @@ interface LinkDraft {
   error: string | null;
 }
 
-/** Where a drop landed, as a collapsed range (Chrome's caretRangeFromPoint, or the standard caretPositionFromPoint). */
 function rangeFromPoint(x: number, y: number): Range | null {
   const doc = document as Document & {
     caretRangeFromPoint?: (x: number, y: number) => Range | null;
@@ -96,7 +85,6 @@ function rangeFromPoint(x: number, y: number): Range | null {
   return doc.caretRangeFromPoint?.(x, y) ?? null;
 }
 
-/** Plain text as nodes for the current line: text runs split by <br>. */
 function textNodes(text: string): DocumentFragment {
   const fragment = document.createDocumentFragment();
   text
@@ -113,7 +101,6 @@ export function Editor({ session, revision, label, showToolbar, toolbarId, onAtt
   const rootRef = useRef<HTMLDivElement>(null);
   const historyRef = useRef<EditorHistory | null>(null);
   const linkTextRef = useRef<HTMLInputElement>(null);
-  // This editor instance, as the session knows it (see session.bodyForEditor).
   const [owner] = useState(() => ({}));
   const [formats, setFormats] = useState<ActiveFormats>(NO_FORMATS);
   const [link, setLink] = useState<LinkDraft | null>(null);
@@ -137,19 +124,15 @@ export function Editor({ session, revision, label, showToolbar, toolbarId, onAtt
     refreshFormats();
   }, [session, refreshFormats]);
 
-  // Load the body on mount, and when the session replaces it (a draft opened, plain text turned rich, undo send).
   useLayoutEffect(() => {
     const root = rootRef.current;
     if (!root) return;
-    // On a remount the window's previous editor may still hold newer text than `html`.
     const body = session.bodyForEditor(owner);
     root.replaceChildren(sanitizeForEditor(body, { mode: "load", cidUrls: session.cidUrls() }).fragment);
     history()?.reset();
-    // Only when the content is replaced, not on every keystroke.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [revision]);
 
-  // The session reads the body through this bridge while the editor is mounted.
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
@@ -183,7 +166,6 @@ export function Editor({ session, revision, label, showToolbar, toolbarId, onAtt
     return () => session.unbindEditor(bridge);
   }, [session, history, owner]);
 
-  // The browser's own undo and formatting inputs: Postern's history and formatting instead.
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
@@ -215,7 +197,6 @@ export function Editor({ session, revision, label, showToolbar, toolbarId, onAtt
         type === "insertFromPasteAsQuotation" ||
         type === "insertFromYank"
       ) {
-        // Paste and drop are handled (and sanitised) by their own events; never let the browser insert HTML.
         event.preventDefault();
         return;
       }
@@ -232,7 +213,6 @@ export function Editor({ session, revision, label, showToolbar, toolbarId, onAtt
       root.removeEventListener("beforeinput", onBeforeInput);
       document.removeEventListener("selectionchange", onSelection);
     };
-    // applyMark is stable enough: it reads refs only.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [history, changed, refreshFormats]);
 
@@ -313,7 +293,6 @@ export function Editor({ session, revision, label, showToolbar, toolbarId, onAtt
     return img;
   }
 
-  /** Pasted or dropped HTML: sanitised (paste profile), its data: images uploaded as inline parts. */
   function insertHtml(range: Range, html: string, images: readonly File[]): boolean {
     const clean = sanitizeForEditor(html, { mode: "paste" });
     const hasText = (clean.fragment.textContent ?? "").trim() !== "";
@@ -358,7 +337,6 @@ export function Editor({ session, revision, label, showToolbar, toolbarId, onAtt
     const data = event.dataTransfer;
     event.preventDefault();
     if (data.types.includes("Files")) {
-      // Files dropped on the body are attachments (pasted images go inline).
       event.stopPropagation();
       onAttach(Array.from(data.files));
       return;

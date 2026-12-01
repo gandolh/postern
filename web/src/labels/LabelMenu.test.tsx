@@ -1,6 +1,4 @@
 // @vitest-environment jsdom
-// The label menu over the fake JMAP server: checkboxes with the indeterminate
-// state, applying and removing, search, "Create new", and Move to.
 
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -24,7 +22,6 @@ async function renderMenu(
     mailboxes: [...MAILBOXES, { id: "j", name: "Receipts", role: null, parentId: null }],
     emails,
   });
-  // The fake has no Mailbox/changes: have the store reload every mailbox instead.
   mail.failWith = (name) => (name === "Mailbox/changes" ? ["error", { type: "cannotCalculateChanges" }] : undefined);
   const client = await mail.connect();
   const labels = new LabelsStore(client, () => "A");
@@ -70,7 +67,6 @@ describe("Labels (apply and remove)", () => {
     const work = await screen.findByRole<HTMLInputElement>("checkbox", { name: /Work/ });
     expect(work.indeterminate).toBe(true);
     expect(screen.getByRole<HTMLInputElement>("checkbox", { name: /Receipts/ }).checked).toBe(false);
-    // Only user labels: no Inbox, Trash...
     expect(screen.queryByRole("checkbox", { name: /Inbox/ })).toBeNull();
   });
 
@@ -118,7 +114,6 @@ describe("Labels (apply and remove)", () => {
     await user.type(search, "rec");
     fireEvent.keyDown(search, { key: "Enter", isComposing: true });
     fireEvent.keyDown(search, { key: "Enter", keyCode: 229 });
-    // Give a wrongly started apply time to reach the fake server.
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(boxes(mail, "1")).toEqual(["a", "i"]);
     expect(boxes(mail, "2")).toEqual(["a"]);
@@ -161,7 +156,6 @@ describe("Move to", () => {
     const onDone = vi.fn();
     const { mail, user } = await renderMenu(two(), { mode: "move", onDone });
     await user.click(screen.getByRole("button", { name: "Move to" }));
-    // Not offered: where you already are.
     expect(screen.queryByRole("menuitem", { name: "Inbox" })).toBeNull();
     expect(screen.getByRole("menuitem", { name: "Trash" })).toBeTruthy();
     await user.click(await screen.findByRole("menuitem", { name: "Receipts" }));

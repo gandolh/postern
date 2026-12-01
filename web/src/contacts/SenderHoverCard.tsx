@@ -1,10 +1,3 @@
-// The card a sender's name opens: name, address, "Add to contacts", "Email",
-// "Search mail from". It opens when the pointer rests on the sender and when
-// keyboard focus lands on it; Escape closes it, and it stays open while focus
-// is inside it (it sits right after the sender in tab order).
-//
-//   <SenderHoverCard address={from}> …the sender's heading… </SenderHoverCard>
-
 import type { EmailAddress } from "@postern/jmap";
 import { Mail, Search, UserPlus } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState, type FocusEvent, type ReactNode } from "react";
@@ -18,12 +11,10 @@ import { useToast } from "../components/ui/Toast";
 import { contactsDirectory, useContactsSnapshot } from "./directory";
 import { Button } from "../components/ui/Button";
 
-/** How long the pointer must rest before the card opens, and how long it may be away before it closes. */
 export const OPEN_DELAY_MS = 250;
 export const CLOSE_DELAY_MS = 200;
 
 export interface SenderHoverCardProps {
-  /** The sender. Nothing is shown (and nothing wraps) without one. */
   address: EmailAddress | null;
   children: ReactNode;
 }
@@ -68,8 +59,6 @@ export function SenderHoverCard({ address, children }: SenderHoverCardProps) {
 function HoverCardBody({ id, address, close }: { id: string; address: EmailAddress; close: () => void }) {
   const client = useJmap();
   const directory = useMemo(() => contactsDirectory(client), [client]);
-  // The snapshot re-renders this card when the directory changes, so the
-  // lookup below always reads the current cards.
   const { status } = useContactsSnapshot(directory);
   const compose = useCompose();
   const toast = useToast();
@@ -101,7 +90,6 @@ function HoverCardBody({ id, address, close }: { id: string; address: EmailAddre
         },
       });
     } catch (e) {
-      // Session trouble is the sign-in layer's to show.
       if (!isQuietError(e)) {
         toast.show({
           message: e instanceof Error ? `Could not add the contact: ${e.message}` : "Could not add the contact",

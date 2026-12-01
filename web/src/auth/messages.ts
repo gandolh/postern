@@ -1,7 +1,3 @@
-// What the sign-in screens say when something goes wrong. Stalwart answers a
-// wrong password, an unknown address and a disabled account the same way, so
-// one message has to cover all three.
-
 import { JmapNetworkError, SignInError } from "@postern/jmap";
 
 export type SignInStep = "password" | "code";
@@ -27,7 +23,6 @@ export function signInErrorMessage(err: unknown, step: SignInStep): string {
   return "Something went wrong while signing in. Try again.";
 }
 
-/** True when the answer means the typed secret was wrong, so the field should be cleared. */
 export function isRejected(err: unknown): boolean {
   return err instanceof SignInError && err.reason === "rejected";
 }

@@ -1,6 +1,3 @@
-// "Now", to the minute, for the list's dates ("14:05" today, "Oct 9" after
-// midnight). One timer for every list on screen.
-
 import { useSyncExternalStore } from "react";
 
 let now = new Date();
@@ -29,7 +26,6 @@ function subscribe(listener: () => void): () => void {
 
 const getNow = () => now;
 
-/** The current time, updated each minute while something on screen uses it. */
 export function useMinuteClock(): Date {
   return useSyncExternalStore(subscribe, getNow, getNow);
 }

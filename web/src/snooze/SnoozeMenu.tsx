@@ -1,9 +1,3 @@
-// The toolbar's Snooze button: Gmail's choices with their times,
-// "Pick date and time", and Unsnooze when the selection is snoozed. The menu
-// says once that snoozed mail comes back when Postern is open (the owner's
-// call: it runs in the browser). A choice runs once focus is back on the
-// button, so the date dialog returns focus there.
-
 import { Clock } from "lucide-react";
 import { useId, useMemo, useRef, useState } from "react";
 import { Menu } from "../components/ui/Menu";
@@ -17,7 +11,6 @@ export const SNOOZE_HELP = "Snoozed mail comes back when Postern is open.";
 
 export interface SnoozeMenuProps {
   onSnooze: (at: Date) => void;
-  /** Shown when something selected is snoozed. */
   onUnsnooze?: () => void;
   now?: () => Date;
 }
@@ -27,7 +20,6 @@ export function SnoozeMenu({ onSnooze, onUnsnooze, now = () => new Date() }: Sno
   const [picking, setPicking] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const chosen = useRef<(() => void) | null>(null);
-  // The times are worked out when the menu opens.
   const [openedAt, setOpenedAt] = useState(now);
   const presets = useMemo(() => snoozePresets(openedAt), [openedAt]);
   const helpId = useId();

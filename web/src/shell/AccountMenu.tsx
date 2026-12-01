@@ -1,6 +1,3 @@
-// The account button at the end of the top bar, and its card (a Base UI
-// popover): who is signed in, the link to Stalwart's account page, and Sign out.
-
 import { ExternalLink, LogOut } from "lucide-react";
 import { Popover } from "../components/ui/Popover";
 import { useRef, useState } from "react";
@@ -22,8 +19,6 @@ export function AccountMenu() {
   const name = account.name ?? account.username;
   const initial = initialOf(name);
 
-  // A Base UI popover: focus moves in on open and back on Escape, and a press
-  // outside closes it. Focus leaving it (Tab past Sign out) closes it too.
   return (
     <div className="relative ml-1">
       <Popover.Root open={open} onOpenChange={setOpen}>

@@ -1,25 +1,3 @@
-// The only way HTML enters the composer's editor. The editor is a
-// contentEditable inside the app's own DOM, so whatever lands in it runs with
-// Postern's origin: pasted HTML, a draft reopened from the server, a
-// signature, a quote. Everything goes through `sanitizeForEditor`, a strict
-// allow-list on its own DOMPurify instance (not the conversation view's, whose hooks serve
-// the message frames), parsed in an inert document and imported into the
-// page only once clean.
-//
-// Kept: simple text structure (div, p, br, headings, lists, blockquote, pre,
-// code, tables), inline formatting (b, i, u, s, sub, sup), links (http,
-// https and mailto only) and images whose source Postern controls.
-// Dropped: scripts and every element that can run, load or submit anything;
-// event handlers; ids; style (bold, italic and underline written as CSS are
-// turned into tags first, so pasting from a word processor keeps them); any
-// class but the quote and signature markers; remote images (an editor image
-// is either the user's own pasted bytes or a part of the draft).
-//
-//   mode "paste": pasted or dropped HTML. data: raster images survive, marked for upload
-//                 (they become cid: parts); no class survives (no fake quote or signature)
-//   mode "load":  the composer's own HTML (a draft, a signature, a quote): cid: images map to
-//                 object URLs through `cidUrls`, the quote and signature classes stay
-
 import createDOMPurify, { type Config, type DOMPurify, type UponSanitizeAttributeHookEvent } from "dompurify";
 import { safeLinkUrl } from "../../render/urls";
 
@@ -27,27 +5,21 @@ export type SanitizeMode = "paste" | "load";
 
 export interface EditorSanitizeOptions {
   mode: SanitizeMode;
-  /** load: bare Content-ID (lower-case) → object URL of the draft's inline image. */
   cidUrls?: ReadonlyMap<string, string>;
 }
 
-/** A pasted image that still has to be uploaded (mode "paste"). Its <img> is in the fragment. */
 export interface PendingImage {
   img: HTMLImageElement;
   dataUrl: string;
 }
 
 export interface EditorFragment {
-  /** Clean nodes, owned by the page's document, ready to insert. */
   fragment: DocumentFragment;
-  /** Pasted data: images, to upload and turn into cid: parts. */
   pending: PendingImage[];
 }
 
-/** Attribute naming the Content-ID of an image in the editor. Set only by this module and the composer. */
 export const CID_ATTR = "data-postern-cid";
 
-/** Class tokens that survive: Gmail's and Postern's quote and signature markers. */
 export const KEPT_CLASSES = new Set([
   "gmail_quote",
   "gmail_attr",
@@ -140,19 +112,14 @@ function onAttribute(node: Element, data: UponSanitizeAttributeHookEvent): void 
         // keep as written
       }
       cid = cid.replace(/^<|>$/g, "").toLowerCase();
-      // Kept as cid: here (DOMPurify's own URL check refuses blob:); swapped for the object URL below.
       if (options.cidUrls?.has(cid)) data.attrValue = `cid:${cid}`;
       else data.keepAttr = false;
     } else {
-      // Remote, relative, blob:, anything else: never loaded from the editor.
       data.keepAttr = false;
     }
     return;
   }
   if (name === "class") {
-    // Quote and signature markers are Postern's own, kept only on what the
-    // composer wrote (a draft, a signature, a quote): pasted or dropped HTML
-    // cannot pass its text off as a quote or a signature.
     if (options.mode === "paste") {
       data.keepAttr = false;
       return;
@@ -167,7 +134,6 @@ function onAttribute(node: Element, data: UponSanitizeAttributeHookEvent): void 
     return;
   }
   if (name === "start" && !/^\d{1,6}$/.test(value.trim())) data.keepAttr = false;
-  // style is read once below (bold, italic, underline) and then removed.
 }
 
 function getPurifier(): DOMPurify {
@@ -183,7 +149,6 @@ const ITALIC = /font-style\s*:\s*(?:italic|oblique)\b/i;
 const UNDERLINE = /text-decoration(?:-line)?\s*:[^;]*\bunderline\b/i;
 const STRIKE = /text-decoration(?:-line)?\s*:[^;]*\bline-through\b/i;
 
-/** Turn CSS bold/italic/underline/strike into tags, then drop every style attribute. */
 function styleToTags(root: DocumentFragment): void {
   const doc = root.ownerDocument;
   for (const el of Array.from(root.querySelectorAll("[style]"))) {
@@ -227,12 +192,6 @@ const BLOCKISH = new Set([
   "CAPTION",
 ]);
 
-/**
- * HTML collapses its source whitespace; the editor keeps whitespace as typed
- * (pre-wrap). So collapse it here, as a browser would render it: runs of
- * spaces and line breaks become one space, and whitespace-only text between
- * blocks goes. <pre> keeps its own.
- */
 function collapseWhitespace(root: DocumentFragment): void {
   const doc = root.ownerDocument;
   const walker = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT);
@@ -260,7 +219,6 @@ function collapseWhitespace(root: DocumentFragment): void {
   }
 }
 
-/** Unwrap spans that carry nothing (after styles are gone). */
 function unwrapBareSpans(root: DocumentFragment): void {
   for (const span of Array.from(root.querySelectorAll("span"))) {
     if (span.attributes.length > 0) continue;
@@ -268,10 +226,6 @@ function unwrapBareSpans(root: DocumentFragment): void {
   }
 }
 
-/**
- * Clean HTML for the editor. The result is imported into the page's document;
- * insert it with DOM methods (never as a string).
- */
 export function sanitizeForEditor(html: string, options: EditorSanitizeOptions): EditorFragment {
   const p = getPurifier();
   current = options;
@@ -281,7 +235,6 @@ export function sanitizeForEditor(html: string, options: EditorSanitizeOptions):
   } finally {
     current = null;
   }
-  // Still in DOMPurify's inert document: nothing loads while we finish.
   styleToTags(dirty);
   unwrapBareSpans(dirty);
   collapseWhitespace(dirty);
@@ -310,7 +263,6 @@ export function sanitizeForEditor(html: string, options: EditorSanitizeOptions):
   return { fragment, pending };
 }
 
-/** Plain text as editor nodes: one <div> per line (an empty line holds a <br>), all as text nodes. */
 export function textToFragment(text: string): DocumentFragment {
   const fragment = document.createDocumentFragment();
   const lines = text.replace(/\r\n?/g, "\n").split("\n");
@@ -323,7 +275,6 @@ export function textToFragment(text: string): DocumentFragment {
   return fragment;
 }
 
-/** Decode a data: URL into a File, for upload. Null if it is not a base64 raster image. */
 export function dataUrlToFile(dataUrl: string, name: string): File | null {
   const match = /^data:(image\/(?:png|jpeg|gif|webp));base64,([a-z0-9+/=]+)$/i.exec(dataUrl);
   if (!match) return null;

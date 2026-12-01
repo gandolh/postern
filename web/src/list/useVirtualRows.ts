@@ -1,32 +1,21 @@
-// A window over a long list: only the rows in view (plus a margin) are rendered. A row is at least `--row-height`
-// tall, measured from a probe element so it follows the density, and a long subject makes it taller, so every
-// rendered row is measured and the rows' offsets are the sum of what is known (the probe's height for the rest).
-
 import { useCallback, useLayoutEffect, useMemo, useState, type RefObject } from "react";
 import { useDisplaySettings } from "../theme";
 
 export interface VirtualRows {
-  /** The estimated row height in px (the probe's). */
   rowHeight: number;
-  /** Rows to render: [start, end). */
   start: number;
   end: number;
-  /** Rows actually in view: [first, last). */
   first: number;
   last: number;
   totalHeight: number;
-  /** Where row `start` begins, for the translateY of the rendered group. */
   startOffset: number;
-  /** Scroll the least needed to show a row. */
   scrollToIndex(index: number): void;
 }
 
-/** Without layout (tests, first paint) assume a screenful. */
 const FALLBACK_VIEWPORT = 800;
 const FALLBACK_ROW = 48;
 const NONE: ReadonlyMap<number, number> = new Map();
 
-/** The first index whose row ends below `y` (offsets has count + 1 entries). */
 function indexAt(offsets: readonly number[], y: number): number {
   let lo = 0;
   let hi = offsets.length - 2;
@@ -41,7 +30,6 @@ function indexAt(offsets: readonly number[], y: number): number {
 export function useVirtualRows(
   scrollRef: RefObject<HTMLElement | null>,
   probeRef: RefObject<HTMLElement | null>,
-  /** The rendered rows' container: its children carry `aria-rowindex`, and each is measured. */
   groupRef: RefObject<HTMLElement | null>,
   count: number,
   overscan = 8,
@@ -49,7 +37,6 @@ export function useVirtualRows(
   const { density } = useDisplaySettings();
   const [rowHeight, setRowHeight] = useState(FALLBACK_ROW);
   const [viewport, setViewport] = useState({ top: 0, height: 0 });
-  // What was measured, kept with the density it was measured at: a new density changes the wrapping, so it starts over.
   const [measured, setMeasured] = useState<{ density: string; map: ReadonlyMap<number, number> }>(() => ({
     density,
     map: new Map(),
@@ -66,7 +53,6 @@ export function useVirtualRows(
     return () => window.removeEventListener("resize", measure);
   }, [probeRef, density]);
 
-  // Measure the rendered rows after every render, and again when the list's width (hence the wrapping) changes.
   useLayoutEffect(() => {
     const group = groupRef.current;
     if (!group) return;

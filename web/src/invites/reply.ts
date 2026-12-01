@@ -22,7 +22,6 @@ import { buildReply, type Invite, type Person } from "./ics";
 
 export type Answer = "ACCEPTED" | "DECLINED" | "TENTATIVE";
 
-/** The answer, on the invite message. */
 export const ANSWER_KEYWORDS: Readonly<Record<Answer, string>> = {
   ACCEPTED: "$rsvp-accepted",
   DECLINED: "$rsvp-declined",
@@ -35,14 +34,12 @@ const VERB: Record<Answer, { subject: string; text: string }> = {
   TENTATIVE: { subject: "Tentative", text: "might attend" },
 };
 
-/** The answer kept on the message, if any. */
 export function answerOf(keywords: Readonly<Record<string, true>>): Answer | null {
   for (const [answer, keyword] of Object.entries(ANSWER_KEYWORDS) as [Answer, string][])
     if (keywords[keyword]) return answer;
   return null;
 }
 
-/** The attendee line that is me, and the identity to answer from: its address exactly. */
 export function myAttendance(
   invite: Invite,
   identities: readonly Pick<Identity, "id" | "email" | "name">[],
@@ -56,11 +53,9 @@ export function myAttendance(
 
 export interface ReplyArgs {
   invite: Invite;
-  /** The invite message: the answer is kept on it, and the reply refers to it. */
   messageId: Id;
   messageIdHeader: string[] | null;
   identity: Pick<Identity, "id" | "email" | "name">;
-  /** The attendee as the invite names them. */
   me: Person;
   answer: Answer;
   draftsMailboxId: Id | undefined;
@@ -100,7 +95,6 @@ export async function sendInviteReply(client: JmapClient, args: ReplyArgs): Prom
         ...(args.messageIdHeader?.length ? { inReplyTo: args.messageIdHeader, references: args.messageIdHeader } : {}),
         bodyStructure: {
           type: "multipart/alternative",
-          // Stalwart takes the method parameter through the part's Content-Type header.
           subParts: [
             { partId: "text", type: "text/plain" },
             {

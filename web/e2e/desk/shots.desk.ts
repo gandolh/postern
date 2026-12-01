@@ -1,5 +1,3 @@
-// Screenshots of every screen at 1280x800 and 390x844, light and dark. `SHOTS_DIR=<dir> npx playwright test shots`.
-
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "@playwright/test";
@@ -22,7 +20,7 @@ for (const theme of THEMES) {
       }, theme);
       const desk = await openDesk(page);
       for (const screen of SCREENS) {
-        await page.goto("about:blank"); // a fresh page: the composer and menus of the last screen stay behind
+        await page.goto("about:blank");
         await page.goto(`/${hashOf(screen, desk)}`);
         await screen.ready(page);
         await screen.after?.(page);

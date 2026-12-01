@@ -1,6 +1,4 @@
 // @vitest-environment jsdom
-// The list gestures end to end in the DOM: synthetic touch events on a fake
-// list body, the row moves, release acts through the list's handlers.
 
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { useRef } from "react";
@@ -49,13 +47,11 @@ beforeEach(() => {
   clearMemory();
   resetPrefs();
   setPrefsAccount("alice@postern.test");
-  // A phone: PHONE_QUERY matches; no reduced motion.
   vi.stubGlobal("matchMedia", (query: string) => ({
     matches: query.includes("max-width"),
     addEventListener() {},
     removeEventListener() {},
   }));
-  // jsdom lays nothing out: give rows a width.
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
     x: 0,
     y: 0,

@@ -1,14 +1,3 @@
-// A small in-memory JMAP server for the composer's tests, behind a real
-// JmapClient. Test-only: nothing in the app imports it.
-//
-// It does what drafts and sending need: Identity/get, Email/get, Email/set
-// (create, update by patch, destroy), EmailSubmission/set (with
-// onSuccessUpdateEmail on create, as Stalwart; an update cancels), Thread/get,
-// Mailbox/query by role, Email/query by mailbox or keyword,
-// EmailSubmission/query and /get, blob upload and download. `calls` records
-// every method call. With `maxDelayedSend` it advertises FUTURERELEASE and
-// holds a submission with HOLDUNTIL until `release(id)`.
-
 import { JmapClient, type Id, type SessionObject } from "@postern/jmap";
 
 type Args = Record<string, unknown>;
@@ -79,7 +68,6 @@ function applyPatch(target: StoredEmail, patch: Record<string, unknown>): void {
   }
 }
 
-/** A submission as the server keeps it. */
 export interface StoredSubmission {
   id: Id;
   emailId: Id;
@@ -93,7 +81,6 @@ export class ComposeTestServer {
   readonly blobs = new Map<Id, { type: string; bytes: Uint8Array }>();
   readonly calls: Invocation[] = [];
   readonly submissions: Args[] = [];
-  /** Every submission, by id. One without HOLDUNTIL is final at once. */
   readonly held = new Map<Id, StoredSubmission>();
   readonly #maxDelayedSend: number;
 
@@ -101,7 +88,6 @@ export class ComposeTestServer {
     this.#maxDelayedSend = options.maxDelayedSend ?? 0;
   }
 
-  /** The held message goes out: its submission is final. */
   release(id: Id): void {
     const sub = this.held.get(id);
     if (sub?.undoStatus === "pending") sub.undoStatus = "final";
@@ -118,7 +104,6 @@ export class ComposeTestServer {
       mayDelete: false,
     },
   ];
-  /** Make a call answer this instead (a method error or a refusal). */
   failWith: ((name: string, args: Args) => [string, Args] | "network" | undefined) | null = null;
   #next = 1;
 
@@ -171,7 +156,6 @@ export class ComposeTestServer {
     return Response.json({ methodResponses: responses, sessionState: "session-0" });
   };
 
-  /** Store an upload (tests call it from a fake transport). */
   upload(bytes: Uint8Array, type: string): Id {
     const blobId = `B${this.#next++}`;
     this.blobs.set(blobId, { type, bytes });

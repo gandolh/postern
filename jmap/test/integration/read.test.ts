@@ -1,6 +1,3 @@
-// Read-only checks against the dev Stalwart. Changes nothing on the server
-// (uploaded blobs are temporary and expire unreferenced).
-
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import {
   findByRole,
@@ -194,7 +191,6 @@ describe.skipIf(!live)("against the dev Stalwart: reading", () => {
     expect(limit).toBeInstanceOf(JmapRequestError);
     expect(limit).toMatchObject({ errorType: "limit", limit: "maxCallsInRequest" });
 
-    // No credentials rather than wrong ones: no failed sign-in is recorded.
     const onUnauthorized = vi.fn(() => false);
     const anonymous = new JmapClient({ baseUrl: BASE, auth: { authorization: () => "", onUnauthorized } });
     await expect(anonymous.connect()).rejects.toBeInstanceOf(JmapUnauthorizedError);

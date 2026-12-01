@@ -87,7 +87,6 @@ describe("back-references", () => {
     const q = r.call("Email/query", {});
     expectTypeOf(q.ref("/ids")).toEqualTypeOf<ResultRef<Id[]>>();
     expectTypeOf(q.ref("/total")).toEqualTypeOf<ResultRef<number | undefined>>();
-    // Deep JSON pointers take their type from where they are used.
     const deep: ResultRef<Id[]> = q.ref("/ids/0/../ids");
     expect(deep.path).toBe("/ids/0/../ids");
     // @ts-expect-error total is a number, not ids
@@ -102,7 +101,6 @@ describe("back-references", () => {
 describe("method errors", () => {
   it("keeps the type string and maps cannotCalculateChanges to its own class", async () => {
     const { server, client } = setup();
-    // Recorded from Stalwart 0.16.25.
     server.always("POST /jmap/", () =>
       json({
         methodResponses: [
@@ -164,7 +162,6 @@ describe("splitting to fit the limits", () => {
     const posts = server.posts();
     expect(posts.map((p) => p.methodCalls.length)).toEqual([16, 4]);
     expect(handles.map((h) => res.get(h).state)).toHaveLength(20);
-    // createdIds travels with split requests so creation references still resolve.
     expect(posts[0]?.createdIds).toEqual({});
   });
 
@@ -308,7 +305,6 @@ describe("the builder", () => {
         "urn:ietf:params:jmap:sieve",
       ].sort(),
     );
-    // PushSubscription takes no accountId.
     expect(body?.methodCalls[2]?.[1]).toEqual({});
   });
 

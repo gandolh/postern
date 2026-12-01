@@ -1,10 +1,3 @@
-// What every composer shows, docked, full screen or inline: From, To / Cc /
-// Bcc, Subject (not inline), the body, the attachment tray and the footer with
-// Send. Send checks first (recipients, uploads, the "attached" warning, an
-// empty message) and asks before going on, as Gmail does. Beside Send, when
-// the server can hold a message, a menu offers Schedule send, which
-// makes the same checks.
-
 import { mentionsAttachment } from "@postern/jmap";
 import {
   ChevronDown,
@@ -35,7 +28,6 @@ export interface ComposeFormProps {
   session: ComposeSession;
   state: ComposeSnapshot;
   variant: "window" | "inline";
-  /** Inline only: move the reply into a docked window. */
   onPopOut?: () => void;
 }
 
@@ -62,12 +54,10 @@ export function ComposeForm({ session, state, variant, onPopOut }: ComposeFormPr
   const imageRef = useRef<HTMLInputElement>(null);
   const [toolbar, setToolbar] = useState(true);
   const [menu, setMenu] = useState(false);
-  // "More options" goes into the composer window when that is full screen (modal, in the top layer).
   const { anchor: menuAnchor, container: menuContainer } = useLayer(menu);
   const menuButton = useRef<HTMLButtonElement>(null);
   const menuChoice = useRef<(() => void) | null>(null);
   const [question, setQuestion] = useState<Ask | null>(null);
-  // Schedule send: the menu beside Send, the time dialog, and the time a question is holding.
   const canSchedule = store.canSchedule;
   const [sendMenu, setSendMenu] = useState(false);
   const { anchor: sendMenuAnchor, container: sendMenuContainer } = useLayer(sendMenu);
@@ -76,7 +66,6 @@ export function ComposeForm({ session, state, variant, onPopOut }: ComposeFormPr
   const [picking, setPicking] = useState(false);
   const [askedAt, setAskedAt] = useState<Date | null>(null);
 
-  // Focus requests from the store (opened, undo send, a failed send).
   const focus = state.focus;
   useEffect(() => {
     if (!focus || state.status !== "ready") return;
@@ -85,13 +74,9 @@ export function ComposeForm({ session, state, variant, onPopOut }: ComposeFormPr
       if (state.plain) textRef.current?.focus();
       else session.focusEditor();
     } else formRef.current?.focus();
-    // Only when a new request comes in.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focus?.n, state.status]);
 
-  // ---- Send, with Gmail's checks ----------------------------------------------------------
-
-  // Both read the session's live state: Ctrl+Enter can commit a typed address in the same keystroke.
   function check(): string | null {
     const state = session.state;
     const all = [...state.to, ...state.cc, ...state.bcc];
@@ -106,7 +91,6 @@ export function ComposeForm({ session, state, variant, onPopOut }: ComposeFormPr
     return null;
   }
 
-  /** Send now, or at `at` (Schedule send): the same checks and questions either way. */
   function send(skip: Ask[] = [], at: Date | null = null): void {
     const state = session.state;
     if (state.status !== "ready" || state.sending) return;
@@ -130,7 +114,6 @@ export function ComposeForm({ session, state, variant, onPopOut }: ComposeFormPr
     else void store.send(session.key);
   }
 
-  // Ctrl+Enter from outside the window (the global key).
   useEffect(() => {
     session.onSendRequest(() => send());
     return () => session.onSendRequest(null);
@@ -139,19 +122,15 @@ export function ComposeForm({ session, state, variant, onPopOut }: ComposeFormPr
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>): void {
     if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
       event.preventDefault();
-      // Let a recipient field commit what is typed first.
       setTimeout(() => send(), 0);
     }
   }
-
-  // ---- Files -------------------------------------------------------------------------------
 
   function onPickFiles(event: ChangeEvent<HTMLInputElement>, inline: boolean): void {
     const files = Array.from(event.target.files ?? []);
     event.target.value = "";
     if (files.length === 0) return;
     if (inline && !state.plain) {
-      // Images picked for the body go in where the caret was.
       for (const file of files) session.insertImageFile(file);
     } else session.addFiles(files);
   }
@@ -365,13 +344,11 @@ export function ComposeForm({ session, state, variant, onPopOut }: ComposeFormPr
                 side="top"
                 className="flex min-w-48 flex-col rounded-md border border-border bg-surface-raised py-1 shadow-md"
                 onKeyDown={(e) => {
-                  // Escape is the menu's: not the composer's, nor the browser's close request for its window.
                   if (e.key !== "Escape") return;
                   e.preventDefault();
                   e.stopPropagation();
                   setSendMenu(false);
                 }}
-                // The dialog opens once focus is back on the button, so it returns there when it closes.
                 finalFocus={() => {
                   const choice = sendMenuChoice.current;
                   if (!choice) return true;
@@ -415,13 +392,11 @@ export function ComposeForm({ session, state, variant, onPopOut }: ComposeFormPr
               side="top"
               className="flex min-w-48 flex-col rounded-md border border-border bg-surface-raised py-1 shadow-md"
               onKeyDown={(e) => {
-                // Escape is the menu's: not the composer's, nor the browser's close request for its window.
                 if (e.key !== "Escape") return;
                 e.preventDefault();
                 e.stopPropagation();
                 setMenu(false);
               }}
-              // The choice runs once focus is back on the button, so the question it may ask keeps focus.
               finalFocus={() => {
                 const choice = menuChoice.current;
                 if (!choice) return true;

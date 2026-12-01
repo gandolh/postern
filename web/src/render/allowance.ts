@@ -1,27 +1,3 @@
-// "Always display images from <sender>": a per-device list, kept in this
-// browser only (owner, 2026-10-20), per account. It is not a secret, so
-// localStorage is allowed; every access is wrapped, and when storage is
-// unavailable (private mode, blocked) the list lives in memory for the tab.
-//
-// The list names From addresses, which anyone can write. So it applies only
-// to a message DMARC vouches for: the receiving server's
-// Authentication-Results says dmarc=pass for the From domain. A forged
-// "news@shop.test" fails DMARC when shop.test publishes a policy, and one
-// without a policy gets dmarc=none; either way the reader is asked again.
-//
-//   allowsImagesFrom(account, sender, authResults)
-//                                       is this sender on the list, and did
-//                                       this message pass DMARC?
-//   allowImagesFrom(account, sender)    add them
-//   forgetImagesFrom(account, sender)   take them off (the settings)
-//   imageAllowanceList(account)         the whole list
-//   useImageAllowance(account)          the same, re-rendering on change
-//   setAlwaysDisplayImages(on)          global "always display external images"
-//                                       (the setting; default off = ask).
-//                                       While on, allowsImagesFrom is true for everyone.
-//
-// Keyed by the real From address, lower-cased, never the display name.
-
 import { useCallback, useSyncExternalStore } from "react";
 
 const PREFIX = "postern.images.";
@@ -70,13 +46,6 @@ export function imageAllowanceList(account: string): string[] {
   return read(account);
 }
 
-/**
- * DMARC vouches for the message's From address: the topmost
- * Authentication-Results header has `dmarc=pass`, and its `header.from`, when
- * present, is the sender's own domain. Only the topmost header counts: the
- * receiving server (Stalwart) adds its own on top, and any lower one came
- * with the message (RFC 8601).
- */
 export function dmarcPassed(authResults: readonly string[], sender: string): boolean {
   const top = authResults[0];
   if (!top) return false;
@@ -99,11 +68,6 @@ export function dmarcPassed(authResults: readonly string[], sender: string): boo
   return headerFrom === undefined || headerFrom.slice(headerFrom.lastIndexOf("@") + 1) === domain;
 }
 
-/**
- * Show this message's remote images without asking: the global setting is on,
- * or the sender is on the list and the message passed DMARC. Without the
- * message's Authentication-Results, only the global setting counts.
- */
 export function allowsImagesFrom(account: string, sender: string, authResults: readonly string[] = []): boolean {
   if (alwaysDisplay) return true;
   return read(account).includes(sender.toLowerCase()) && dmarcPassed(authResults, sender);
@@ -139,7 +103,6 @@ function subscribe(listener: () => void): () => void {
 
 const getVersion = () => version;
 
-/** The allowance for an account; re-renders when it changes (here or in another tab). */
 export function useImageAllowance(account: string): {
   allows: (sender: string, authResults: readonly string[]) => boolean;
   allow: (sender: string) => void;
