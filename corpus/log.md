@@ -708,3 +708,7 @@ The owner asked for the look as well as the words. The brief now also runs impec
 ## [2026-12-01] research | Task 08 done: the AI tells in Postern's UI text and look
 
 Researched against the unslop patterns and impeccable's detector. Nothing outside `corpus/` changed. Result in [wiki/ai-tells.md](wiki/ai-tells.md); the Change rows wait for the owner's go in [todos/unslop-the-ui.md](todos/unslop-the-ui.md).
+
+## [2026-12-02] brief | Briefs 09 and 10: interactions, transitions and animations
+
+Filed from the owner's ask of 2026-12-02 ("Same for postern", after Satchel's: keep the main layout, improve interactions, transitions and animations). 09 is overlays (dialogs, menus, popovers, toasts' exit, the compose window's close, pressed states). 10 is the list and reading pane (opening a message, a row leaving or arriving, folder switch, star, refresh). Both depend on my-personal-skills task 53 and widen design.md's motion line. The drawer already had enter and exit states; the swipe and pull gestures are left alone. See [briefs/todo/09-overlay-motion-dialogs-menus-toasts-and-the-compose-window.md](briefs/todo/09-overlay-motion-dialogs-menus-toasts-and-the-compose-window.md).
