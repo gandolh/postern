@@ -99,7 +99,9 @@ and Schedule send (Cancel, Escape). With motion, the popup carried `data-ending-
 `cubic-bezier(0.7, 0, 0.84, 0)`, the text during the exit equalled the text while open, and the popup was gone after;
 focus returned to the opener. With reduced motion the dialog was gone at once.
 
-**Not checked in a browser:** the Snooze dialog, the contact, filter, vacation, Empty and Delete forever confirmations
+**Checked later the same day** (same setup, motion on and off): the Snooze dialog from the list toolbar (Cancel and Escape play the 120 ms `--ease-in` exit with the text unchanged; it does not close on a backdrop press, as before; reopened after a typed past date and its error it starts fresh at the default date with no error) and Empty Trash (`EmptyLabelButton`: Cancel, reopen, confirm; the exit plays, the text stays, and `Email/set` destroy is sent). Confirming a snooze sends the same `Mailbox/set` request as the code before this brief, and the desk stub answers it with `created: null`, so the toast reads "Couldn't snooze" with and without this change; the snooze itself is not shown applying.
+
+**Not checked in a browser:** the contact, filter, vacation and Delete forever confirmations
 (same `ConfirmDialog` component, covered by the existing tests), the three other composer questions, and the session
 expired dialog (the stub cannot expire a session; it stays in the signed-in tree, so it leaves when the session
 recovers, and no exit plays when the user signs out and the tree unmounts).
