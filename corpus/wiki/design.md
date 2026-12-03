@@ -160,7 +160,10 @@ message, and opening it opens the whole conversation at that message.
   list and grid ARIA patterns, live-region announcements for "Conversation
   archived. Undo". The shell scored 100 on Lighthouse accessibility, light and
   dark, wide and rail (2026-10-20).
-- **Motion:** short and functional (composer open, toast); none under
-  `prefers-reduced-motion`.
+- **Motion:** short and functional; none under `prefers-reduced-motion`. Widened
+  on 2026-12-03 from "composer open, toast" to every overlay (dialogs, menus,
+  popovers, toasts, the compose window's close) and the pressed state of
+  buttons; the principle is unchanged. The durations and curves are in
+  [overlays.md](overlays.md), "Motion".
 - **Performance:** the inbox shows within a second on a warm cache, and
   scrolling 10,000 conversations stays smooth (a virtualised list).

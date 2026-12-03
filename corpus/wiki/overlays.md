@@ -1,6 +1,6 @@
 ---
 summary: How Postern's overlays and controls sit on Base UI, behind the wrappers in web/src/components/ui/ (since 2026-11-12; the overlays since 2026-10-23). Which wrapper holds what (Modal, ConfirmDialog, Menu, Popover, NavDrawer, Toast, Switch, RadioGroup, ToggleGroup), the behaviours that needed code (the layer under the native composer window, an Escape a field already used, finalFocus for items that open something, the drawer's kept label tree, the toast's one-at-a-time rule), and what stayed hand-built or native (the composer window, the two comboboxes, the sender card, the selects, the toolbars, the tooltip) and why.
-updated: 2026-11-12
+updated: 2026-12-03
 ---
 
 # Overlays
@@ -155,3 +155,46 @@ item wait (`findByRole`), because Base UI opens a menu a tick after the click.
   the keyboard order. Open for the owner.
 - **The icon buttons' tooltip** stays CSS (`data-tooltip`). Open for the owner:
   Base UI `Tooltip` would be one more wrapper inside `IconButton`.
+
+## Motion
+
+Added 2026-12-03. Only `opacity`, `transform` (`scale`, `translate`) move; no
+overlay changes its position, size or content. Tokens in
+[index.css](../../web/src/styles/index.css): `--duration-press` 90 ms,
+`--duration-menu-out` 100, `--duration-fast` 120, `--duration-menu-in` 140,
+`--duration-exit` 160, `--duration-normal` 200, `--ease-out` and `--ease-in`
+(`cubic-bezier(0.7, 0, 0.84, 0)`). The `prefers-reduced-motion` block zeroes
+every duration. The shared class strings are in
+[motion.ts](../../web/src/components/ui/motion.ts), one per overlay kind,
+applied inside the wrappers, so a caller's `className` does not repeat them.
+
+| Moment | In | Out |
+|---|---|---|
+| Dialogs and their backdrop (`Modal`, so `ConfirmDialog` too) | opacity 0 to 1, scale 0.97 to 1, 200 ms ease-out | 120 ms ease-in |
+| Menus and popovers (`Menu.Popup`, `Popover.Popup`) | opacity, scale 0.96 from `--transform-origin`, 140 ms ease-out | 100 ms ease-in |
+| Toast | opacity, 0.5 rem rise, 200 ms ease-out | opacity, 0.5 rem drop, 160 ms ease-in |
+| Compose window | `compose-in`, 200 ms | 160 ms ease-in, `translate` 0.75 rem and opacity |
+| Buttons, icon buttons, Compose | | pressed: scale 0.97, 90 ms; colour fades stay 120 ms |
+
+- **Enter and exit** use Base UI's `data-starting-style` and `data-ending-style`;
+  the popup unmounts when the transition ends. The image viewer opts out with
+  `still` on `Modal`.
+- **Dialogs leave only where the opener keeps them mounted.** Most callers
+  render a `Modal` conditionally, so closing unmounts it at once and the exit
+  does not run; the enter does. Keeping them mounted would change when
+  `onClose` takes effect, which this work left alone.
+- **Toasts overlap.** The viewport is a one-cell grid, so the toast that is
+  leaving and the one arriving share the same spot with no gap.
+- **The compose window's exit** is an inert copy. The store removes and
+  disposes the session at once, so `ComposerWindow` clones its `<dialog>` when
+  it unmounts (`leaveAnimated`), fades the copy for 160 ms, then removes it.
+  A full-screen window and reduced motion skip it. Minimising keeps the window,
+  so it has no exit; the body hides at once.
+- **One transition rule per element.** A utility that sets `transition-property`
+  and a `duration-*` class on the same element fight, and the later one in the
+  built CSS wins. Buttons list `scale` first in `transition-[...]` and set the
+  durations once (`PRESS`), so the colour fades and the press both run.
+- **Not animated:** the navigation drawer (it had its own), the loading
+  skeleton, the image viewer, tooltips, the sandboxed message frame. The phone's
+  Compose button (`mobile/ComposeButton.tsx`) has no pressed state yet: that
+  folder belongs to the list motion work.

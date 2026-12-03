@@ -19,7 +19,7 @@ Today's motion in Postern, from the code ([index.css](../../../web/src/styles/in
 - The navigation drawer ([NavDrawer.tsx](../../../web/src/components/ui/NavDrawer.tsx)) already uses Base UI's `data-starting-style` and `data-ending-style` for its enter and exit, including the backdrop. It is the model for this brief.
 - No enter or exit at all: [Modal.tsx](../../../web/src/components/ui/Modal.tsx) and its confirm dialogs, [Menu.tsx](../../../web/src/components/ui/Menu.tsx), [Popover.tsx](../../../web/src/components/ui/Popover.tsx), the toast's exit, and the compose window's close and minimise.
 
-This is the brief for overlays. [Brief 10](10-opening-mail-leaving-the-list-and-refresh.md) is the list, the reading pane and the rows. Premise check: the app has swipe gestures and a pull-to-refresh already (`useListGestures.tsx`); this brief leaves them alone.
+This is the brief for overlays. [Brief 10](../todo/10-opening-mail-leaving-the-list-and-refresh.md) is the list, the reading pane and the rows. Premise check: the app has swipe gestures and a pull-to-refresh already (`useListGestures.tsx`); this brief leaves them alone.
 
 ## Decisions
 
@@ -79,3 +79,15 @@ After the build, from the vps-deploy checkout: `node cli.ts postern deploy` (Pos
 ## Owner decisions
 
 Asked 2026-12-02 (owner): "Satchel looks good but kind of plain. ... Keep the main layout as it is. Improve on interactions transitions and animations. ... Same for postern." The owner delegated the sources and the moments. The controller's calls: which overlay moments, the durations and easings, the borrowed apps, and the split into overlays here and the list in brief 10.
+
+## Outcome (2026-12-03)
+
+Built in `c14ae42`. Tokens `--ease-in`, `--duration-press` (90 ms), `--duration-menu-in` (140), `--duration-menu-out` (100) and `--duration-exit` (160) are in `index.css`, zeroed under reduced motion; the class strings are in `web/src/components/ui/motion.ts`. The `pop` and `toast-in` keyframes are gone. Details in [overlays.md](../../wiki/overlays.md), "Motion".
+
+**Checked by hand** in desktop Chromium at 1280x800 and at 390x844 with touch, reduced motion off and on, reading each duration and easing from `getAnimations()` and computed style on the running page (stub desk, no mail server): dialog (the shortcuts sheet) in 200 ms and out 120 ms, popup and backdrop; menu (More) in 140 and out 100; popovers (account, labels) in 140 and out 100, focus back on the trigger; toast in 200, out on Undo 160, a second toast replacing the first with the two boxes overlapping; compose window in (`compose-in`, 200), minimise and restore (no ghost, instant), close (inert copy fades 160 ms and is gone after); press on the nav Compose button, an icon button and a text button (scale 0.97, 90 ms, colour fades still 120 ms). With reduced motion on, none of them ran an animation or a transition. The phone had no account popover or nav Compose button in that layout, so those were checked on desktop only. **Not checked:** Android Chrome (an owner step after the deploy).
+
+**Differences from the brief.**
+- Most callers render a `Modal` conditionally, so the dialog exit runs only where the opener keeps it mounted (the shortcuts sheet does); elsewhere closing unmounts at once. Keeping them mounted would change when `onClose` takes effect.
+- The compose window leaves as an inert copy of its `<dialog>` (`leaveAnimated`), not a mounted window with `data-closing`: the store removes and disposes the session synchronously. A full-screen window and reduced motion skip it. Minimising keeps the window, so it has no exit.
+- `Modal` gained `still` and `ImageViewer.tsx` uses it (the viewer is not animated). `shell/Nav.tsx` got the pressed state on its Compose button. The phone's Compose button in `mobile/ComposeButton.tsx` is brief 10's folder and has none yet.
+- Menus and popovers share one class string, so the search box's popover animates like the others.

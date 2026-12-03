@@ -2,7 +2,7 @@
 
 After this, opening a message, archiving or deleting a row, switching folders, new mail arriving, a row coming back on Undo and a star all have a short motion, and the layout is exactly as it is.
 
-**Depends on:** my-personal-skills task 53 (its Satchel and Postern section), and [brief 09](09-overlay-motion-dialogs-menus-toasts-and-the-compose-window.md) (it adds `--ease-in` and the pressed-state conventions).
+**Depends on:** my-personal-skills task 53 (its Satchel and Postern section), and [brief 09](../done/09-overlay-motion-dialogs-menus-toasts-and-the-compose-window.md) (it adds `--ease-in` and the pressed-state conventions).
 
 **Builder:** Opus. The row exit has to work with the virtualised list and the optimistic store without disturbing either.
 
@@ -21,7 +21,7 @@ How it behaves today, from the code:
 - New mail from the live connection and a row restored by Undo both appear instantly. A star toggles by colour.
 - Pull to refresh exists with an indicator; the loading skeleton stopped pulsing on 2026-11-13 ([decisions-ui.md](../../wiki/decisions-ui.md)) and no loop returns here.
 
-This is the brief for the list and the reading pane. [Brief 09](09-overlay-motion-dialogs-menus-toasts-and-the-compose-window.md) is the overlays.
+This is the brief for the list and the reading pane. [Brief 09](../done/09-overlay-motion-dialogs-menus-toasts-and-the-compose-window.md) is the overlays.
 
 ## Decisions
 
