@@ -100,10 +100,15 @@
   --duration-menu-out: 100ms;
   --duration-fast: 120ms;
   --duration-menu-in: 140ms;
+  --duration-pane: 140ms;
   --duration-exit: 160ms;
+  --duration-row: 180ms;
   --duration-normal: 200ms;
+  --duration-slide-back: 220ms;
+  --duration-slide: 260ms;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
+  --ease-slide: cubic-bezier(0.32, 0.72, 0, 1);
 
   --animate-compose-in: compose-in var(--duration-normal) var(--ease-out);
 
@@ -138,8 +143,12 @@
     --duration-menu-out: 100ms;
     --duration-fast: 120ms;
     --duration-menu-in: 140ms;
+    --duration-pane: 140ms;
     --duration-exit: 160ms;
+    --duration-row: 180ms;
     --duration-normal: 200ms;
+    --duration-slide-back: 220ms;
+    --duration-slide: 260ms;
 
     --topbar-height: 3.5rem;
     --nav-width: 15rem;
@@ -306,8 +315,12 @@
       --duration-menu-out: 0ms;
       --duration-fast: 0ms;
       --duration-menu-in: 0ms;
+      --duration-pane: 0ms;
       --duration-exit: 0ms;
+      --duration-row: 0ms;
       --duration-normal: 0ms;
+      --duration-slide-back: 0ms;
+      --duration-slide: 0ms;
     }
   }
 }
@@ -400,6 +413,107 @@
     & .postern_signature,
     & .postern_quote {
       color: var(--color-text-muted);
+    }
+  }
+}
+
+@keyframes route-slide-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes route-slide-out {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes route-shift-under {
+  to {
+    transform: translateX(-24%);
+    opacity: 0.7;
+  }
+}
+
+@keyframes route-shift-back {
+  from {
+    transform: translateX(-24%);
+    opacity: 0.7;
+  }
+}
+
+@layer base {
+  :root[data-view-transition] [aria-label="Notifications"][aria-live] {
+    view-transition-name: toasts;
+  }
+
+  :root[data-view-transition] :has(> dialog[data-compose-key]:not(:modal)) {
+    view-transition-name: compose-dock;
+  }
+
+  @media (width >= 37.5rem) {
+    :root[data-view-transition] #main {
+      view-transition-name: main-area;
+    }
+  }
+
+  :root[data-view-transition]::view-transition-old(*),
+  :root[data-view-transition]::view-transition-new(*) {
+    mix-blend-mode: normal;
+    animation: none;
+  }
+
+  :root[data-view-transition]::view-transition-old(toasts),
+  :root[data-view-transition]::view-transition-old(compose-dock),
+  :root[data-view-transition]::view-transition-old(root) {
+    display: none;
+  }
+
+  :root[data-view-transition]::view-transition-group(*) {
+    animation: none;
+  }
+
+  :root[data-view-transition]::view-transition-group(main-area) {
+    overflow: clip;
+  }
+
+  :root[data-view-transition="open"]::view-transition-old(main-area) {
+    display: block;
+    animation: route-shift-under var(--duration-slide) var(--ease-slide) both;
+  }
+
+  :root[data-view-transition="open"]::view-transition-new(main-area) {
+    animation: route-slide-in var(--duration-slide) var(--ease-slide) both;
+  }
+
+  :root[data-view-transition="back"]::view-transition-old(main-area) {
+    z-index: 1;
+    animation: route-slide-out var(--duration-slide-back) var(--ease-slide) both;
+  }
+
+  :root[data-view-transition="back"]::view-transition-new(main-area) {
+    animation: route-shift-back var(--duration-slide-back) var(--ease-slide) both;
+  }
+
+  @media (width < 37.5rem) {
+    :root[data-view-transition="open"]::view-transition-old(root) {
+      display: block;
+      animation: route-shift-under var(--duration-slide) var(--ease-slide) both;
+    }
+
+    :root[data-view-transition="open"]::view-transition-new(root) {
+      animation: route-slide-in var(--duration-slide) var(--ease-slide) both;
+    }
+
+    :root[data-view-transition="back"]::view-transition-old(root) {
+      display: block;
+      z-index: 1;
+      animation: route-slide-out var(--duration-slide-back) var(--ease-slide) both;
+    }
+
+    :root[data-view-transition="back"]::view-transition-new(root) {
+      animation: route-shift-back var(--duration-slide-back) var(--ease-slide) both;
     }
   }
 }

@@ -1,5 +1,5 @@
 import { SearchX } from "lucide-react";
-import type { ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { rowNoun } from "../actions/copy";
 import { ContactsRoute } from "../contacts/ContactsRoute";
 import { ConversationView } from "../conversation/ConversationView";
@@ -13,10 +13,11 @@ import { ScheduledRoute } from "../send/ScheduledRoute";
 import { SettingsRoutes } from "../settings/SettingsRoutes";
 import { useDisplaySettings, type ReadingPane } from "../theme";
 import { PHONE_QUERY } from "./breakpoints";
-import { formatRoute, INBOX, withoutConversation, type LabelRoute, type Route } from "./router";
+import { formatRoute, INBOX, withoutConversation, type LabelRoute, type MailRoute, type Route } from "./router";
 import { ConnectionLost, EmptyState, ListSkeleton } from "./states";
 import { useMediaQuery } from "./useMediaQuery";
 import { buttonClass } from "../components/ui/Button";
+import { fadeIn } from "../lib/motion";
 
 const ISLAND = "min-h-0 min-w-0 rounded-xl border border-border bg-surface shadow-sm";
 
@@ -51,6 +52,7 @@ export function MainArea({ route }: { route: Route }) {
       return (
         <MailSplit
           pane={readingPane}
+          open={openKey(route)}
           list={<SearchRoute key={formatRoute(withoutConversation(route))} route={route} />}
           conversation={
             route.conversationId ? <SearchConversation route={route} conversationId={route.conversationId} /> : null
@@ -102,6 +104,7 @@ function LabelArea({ route, pane }: { route: LabelRoute; pane: ReadingPane }) {
   return (
     <MailSplit
       pane={pane}
+      open={openKey(route)}
       list={<ListRoute key={formatRoute(withoutConversation(route))} route={route} label={label} />}
       conversation={
         route.conversationId ? (
@@ -112,8 +115,29 @@ function LabelArea({ route, pane }: { route: LabelRoute; pane: ReadingPane }) {
   );
 }
 
-function MailSplit({ pane, list, conversation }: { pane: ReadingPane; list: ReactNode; conversation: ReactNode }) {
+function openKey(route: MailRoute): string {
+  return route.conversationId ? `${route.conversationId}/${route.messageId ?? ""}` : "";
+}
+
+function MailSplit({
+  pane,
+  open,
+  list,
+  conversation,
+}: {
+  pane: ReadingPane;
+  open: string;
+  list: ReactNode;
+  conversation: ReactNode;
+}) {
   const noun = rowNoun(usePrefs().prefs.conversationView);
+  const paneRef = useRef<HTMLDivElement>(null);
+  const shownOpen = useRef(open);
+  useLayoutEffect(() => {
+    if (shownOpen.current === open) return;
+    shownOpen.current = open;
+    fadeIn(paneRef.current, "--duration-pane");
+  }, [open]);
   if (pane === "none") return conversation ? <Island>{conversation}</Island> : <Island scroll={false}>{list}</Island>;
   return (
     <div
@@ -122,7 +146,11 @@ function MailSplit({ pane, list, conversation }: { pane: ReadingPane; list: Reac
     >
       <Island scroll={false}>{list}</Island>
       <div className="min-h-0 min-w-0 max-sm:in-data-[pane=right]:hidden">
-        <Island>{conversation ?? <EmptyState title={`No ${noun} selected`} />}</Island>
+        <Island>
+          <div ref={paneRef} className="h-full">
+            {conversation ?? <EmptyState title={`No ${noun} selected`} />}
+          </div>
+        </Island>
       </div>
     </div>
   );

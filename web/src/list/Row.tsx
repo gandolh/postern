@@ -1,6 +1,15 @@
 import type { Id } from "@postern/jmap";
 import { Archive, Bookmark, Mail, MailOpen, Paperclip, Star, Trash2 } from "lucide-react";
-import { Fragment, memo, useMemo, type DragEvent, type MouseEvent, type ReactNode } from "react";
+import {
+  Fragment,
+  memo,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  type DragEvent,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
 import {
   isImportant,
   isStarred,
@@ -12,6 +21,7 @@ import {
 import { writeDrag } from "../labels/dragData";
 import { useLabelColor } from "../labels/useLabelPrefs";
 import { IconButton } from "../shell/IconButton";
+import { pop } from "../lib/motion";
 import {
   chipLabels,
   formatFullDate,
@@ -158,6 +168,13 @@ export const ConversationRowView = memo(function ConversationRowView({
     [row.receivedAt, now],
   );
 
+  const starRef = useRef<HTMLButtonElement & HTMLAnchorElement>(null);
+  const wasStarred = useRef(view.starred);
+  useLayoutEffect(() => {
+    if (view.starred && !wasStarred.current) pop(starRef.current?.querySelector("svg") ?? null);
+    wasStarred.current = view.starred;
+  }, [view.starred]);
+
   const stop = (fn: () => void) => (event: MouseEvent) => {
     event.stopPropagation();
     fn();
@@ -208,7 +225,8 @@ export const ConversationRowView = memo(function ConversationRowView({
         </label>
         <div className="absolute top-1.5 right-3 flex flex-col items-center max-sm:top-1.5 max-sm:right-1">
           <IconButton
-            className="size-7 rounded-md text-text-muted aria-pressed:bg-transparent aria-pressed:text-star aria-pressed:hover:bg-hover max-sm:size-11 max-sm:rounded-pill [&_.lucide]:[--icon-size:1.125rem] aria-pressed:[&_.lucide]:fill-current max-sm:[&_.lucide]:[--icon-size:1.25rem]"
+            ref={starRef}
+            className="size-7 rounded-md text-text-muted aria-pressed:bg-transparent aria-pressed:text-star aria-pressed:hover:bg-hover max-sm:size-11 max-sm:rounded-pill [&_.lucide]:fill-transparent [&_.lucide]:[--icon-size:1.125rem] aria-pressed:[&_.lucide]:fill-current [&_.lucide]:motion-safe:transition-[fill] [&_.lucide]:motion-safe:duration-(--duration-fast) [&_.lucide]:motion-safe:ease-out max-sm:[&_.lucide]:[--icon-size:1.25rem]"
             label={view.starred ? "Starred" : "Not starred"}
             icon={Star}
             aria-pressed={view.starred}

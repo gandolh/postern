@@ -10,7 +10,15 @@ import { useAccount, useJmap } from "../auth";
 import { useLabels } from "../labels/useLabels";
 import { useListGestures } from "../mobile/useListGestures";
 import { usePrefs } from "../prefs/usePrefs";
-import { navigate, withConversation, type LabelRoute, type MailRoute } from "../shell/router";
+import { appear, collapse, fadeIn, flip, motionOk, rowChanges, type RowPlace } from "../lib/motion";
+import {
+  formatRoute,
+  navigate,
+  withConversation,
+  withoutConversation,
+  type LabelRoute,
+  type MailRoute,
+} from "../shell/router";
 import { ConnectionLost, EmptyState, ListSkeleton } from "../shell/states";
 import { useMinuteClock } from "./clock";
 import { ConfirmDialog } from "../components/ui/ConfirmDialog";
@@ -79,7 +87,12 @@ export interface ListApi extends ListController {
   confirmDelete(rows: readonly ConversationRow[]): Promise<void>;
 }
 
-function makeApi(get: () => Latest, set: Setters, requestFocus: () => void): { api: ListApi; handlers: RowHandlers } {
+function makeApi(
+  get: () => Latest,
+  set: Setters,
+  requestFocus: () => void,
+  hush: (refreshing: Promise<unknown>) => void,
+): { api: ListApi; handlers: RowHandlers } {
   const selected = (): ConversationRow[] => {
     const { selection, rows } = get();
     return selection.all ? [...rows] : rows.filter((r) => selection.ids.has(r.id));
@@ -284,7 +297,11 @@ function makeApi(get: () => Latest, set: Setters, requestFocus: () => void): { a
       const { actions, scope } = get();
       return leaving(undefined, (rows) => actions.unsnooze(rows, scope));
     },
-    refresh: () => get().store.refresh(),
+    refresh() {
+      const refreshing = get().store.refresh();
+      hush(refreshing);
+      return refreshing;
+    },
     undoLast,
   };
 
@@ -305,6 +322,7 @@ function makeApi(get: () => Latest, set: Setters, requestFocus: () => void): { a
 class ListBehaviour {
   #latest: Latest | null = null;
   #focusRequested = false;
+  #refreshing = 0;
   readonly api: ListApi;
   readonly handlers: RowHandlers;
 
@@ -314,6 +332,11 @@ class ListBehaviour {
       set,
       () => {
         this.#focusRequested = true;
+      },
+      (refreshing) => {
+        this.#refreshing++;
+        const end = () => window.setTimeout(() => this.#refreshing--, 0);
+        refreshing.then(end, end);
       },
     );
     this.api = made.api;
@@ -331,7 +354,50 @@ class ListBehaviour {
   focusDone(): void {
     this.#focusRequested = false;
   }
+
+  get refreshing(): boolean {
+    return this.#refreshing > 0;
+  }
 }
+
+interface RowFrame {
+  store: ListStore;
+  rows: readonly ConversationRow[];
+  ids: readonly Id[];
+  ready: boolean;
+  start: number;
+  scrollTop: number;
+  places: ReadonlyMap<Id, RowPlace>;
+}
+
+function placesOf(group: HTMLElement | null, startOffset: number): Map<Id, RowPlace> {
+  const out = new Map<Id, RowPlace>();
+  if (!group) return out;
+  const base = (group.parentElement?.offsetTop ?? 0) + startOffset;
+  for (const child of group.children) {
+    const el = child as HTMLElement;
+    const id = el.dataset["rowId"];
+    if (id) out.set(id, { el, top: base + el.offsetTop, height: el.offsetHeight });
+  }
+  return out;
+}
+
+function moveRows(prev: RowFrame, next: RowFrame, ghosts: HTMLElement | null): void {
+  if (!prev.ready || !next.ready || prev.store !== next.store || prev.rows === next.rows) return;
+  if (prev.scrollTop !== next.scrollTop || !motionOk()) return;
+  const { left, appeared } = rowChanges(prev.ids, next.ids);
+  if (left.size === 0 && appeared.size === 0) return;
+  if (prev.ids.some((id, i) => i < prev.start && left.has(id))) return;
+  if (next.ids.some((id, i) => i < next.start && appeared.has(id))) return;
+  const gone = [...left].flatMap((id) => prev.places.get(id) ?? []);
+  const come = [...appeared].flatMap((id) => next.places.get(id) ?? []);
+  if (gone.length === 0 && come.length === 0) return;
+  flip(prev.places, next.places);
+  for (const place of gone) if (ghosts && place.el.dataset["swiping"] === undefined) collapse(ghosts, place);
+  for (const place of come) appear(place.el);
+}
+
+let shownList: string | null = null;
 
 export function ConversationList(props: ConversationListProps) {
   const { conversationView } = usePrefs().prefs;
@@ -355,6 +421,8 @@ function ListBody(props: ConversationListProps & { conversationView: boolean }) 
   const probeRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const groupRef = useRef<HTMLDivElement>(null);
+  const ghostRef = useRef<HTMLDivElement>(null);
+  const frame = useRef<RowFrame | null>(null);
 
   const rows = snapshot.rows;
   const count = snapshot.status === "ready" ? snapshot.total : 0;
@@ -388,6 +456,34 @@ function ListBody(props: ConversationListProps & { conversationView: boolean }) 
   });
 
   useEffect(() => setActiveList(api), [api]);
+
+  const listKey = formatRoute(withoutConversation(route));
+  const [switched] = useState(() => shownList !== null && shownList !== listKey);
+  const entered = useRef(!switched);
+  useEffect(() => {
+    shownList = listKey;
+  }, [listKey]);
+  useLayoutEffect(() => {
+    if (entered.current || snapshot.status === "loading") return;
+    entered.current = true;
+    fadeIn(bodyRef.current, "--duration-fast");
+  }, [snapshot.status]);
+
+  useLayoutEffect(() => {
+    const prev = frame.current;
+    const ready = snapshot.status === "ready";
+    const next: RowFrame = {
+      store,
+      rows,
+      ids: prev && prev.rows === rows ? prev.ids : rows.map((r) => r.id),
+      ready,
+      start: virtual.start,
+      scrollTop: bodyRef.current?.scrollTop ?? 0,
+      places: ready ? placesOf(groupRef.current, virtual.startOffset) : new Map(),
+    };
+    frame.current = next;
+    if (prev && !behaviour.refreshing) moveRows(prev, next, ghostRef.current);
+  });
 
   const gestureLayer = useListGestures({
     bodyRef,
@@ -644,6 +740,7 @@ function ListBody(props: ConversationListProps & { conversationView: boolean }) 
           aria-hidden="true"
         />
         {gestureLayer}
+        <div ref={ghostRef} className="pointer-events-none absolute inset-x-0 top-0" aria-hidden="true" />
         {body}
       </div>
       <div className="sr-only" role="status" aria-live="polite">

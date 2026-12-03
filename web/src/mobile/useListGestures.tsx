@@ -3,6 +3,7 @@ import { Archive, MailOpen, RefreshCw, Trash2 } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { getSwipeActions } from "../prefs/prefs";
 import type { SwipeAction } from "../prefs/prefs";
+import { retract } from "../lib/motion";
 import { PHONE_QUERY } from "../shell/breakpoints";
 import { useMediaQuery } from "../shell/useMediaQuery";
 import {
@@ -71,6 +72,7 @@ export function useListGestures<Row extends { id: Id }>(options: ListGestureOpti
     let pull: PullTracker | null = null;
     let busy = false;
     let guardUntil = 0;
+    let retracting: (() => void) | null = null;
 
     const backdrop = () => backdropRef.current;
     const indicator = () => pullRef.current;
@@ -103,11 +105,15 @@ export function useListGestures<Row extends { id: Id }>(options: ListGestureOpti
       if (b) b.hidden = true;
     };
 
+    const pullTransform = (distance: number) => `translate(-50%, ${distance - 48}px) rotate(${distance * 3}deg)`;
+
     const paintPull = (distance: number, armed: boolean) => {
       const p = indicator();
       if (!p) return;
+      retracting?.();
+      retracting = null;
       p.hidden = distance <= 0;
-      p.style.transform = `translate(-50%, ${distance - 48}px) rotate(${distance * 3}deg)`;
+      p.style.transform = pullTransform(distance);
       p.dataset["armed"] = armed ? "true" : "false";
     };
 
@@ -219,7 +225,14 @@ export function useListGestures<Row extends { id: Id }>(options: ListGestureOpti
         .finally(() => {
           busy = false;
           setRefreshing(false);
-          paintPull(0, false);
+          const p = indicator();
+          retracting = p
+            ? retract(p, pullTransform(0), () => {
+                retracting = null;
+                paintPull(0, false);
+              })
+            : null;
+          if (!retracting) paintPull(0, false);
         });
     };
 

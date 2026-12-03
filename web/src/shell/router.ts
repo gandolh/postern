@@ -1,4 +1,8 @@
 import { useSyncExternalStore } from "react";
+import { flushSync } from "react-dom";
+import { canTransition, skipTransition, withTransition } from "../lib/motion";
+import { getDisplaySettings } from "../theme";
+import { PHONE_QUERY } from "./breakpoints";
 
 export type SystemView = "inbox" | "starred" | "snoozed" | "sent" | "drafts" | "spam" | "trash" | "all";
 
@@ -179,14 +183,30 @@ export function sameList(a: Route, b: Route): boolean {
   return formatRoute(withoutConversation(a)) === formatRoute(withoutConversation(b));
 }
 
+export type RouteMotion = "open" | "back";
+
+export function routeMotion(from: Route, to: Route): RouteMotion | null {
+  if (!isMailRoute(from) || !isMailRoute(to) || !sameList(from, to)) return null;
+  if (!from.conversationId && to.conversationId) return "open";
+  if (from.conversationId && !to.conversationId) return "back";
+  return null;
+}
+
+const SLIDE_ON_HISTORY = true;
+
 let cachedHash: string | null = null;
 let cachedRoute: Route = INBOX;
+let held: Route | null = null;
+let heading: string | null = null;
+let shown: Route = INBOX;
+let slides = 0;
+let traversing = false;
 
 function currentHash(): string {
   return typeof window === "undefined" ? "" : window.location.hash;
 }
 
-export function getRoute(): Route {
+function locationRoute(): Route {
   const hash = currentHash();
   if (hash !== cachedHash) {
     cachedHash = hash;
@@ -195,23 +215,80 @@ export function getRoute(): Route {
   return cachedRoute;
 }
 
+export function getRoute(): Route {
+  return held ?? locationRoute();
+}
+
 const listeners = new Set<() => void>();
 
 function notify(): void {
+  shown = getRoute();
   for (const listener of [...listeners]) listener();
+}
+
+function sliding(): boolean {
+  if (!canTransition()) return false;
+  if (getDisplaySettings().readingPane === "none") return true;
+  return window.matchMedia(PHONE_QUERY).matches;
+}
+
+function slide(motion: RouteMotion): void {
+  const mine = ++slides;
+  withTransition(() => {
+    if (mine !== slides) return;
+    held = null;
+    heading = null;
+    flushSync(notify);
+  }, motion);
+}
+
+function show(motion: RouteMotion | null): void {
+  if (motion && sliding()) {
+    held ??= shown;
+    heading = currentHash();
+    slide(motion);
+    return;
+  }
+  if (held) {
+    slides++;
+    skipTransition();
+  }
+  held = null;
+  heading = null;
+  notify();
+}
+
+function onLocation(event: Event): void {
+  const history = traversing;
+  traversing = false;
+  if (currentHash() === heading) return;
+  const uaSlid = (event as PopStateEvent & { hasUAVisualTransition?: boolean }).hasUAVisualTransition === true;
+  const still = uaSlid || (history && !SLIDE_ON_HISTORY);
+  show(still ? null : routeMotion(held ?? shown, locationRoute()));
+}
+
+function onNavigate(event: Event): void {
+  traversing = (event as Event & { navigationType?: string }).navigationType === "traverse";
+}
+
+function navigation(): EventTarget | null {
+  return (window as Window & { navigation?: EventTarget }).navigation ?? null;
 }
 
 export function subscribeRoute(listener: () => void): () => void {
   if (listeners.size === 0 && typeof window !== "undefined") {
-    window.addEventListener("hashchange", notify);
-    window.addEventListener("popstate", notify);
+    shown = getRoute();
+    window.addEventListener("hashchange", onLocation);
+    window.addEventListener("popstate", onLocation);
+    navigation()?.addEventListener("navigate", onNavigate);
   }
   listeners.add(listener);
   return () => {
     listeners.delete(listener);
     if (listeners.size === 0 && typeof window !== "undefined") {
-      window.removeEventListener("hashchange", notify);
-      window.removeEventListener("popstate", notify);
+      window.removeEventListener("hashchange", onLocation);
+      window.removeEventListener("popstate", onLocation);
+      navigation()?.removeEventListener("navigate", onNavigate);
     }
   };
 }
@@ -230,6 +307,14 @@ export function navigate(route: Route, options: NavigateOptions = {}): void {
   if (options.replace) {
     window.history.replaceState(window.history.state, "", hash);
     notify();
+    return;
+  }
+  const motion = routeMotion(held ?? shown, route);
+  if (motion && sliding()) {
+    held ??= shown;
+    heading = hash;
+    window.location.hash = hash;
+    slide(motion);
   } else {
     window.location.hash = hash;
   }

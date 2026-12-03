@@ -9,6 +9,7 @@ import {
   isMailRoute,
   navigate,
   parseRoute,
+  routeMotion,
   sameList,
   subscribeRoute,
   withConversation,
@@ -122,6 +123,18 @@ describe("conversation helpers", () => {
     expect(withoutConversation(one)).toEqual(list);
     expect("messageId" in withoutConversation(one)).toBe(false);
     expect(sameList(one, withConversation(list, "T1"))).toBe(true);
+  });
+
+  it("slides only between a list and a conversation on that list", () => {
+    const inbox = { kind: "system", view: "inbox" } as const;
+    const open = withConversation(inbox, "T1");
+    expect(routeMotion(inbox, open)).toBe("open");
+    expect(routeMotion(open, inbox)).toBe("back");
+    expect(routeMotion(withConversation(inbox, "T1", "M2"), inbox)).toBe("back");
+    expect(routeMotion(open, withConversation(inbox, "T2"))).toBeNull();
+    expect(routeMotion(inbox, withConversation({ kind: "system", view: "sent" }, "T1"))).toBeNull();
+    expect(routeMotion(open, { kind: "settings", section: "general" })).toBeNull();
+    expect(routeMotion(inbox, inbox)).toBeNull();
   });
 
   it("knows which routes show conversations", () => {
