@@ -132,6 +132,9 @@ Things only the owner can do, collected from the briefs as they finished.
   compose window enter and leave, buttons have a pressed state, nothing moves under reduced motion
   ([overlays.md](overlays.md), "Motion"). Owner step: after the deploy, open a dialog, a menu and the compose window
   on the Android phone and say whether it feels right.
+- **Every dialog leaves** (2026-12-03). Built, local on `main`, not deployed: confirmations, Show original, the
+  composer's questions, Schedule send, Snooze and Session expired stay mounted and play the 120 ms exit
+  ([overlays.md](overlays.md), "Motion").
 - **List and reading pane motion** (2026-12-03). Built, local on `main`, not deployed: a message slides in and out
   on a phone or with no split, the pane and a new folder fade in, a row that leaves collapses while the rows below
   glide, new mail and Undo fade in, the star pops, the pull indicator eases back; nothing moves under reduced motion

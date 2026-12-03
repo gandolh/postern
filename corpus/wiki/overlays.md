@@ -179,10 +179,13 @@ applied inside the wrappers, so a caller's `className` does not repeat them.
 - **Enter and exit** use Base UI's `data-starting-style` and `data-ending-style`;
   the popup unmounts when the transition ends. The image viewer opts out with
   `still` on `Modal`.
-- **Dialogs leave only where the opener keeps them mounted.** Most callers
-  render a `Modal` conditionally, so closing unmounts it at once and the exit
-  does not run; the enter does. Keeping them mounted would change when
-  `onClose` takes effect, which this work left alone.
+- **Every dialog leaves.** Each stays mounted and takes `open`; Base UI unmounts
+  the popup after the exit. Where the parent clears what the dialog shows on
+  close, `useLastPresent` ([useLastPresent.ts](../../web/src/components/ui/useLastPresent.ts))
+  keeps the last value for the exit. Dialogs with their own form state
+  (`ScheduleDialog`, `SnoozeDialog`) are keyed by an opening counter so each
+  opening starts fresh. Session expired leaves when the session recovers; a
+  sign-out unmounts the tree and no exit plays (not checked in a browser).
 - **Toasts overlap.** The viewport is a one-cell grid, so the toast that is
   leaving and the one arriving share the same spot with no gap.
 - **The compose window's exit** is an inert copy. The store removes and

@@ -84,3 +84,30 @@ All settled. None of them is open.
 - Asked 2026-12-02 (owner) for postern: improve interactions, transitions and animations, keeping the layout.
 - Controller's call (2026-12-03): brief 09's "each dialog enters and leaves" holds for every dialog, so the dialogs
   stay mounted; the last-value hook is how their content survives the exit.
+
+## Outcome (2026-12-03)
+
+Every dialog stays mounted and takes `open`; the 120 ms `--ease-in` exit plays on close. `useLastPresent`
+(`web/src/components/ui/useLastPresent.ts`, with a test) keeps the last value for the exit at the sites whose parent
+clears it on close: Show original, the Block sender confirmation, the contact delete, Empty Trash or Spam, and the
+list's Delete forever. The other confirmations only gained `open`. The brief counted thirteen sites; there are fourteen
+(`filters/EmptyLabelButton.tsx` also mounts a `ConfirmDialog`).
+
+**Checked in desktop Chromium at 1280x800 and 390x844 with touch, reduced motion off and on** (the desk stub): Show
+original (button, Escape, backdrop), Block sender (`ConfirmDialog`: Cancel, Escape), the composer's discard `Question`
+and Schedule send (Cancel, Escape). With motion, the popup carried `data-ending-style`, opacity and scale ran 120 ms on
+`cubic-bezier(0.7, 0, 0.84, 0)`, the text during the exit equalled the text while open, and the popup was gone after;
+focus returned to the opener. With reduced motion the dialog was gone at once.
+
+**Not checked in a browser:** the Snooze dialog, the contact, filter, vacation, Empty and Delete forever confirmations
+(same `ConfirmDialog` component, covered by the existing tests), the three other composer questions, and the session
+expired dialog (the stub cannot expire a session; it stays in the signed-in tree, so it leaves when the session
+recovers, and no exit plays when the user signs out and the tree unmounts).
+
+**Differences from the brief.**
+- `ScheduleDialog` and `SnoozeDialog` hold form state set at mount (the opening time, the typed date and time, an
+  error). They mount on their first opening and are keyed by an opening counter, so each opening starts fresh and the
+  dialog stays mounted afterwards. `ShowOriginal` is keyed by message id for the same reason.
+- Those dialogs, `ShowOriginal`, and the confirmations with content derived from state (`ConversationList`,
+  `EmptyLabelButton`, `BlockSender`) are first mounted on their first opening, then stay. The brief's "render
+  unconditionally" holds for the rest.
