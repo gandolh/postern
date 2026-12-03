@@ -3,14 +3,16 @@ import { Modal } from "../components/ui/Modal";
 import { SignInForm } from "./SignInForm";
 
 export interface SessionExpiredDialogProps {
+  open?: boolean;
   username: string;
   onSignIn: (username: string, password: string, mfaToken?: string) => Promise<SignInOutcome>;
   onSignOut: () => void;
 }
 
-export function SessionExpiredDialog({ username, onSignIn, onSignOut }: SessionExpiredDialogProps) {
+export function SessionExpiredDialog({ open = true, username, onSignIn, onSignOut }: SessionExpiredDialogProps) {
   return (
     <Modal
+      open={open}
       className="w-full max-w-md rounded-xl border border-border bg-surface px-8 pt-10 pb-8 text-text shadow-lg"
       dismissible={false}
       onClose={() => {}}

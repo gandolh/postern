@@ -126,15 +126,14 @@ export function VacationForm() {
           {filtersNote}
         </p>
       ) : null}
-      {confirmOn ? (
-        <ConfirmDialog
-          title="Turn on the vacation responder?"
-          body={`${FILTERS_STOP_WARNING} They come back when you turn it off.`}
-          confirmLabel="Turn it on"
-          onConfirm={() => void turnOn()}
-          onCancel={() => setConfirmOn(false)}
-        />
-      ) : null}
+      <ConfirmDialog
+        open={confirmOn}
+        title="Turn on the vacation responder?"
+        body={`${FILTERS_STOP_WARNING} They come back when you turn it off.`}
+        confirmLabel="Turn it on"
+        onConfirm={() => void turnOn()}
+        onCancel={() => setConfirmOn(false)}
+      />
       <div className="flex flex-wrap gap-4">
         <div className="flex flex-col gap-1">
           <label htmlFor={`${id}-from`} className="m-0 text-md font-semibold">

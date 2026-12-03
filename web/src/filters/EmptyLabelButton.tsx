@@ -13,6 +13,7 @@ import { rolesFrom } from "../actions/useMailActions";
 import { useJmap } from "../auth";
 import { useLabelsStore } from "../labels/useLabels";
 import { ConfirmDialog } from "../components/ui/ConfirmDialog";
+import { useLastPresent } from "../components/ui/useLastPresent";
 import { useToast } from "../components/ui/Toast";
 import { Button } from "../components/ui/Button";
 
@@ -64,7 +65,8 @@ export function EmptyLabelButton({ label }: { label: EmptyableLabel }) {
     }
   };
 
-  const text = plan ? emptyConfirmText(plan) : null;
+  const shownPlan = useLastPresent(plan);
+  const text = shownPlan ? emptyConfirmText(shownPlan) : null;
   return (
     <>
       <Button
@@ -76,13 +78,14 @@ export function EmptyLabelButton({ label }: { label: EmptyableLabel }) {
       >
         {label === "junk" ? "Delete all spam messages now" : "Empty Trash now"}
       </Button>
-      {plan && text ? (
+      {shownPlan && text ? (
         <ConfirmDialog
+          open={plan !== null}
           title={text.title}
           body={text.body}
           confirmLabel={text.confirm}
           pendingLabel="Emptying…"
-          onConfirm={() => run(plan)}
+          onConfirm={() => run(shownPlan)}
           onCancel={() => setPlan(null)}
         />
       ) : null}

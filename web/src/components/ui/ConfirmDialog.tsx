@@ -3,6 +3,7 @@ import { Modal } from "./Modal";
 import { Button } from "./Button";
 
 export interface ConfirmDialogProps {
+  open?: boolean;
   title: string;
   body: string;
   confirmLabel: string;
@@ -12,6 +13,7 @@ export interface ConfirmDialogProps {
 }
 
 export function ConfirmDialog({
+  open = true,
   title,
   body,
   confirmLabel,
@@ -33,6 +35,7 @@ export function ConfirmDialog({
   return (
     <Modal
       alert
+      open={open}
       className="max-w-[min(28rem,calc(100vw-2rem))] rounded-xl border border-border bg-surface-raised p-6 text-text shadow-lg"
       describedBy="list-confirm-body"
       dismissible={!pending}

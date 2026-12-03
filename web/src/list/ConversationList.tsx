@@ -22,6 +22,7 @@ import {
 import { ConnectionLost, EmptyState, ListSkeleton } from "../shell/states";
 import { useMinuteClock } from "./clock";
 import { ConfirmDialog } from "../components/ui/ConfirmDialog";
+import { useLastPresent } from "../components/ui/useLastPresent";
 import type { ListController, SelectKind } from "./controller";
 import type { ChipLabel } from "./format";
 import type { ListStore } from "./listStore";
@@ -416,6 +417,7 @@ function ListBody(props: ConversationListProps & { conversationView: boolean }) 
   const [selection, setSelection] = useState<Selection>(NO_SELECTION);
   const [focusId, setFocusId] = useState<Id | null>(null);
   const [confirming, setConfirming] = useState<readonly ConversationRow[] | null>(null);
+  const shownConfirming = useLastPresent(confirming);
   const now = useMinuteClock();
   const bodyRef = useRef<HTMLDivElement>(null);
   const probeRef = useRef<HTMLDivElement>(null);
@@ -746,12 +748,13 @@ function ListBody(props: ConversationListProps & { conversationView: boolean }) 
       <div className="sr-only" role="status" aria-live="polite">
         {announcement}
       </div>
-      {confirming ? (
+      {shownConfirming ? (
         <ConfirmDialog
+          open={confirming !== null}
           title="Delete forever?"
-          body={`${confirming.length === 1 ? `This ${noun}` : `These ${confirming.length.toLocaleString()} ${things}`} will be deleted forever. This can't be undone.`}
+          body={`${shownConfirming.length === 1 ? `This ${noun}` : `These ${shownConfirming.length.toLocaleString()} ${things}`} will be deleted forever. This can't be undone.`}
           confirmLabel="Delete forever"
-          onConfirm={() => void api.confirmDelete(confirming)}
+          onConfirm={() => void api.confirmDelete(shownConfirming)}
           onCancel={() => setConfirming(null)}
         />
       ) : null}

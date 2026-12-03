@@ -5,6 +5,7 @@ import { Button } from "../components/ui/Button";
 import { Input } from "../components/ui/Input";
 
 export interface ScheduleDialogProps {
+  open?: boolean;
   maxMs: number;
   onSchedule: (at: Date) => void;
   onCancel: () => void;
@@ -27,7 +28,13 @@ function picked(date: string, time: string): Date {
   return new Date(y, m - 1, d, hh, mm, 0, 0);
 }
 
-export function ScheduleDialog({ maxMs, onSchedule, onCancel, now = () => new Date() }: ScheduleDialogProps) {
+export function ScheduleDialog({
+  open = true,
+  maxMs,
+  onSchedule,
+  onCancel,
+  now = () => new Date(),
+}: ScheduleDialogProps) {
   const id = useId();
   const [opened] = useState(now);
   const presets = useMemo(() => schedulePresets(opened), [opened]);
@@ -50,6 +57,7 @@ export function ScheduleDialog({ maxMs, onSchedule, onCancel, now = () => new Da
 
   return (
     <Modal
+      open={open}
       className="w-[min(24rem,calc(100vw-2rem))] max-w-[min(28rem,calc(100vw-2rem))] rounded-xl border border-border bg-surface-raised p-6 text-text shadow-lg"
       disablePointerDismissal
       onClose={onCancel}

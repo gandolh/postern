@@ -18,6 +18,7 @@ export interface SnoozeMenuProps {
 export function SnoozeMenu({ onSnooze, onUnsnooze, now = () => new Date() }: SnoozeMenuProps) {
   const [open, setOpen] = useState(false);
   const [picking, setPicking] = useState(false);
+  const [pickRun, setPickRun] = useState(0);
   const button = useRef<HTMLButtonElement>(null);
   const chosen = useRef<(() => void) | null>(null);
   const [openedAt, setOpenedAt] = useState(now);
@@ -67,7 +68,10 @@ export function SnoozeMenu({ onSnooze, onUnsnooze, now = () => new Date() }: Sno
           <Menu.Item
             className="flex min-h-9 w-full cursor-pointer items-center justify-between gap-4 px-4 text-start text-md text-text select-none focus-visible:[outline:var(--focus-ring)] focus-visible:-outline-offset-2 data-disabled:cursor-not-allowed data-disabled:text-text-subtle data-highlighted:bg-hover"
             onClick={() => {
-              chosen.current = () => setPicking(true);
+              chosen.current = () => {
+                setPickRun((n) => n + 1);
+                setPicking(true);
+              };
             }}
           >
             Pick date and time
@@ -87,8 +91,10 @@ export function SnoozeMenu({ onSnooze, onUnsnooze, now = () => new Date() }: Sno
           ) : null}
         </Menu.Popup>
       </Menu.Root>
-      {picking ? (
+      {pickRun > 0 ? (
         <SnoozeDialog
+          key={pickRun}
+          open={picking}
           now={now}
           onSnooze={(at) => {
             setPicking(false);
@@ -106,10 +112,12 @@ function pad(n: number): string {
 }
 
 export function SnoozeDialog({
+  open = true,
   onSnooze,
   onCancel,
   now = () => new Date(),
 }: {
+  open?: boolean;
   onSnooze: (at: Date) => void;
   onCancel: () => void;
   now?: () => Date;
@@ -135,6 +143,7 @@ export function SnoozeDialog({
 
   return (
     <Modal
+      open={open}
       className="w-[min(24rem,calc(100vw-2rem))] rounded-xl border border-border bg-surface-raised p-6 text-text"
       describedBy={`${id}-help`}
       disablePointerDismissal

@@ -311,31 +311,29 @@ export function FiltersSettings() {
         </p>
       </section>
 
-      {confirmDelete !== null ? (
-        <ConfirmDialog
-          title="Delete this filter?"
-          body="New mail stops being sorted by it. Mail it already sorted stays where it is."
-          confirmLabel="Delete filter"
-          onConfirm={() => {
-            const index = confirmDelete;
-            setConfirmDelete(null);
-            void runSave((s) => ({ ...s, filters: s.filters.filter((_, i) => i !== index) }));
-          }}
-          onCancel={() => setConfirmDelete(null)}
-        />
-      ) : null}
-      {confirmReplace ? (
-        <ConfirmDialog
-          title="Start over?"
-          body="Postern replaces its filter script with an empty one. The filters and blocked addresses in the changed script are lost."
-          confirmLabel="Start over"
-          onConfirm={() => {
-            setConfirmReplace(false);
-            void runSave(() => emptyFilterSet(), { replaceUnreadable: true });
-          }}
-          onCancel={() => setConfirmReplace(false)}
-        />
-      ) : null}
+      <ConfirmDialog
+        open={confirmDelete !== null}
+        title="Delete this filter?"
+        body="New mail stops being sorted by it. Mail it already sorted stays where it is."
+        confirmLabel="Delete filter"
+        onConfirm={() => {
+          const index = confirmDelete;
+          setConfirmDelete(null);
+          void runSave((s) => ({ ...s, filters: s.filters.filter((_, i) => i !== index) }));
+        }}
+        onCancel={() => setConfirmDelete(null)}
+      />
+      <ConfirmDialog
+        open={confirmReplace}
+        title="Start over?"
+        body="Postern replaces its filter script with an empty one. The filters and blocked addresses in the changed script are lost."
+        confirmLabel="Start over"
+        onConfirm={() => {
+          setConfirmReplace(false);
+          void runSave(() => emptyFilterSet(), { replaceUnreadable: true });
+        }}
+        onCancel={() => setConfirmReplace(false)}
+      />
     </div>
   );
 }

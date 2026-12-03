@@ -64,6 +64,7 @@ export function ComposeForm({ session, state, variant, onPopOut }: ComposeFormPr
   const sendMenuButton = useRef<HTMLButtonElement>(null);
   const sendMenuChoice = useRef<(() => void) | null>(null);
   const [picking, setPicking] = useState(false);
+  const [pickRun, setPickRun] = useState(0);
   const [askedAt, setAskedAt] = useState<Date | null>(null);
 
   const focus = state.focus;
@@ -361,7 +362,10 @@ export function ComposeForm({ session, state, variant, onPopOut }: ComposeFormPr
                 <Menu.Item
                   className="flex cursor-pointer items-center gap-2 py-2 pr-3 pl-3 text-left text-md text-text aria-checked:pl-3 aria-checked:before:w-3 aria-checked:before:content-['✓'] data-highlighted:bg-hover data-highlighted:outline-none"
                   onClick={() => {
-                    sendMenuChoice.current = () => setPicking(true);
+                    sendMenuChoice.current = () => {
+                      setPickRun((n) => n + 1);
+                      setPicking(true);
+                    };
                   }}
                 >
                   Schedule send
@@ -444,32 +448,32 @@ export function ComposeForm({ session, state, variant, onPopOut }: ComposeFormPr
         />
       </div>
 
-      {question === "attachment" ? (
-        <Question
-          title="Did you mean to attach files?"
-          body={`You wrote that something is attached, but there are no files attached. ${askedAt ? "Schedule it anyway?" : "Send anyway?"}`}
-          confirmLabel={askedAt ? "Schedule" : "Send"}
-          onConfirm={() => {
-            setQuestion(null);
-            send(["attachment"], askedAt);
-          }}
-          onCancel={() => setQuestion(null)}
-        />
-      ) : null}
-      {question === "empty" ? (
-        <Question
-          title={askedAt ? "Schedule without a subject or text?" : "Send without a subject or text?"}
-          body="This message has no subject and nothing in the body."
-          confirmLabel={askedAt ? "Schedule" : "Send"}
-          onConfirm={() => {
-            setQuestion(null);
-            send(["attachment", "empty"], askedAt);
-          }}
-          onCancel={() => setQuestion(null)}
-        />
-      ) : null}
-      {picking ? (
+      <Question
+        open={question === "attachment"}
+        title="Did you mean to attach files?"
+        body={`You wrote that something is attached, but there are no files attached. ${askedAt ? "Schedule it anyway?" : "Send anyway?"}`}
+        confirmLabel={askedAt ? "Schedule" : "Send"}
+        onConfirm={() => {
+          setQuestion(null);
+          send(["attachment"], askedAt);
+        }}
+        onCancel={() => setQuestion(null)}
+      />
+      <Question
+        open={question === "empty"}
+        title={askedAt ? "Schedule without a subject or text?" : "Send without a subject or text?"}
+        body="This message has no subject and nothing in the body."
+        confirmLabel={askedAt ? "Schedule" : "Send"}
+        onConfirm={() => {
+          setQuestion(null);
+          send(["attachment", "empty"], askedAt);
+        }}
+        onCancel={() => setQuestion(null)}
+      />
+      {pickRun > 0 ? (
         <ScheduleDialog
+          key={pickRun}
+          open={picking}
           maxMs={store.maxScheduleMs}
           onSchedule={(at) => {
             setPicking(false);
@@ -478,31 +482,29 @@ export function ComposeForm({ session, state, variant, onPopOut }: ComposeFormPr
           onCancel={() => setPicking(false)}
         />
       ) : null}
-      {question === "discard" ? (
-        <Question
-          title="Discard this draft?"
-          body="The draft will be deleted. You can't undo this."
-          confirmLabel="Discard"
-          tone="danger"
-          onConfirm={() => {
-            setQuestion(null);
-            void store.discard(session.key);
-          }}
-          onCancel={() => setQuestion(null)}
-        />
-      ) : null}
-      {question === "plain" ? (
-        <Question
-          title="Switch to plain text?"
-          body="Converting this message to plain text will lose its formatting and any images in the body."
-          confirmLabel="Switch"
-          onConfirm={() => {
-            setQuestion(null);
-            session.setPlain(true);
-          }}
-          onCancel={() => setQuestion(null)}
-        />
-      ) : null}
+      <Question
+        open={question === "discard"}
+        title="Discard this draft?"
+        body="The draft will be deleted. You can't undo this."
+        confirmLabel="Discard"
+        tone="danger"
+        onConfirm={() => {
+          setQuestion(null);
+          void store.discard(session.key);
+        }}
+        onCancel={() => setQuestion(null)}
+      />
+      <Question
+        open={question === "plain"}
+        title="Switch to plain text?"
+        body="Converting this message to plain text will lose its formatting and any images in the body."
+        confirmLabel="Switch"
+        onConfirm={() => {
+          setQuestion(null);
+          session.setPlain(true);
+        }}
+        onCancel={() => setQuestion(null)}
+      />
     </div>
   );
 }

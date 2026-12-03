@@ -18,7 +18,15 @@ async function fetchOriginal(client: JmapClient, message: ConvMessage, signal: A
   return res.text();
 }
 
-export function ShowOriginal({ message, onClose }: { message: ConvMessage; onClose: () => void }) {
+export function ShowOriginal({
+  message,
+  open = true,
+  onClose,
+}: {
+  message: ConvMessage;
+  open?: boolean;
+  onClose: () => void;
+}) {
   const client = useJmap();
   const [state, setState] = useState<{ text: string | null; error: boolean }>({ text: null, error: false });
   const auth = readAuthenticationResults(message.authResults);
@@ -39,6 +47,7 @@ export function ShowOriginal({ message, onClose }: { message: ConvMessage; onClo
 
   return (
     <Modal
+      open={open}
       className="flex max-h-[calc(100dvh-3rem)] w-[min(64rem,calc(100vw-2rem))] flex-col rounded-xl border border-border bg-surface-raised p-0 text-text shadow-lg"
       onClose={onClose}
     >

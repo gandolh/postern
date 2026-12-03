@@ -155,13 +155,12 @@ export function SessionProvider({ children, baseUrl = API_BASE, fetch, idleTimeo
   return (
     <SessionContext.Provider value={view.session}>
       {children}
-      {view.expired ? (
-        <SessionExpiredDialog
-          username={view.session.account.username}
-          onSignIn={signInAgain}
-          onSignOut={() => void view.session.signOut()}
-        />
-      ) : null}
+      <SessionExpiredDialog
+        open={view.expired}
+        username={view.session.account.username}
+        onSignIn={signInAgain}
+        onSignOut={() => void view.session.signOut()}
+      />
     </SessionContext.Provider>
   );
 }

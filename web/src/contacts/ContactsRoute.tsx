@@ -14,6 +14,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { isQuietError } from "../actions/runner";
 import { useJmap } from "../auth";
 import { ConfirmDialog } from "../components/ui/ConfirmDialog";
+import { useLastPresent } from "../components/ui/useLastPresent";
 import { EmptyState } from "../shell/states";
 import { useToast } from "../components/ui/Toast";
 import { contactsDirectory, useContactsSnapshot } from "./directory";
@@ -51,6 +52,7 @@ export function ContactsRoute() {
   const [query, setQuery] = useState("");
   const [editing, setEditing] = useState<Editing | null>(null);
   const [deleting, setDeleting] = useState<ContactCard | null>(null);
+  const shownDeleting = useLastPresent(deleting);
   const toast = useToast();
 
   useEffect(() => {
@@ -175,15 +177,14 @@ export function ContactsRoute() {
           />
         ) : null}
       </div>
-      {deleting ? (
-        <ConfirmDialog
-          title="Delete this contact?"
-          body={`${contactName(deleting) || "This contact"} will be removed from your address book, including on your phone.`}
-          confirmLabel="Delete"
-          onConfirm={() => void confirmDelete()}
-          onCancel={() => setDeleting(null)}
-        />
-      ) : null}
+      <ConfirmDialog
+        open={deleting !== null}
+        title="Delete this contact?"
+        body={`${(shownDeleting && contactName(shownDeleting)) || "This contact"} will be removed from your address book, including on your phone.`}
+        confirmLabel="Delete"
+        onConfirm={() => void confirmDelete()}
+        onCancel={() => setDeleting(null)}
+      />
     </section>
   );
 }

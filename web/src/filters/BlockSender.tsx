@@ -3,6 +3,7 @@ import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { isQuietError } from "../actions/runner";
 import { runUndo, setUndo, type UndoEntry } from "../actions/undo";
 import { ConfirmDialog } from "../components/ui/ConfirmDialog";
+import { useLastPresent } from "../components/ui/useLastPresent";
 import { useToast } from "../components/ui/Toast";
 import type { SaveOutcome } from "./filterScript";
 import { useFilters } from "./store";
@@ -24,6 +25,7 @@ export function useBlockSender(): BlockSender {
   const filters = useFilters();
   const toast = useToast();
   const [asking, setAsking] = useState<EmailAddress | null>(null);
+  const shownAsking = useLastPresent(asking);
   const blocked = filters.loaded?.set.blocked;
   const store = filters.store;
 
@@ -63,21 +65,22 @@ export function useBlockSender(): BlockSender {
   );
 
   const dialog = useMemo(() => {
-    if (!asking) return null;
-    const who = asking.name?.trim() || asking.email;
+    if (!shownAsking) return null;
+    const who = shownAsking.name?.trim() || shownAsking.email;
     return (
       <ConfirmDialog
+        open={asking !== null}
         title={`Block ${who}?`}
-        body={`New messages from ${asking.email} will go to Spam. You can unblock them in Settings, under Filters.`}
+        body={`New messages from ${shownAsking.email} will go to Spam. You can unblock them in Settings, under Filters.`}
         confirmLabel="Block"
         onConfirm={() => {
           setAsking(null);
-          void block(asking);
+          void block(shownAsking);
         }}
         onCancel={() => setAsking(null)}
       />
     );
-  }, [asking, block]);
+  }, [asking, shownAsking, block]);
 
   return { isBlocked, ask: setAsking, unblock, dialog };
 }

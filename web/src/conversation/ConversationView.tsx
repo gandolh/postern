@@ -32,6 +32,7 @@ import { LabelMenu } from "../labels/LabelMenu";
 import type { ResolvedLabel } from "../labels/labelsStore";
 import { useLabels } from "../labels/useLabels";
 import { ConfirmDialog } from "../components/ui/ConfirmDialog";
+import { useLastPresent } from "../components/ui/useLastPresent";
 import { chipLabels, type ChipLabel } from "../list/format";
 import { openNeighbourRow } from "../list/openMessage";
 import { requestReturnFocus } from "../list/returnFocus";
@@ -305,6 +306,7 @@ function ConversationBody({
 
   const [imagesShown, setImagesShown] = useState<ReadonlySet<Id>>(new Set());
   const [original, setOriginal] = useState<ConvMessage | null>(null);
+  const shownOriginal = useLastPresent(original);
   const [confirmForever, setConfirmForever] = useState(false);
   const [cursor, setCursor] = useState<Id | null>(null);
 
@@ -636,17 +638,23 @@ function ConversationBody({
         </div>
       </div>
 
-      {original ? <ShowOriginal message={original} onClose={() => setOriginal(null)} /> : null}
-      {block.dialog}
-      {confirmForever ? (
-        <ConfirmDialog
-          title="Delete forever?"
-          body={`This ${noun} will be deleted forever. You can't undo this.`}
-          confirmLabel="Delete forever"
-          onConfirm={conversationActions.deleteForever}
-          onCancel={() => setConfirmForever(false)}
+      {shownOriginal ? (
+        <ShowOriginal
+          key={shownOriginal.id}
+          open={original !== null}
+          message={shownOriginal}
+          onClose={() => setOriginal(null)}
         />
       ) : null}
+      {block.dialog}
+      <ConfirmDialog
+        open={confirmForever}
+        title="Delete forever?"
+        body={`This ${noun} will be deleted forever. You can't undo this.`}
+        confirmLabel="Delete forever"
+        onConfirm={conversationActions.deleteForever}
+        onCancel={() => setConfirmForever(false)}
+      />
     </section>
   );
 }

@@ -3,6 +3,7 @@ import { Modal } from "../components/ui/Modal";
 import { Button } from "../components/ui/Button";
 
 export interface QuestionProps {
+  open?: boolean;
   title: string;
   body: string;
   confirmLabel: string;
@@ -11,12 +12,21 @@ export interface QuestionProps {
   onCancel: () => void;
 }
 
-export function Question({ title, body, confirmLabel, tone = "primary", onConfirm, onCancel }: QuestionProps) {
+export function Question({
+  open = true,
+  title,
+  body,
+  confirmLabel,
+  tone = "primary",
+  onConfirm,
+  onCancel,
+}: QuestionProps) {
   const id = useId();
 
   return (
     <Modal
       alert
+      open={open}
       className="max-w-[min(28rem,calc(100vw-2rem))] rounded-xl border border-border bg-surface-raised p-6 text-text shadow-lg"
       describedBy={`${id}-body`}
       onClose={onCancel}
