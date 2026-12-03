@@ -1,13 +1,15 @@
 import { Button as BaseButton } from "@base-ui/react/button";
 import type { ComponentProps } from "react";
 import { cn } from "../../lib/cn";
+import { PRESS } from "./motion";
 
 export type ButtonVariant = "default" | "primary" | "soft" | "quiet" | "danger";
 
 const BASE = [
   "inline-flex min-h-9 cursor-pointer items-center justify-center gap-2 rounded-md border border-border-strong bg-transparent px-4",
   "text-md leading-none font-medium text-text no-underline",
-  "transition-[background-color,border-color,color] duration-(--duration-fast) ease-out",
+  "transition-[scale,background-color,border-color,color] ease-out",
+  PRESS,
   "hover:bg-hover hover:text-text active:bg-active",
   "disabled:cursor-not-allowed disabled:opacity-55 aria-disabled:cursor-not-allowed aria-disabled:opacity-55",
   "max-sm:min-h-11",

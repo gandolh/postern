@@ -2,6 +2,7 @@ import { Menu as BaseMenu } from "@base-ui/react/menu";
 import type { LucideIcon } from "lucide-react";
 import { useRef, type ComponentProps, type Ref } from "react";
 import { cn } from "../../lib/cn";
+import { MENU_POPUP } from "./motion";
 import { IconButton } from "../../shell/IconButton";
 
 type PopupProps = ComponentProps<typeof BaseMenu.Popup>;
@@ -24,6 +25,7 @@ function MenuPopup({
   align = "start",
   sideOffset = 4,
   collisionPadding = 8,
+  className,
   ...popup
 }: MenuPopupProps) {
   return (
@@ -36,7 +38,7 @@ function MenuPopup({
         sideOffset={sideOffset}
         collisionPadding={collisionPadding}
       >
-        <BaseMenu.Popup {...popup} />
+        <BaseMenu.Popup {...popup} className={cn(MENU_POPUP, className)} />
       </BaseMenu.Positioner>
     </BaseMenu.Portal>
   );

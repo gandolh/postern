@@ -2,6 +2,7 @@ import { AlertDialog } from "@base-ui/react/alert-dialog";
 import { Dialog } from "@base-ui/react/dialog";
 import { createContext, useCallback, useContext, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { cn } from "../../lib/cn";
+import { DIALOG_BACKDROP, DIALOG_POPUP } from "./motion";
 
 function isModal(element: Element): boolean {
   try {
@@ -39,6 +40,7 @@ export interface ModalProps {
   dismissible?: boolean;
   disablePointerDismissal?: boolean;
   className: string;
+  still?: boolean;
   describedBy?: string;
   initialFocus?: string;
   onKeyDown?: (event: KeyboardEvent<HTMLDivElement>) => void;
@@ -55,6 +57,7 @@ export function Modal({
   dismissible = true,
   disablePointerDismissal = false,
   className,
+  still = false,
   describedBy,
   initialFocus = "[data-autofocus]",
   onKeyDown,
@@ -69,7 +72,7 @@ export function Modal({
   };
   const popup = {
     ref: popupRef,
-    className: cn(POPUP, className),
+    className: cn(POPUP, !still && DIALOG_POPUP, className),
     ...(describedBy ? { "aria-describedby": describedBy } : {}),
     initialFocus: () => popupRef.current?.querySelector<HTMLElement>(initialFocus) ?? true,
     onKeyDown,
@@ -79,7 +82,7 @@ export function Modal({
     <AlertDialog.Root open={open} onOpenChange={onOpenChange}>
       <span hidden ref={anchor} />
       <AlertDialog.Portal container={container}>
-        <AlertDialog.Backdrop className="fixed inset-0 z-modal bg-scrim" />
+        <AlertDialog.Backdrop className={cn("fixed inset-0 z-modal bg-scrim", !still && DIALOG_BACKDROP)} />
         <AlertDialog.Popup {...popup}>
           <AlertContext.Provider value={true}>{children}</AlertContext.Provider>
         </AlertDialog.Popup>
@@ -93,7 +96,7 @@ export function Modal({
     >
       <span hidden ref={anchor} />
       <Dialog.Portal container={container}>
-        <Dialog.Backdrop className="fixed inset-0 z-modal bg-scrim" />
+        <Dialog.Backdrop className={cn("fixed inset-0 z-modal bg-scrim", !still && DIALOG_BACKDROP)} />
         <Dialog.Popup {...popup}>
           <AlertContext.Provider value={false}>{children}</AlertContext.Provider>
         </Dialog.Popup>

@@ -1,5 +1,6 @@
 import { Maximize2, Minimize2, Minus, X } from "lucide-react";
 import { useId, useLayoutEffect, useRef, useState, type DragEvent, type KeyboardEvent } from "react";
+import { leaveAnimated } from "../components/ui/motion";
 import { IconButton } from "../shell/IconButton";
 import { useComposerStore } from "./compose";
 import { ComposeForm } from "./ComposeForm";
@@ -36,6 +37,14 @@ export function ComposerWindow({ state }: { state: ComposeSnapshot }) {
       )
         from.focus();
     };
+  }, []);
+
+  useLayoutEffect(() => {
+    const dialog = ref.current;
+    return () => {
+      if (dialog?.isConnected && !modalRef.current && !store.get(state.key)) leaveAnimated(dialog, COMPOSER_ATTR);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useLayoutEffect(() => {

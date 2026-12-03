@@ -1,6 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import { forwardRef, type AnchorHTMLAttributes, type ButtonHTMLAttributes } from "react";
 import { cn } from "../lib/cn";
+import { PRESS } from "../components/ui/motion";
 
 interface Common {
   label: string;
@@ -10,7 +11,8 @@ interface Common {
 
 const BASE = [
   "relative inline-grid size-10 cursor-pointer place-items-center rounded-pill bg-transparent p-0 text-text-muted",
-  "transition-[background-color,color] duration-(--duration-fast) ease-out",
+  "transition-[scale,background-color,color] ease-out",
+  PRESS,
   "hover:bg-hover hover:text-text active:bg-active",
   "disabled:cursor-not-allowed disabled:opacity-45",
   "aria-expanded:bg-hover aria-expanded:text-text aria-pressed:bg-hover aria-pressed:text-text",

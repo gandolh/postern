@@ -1,5 +1,7 @@
 import { Popover as BasePopover } from "@base-ui/react/popover";
 import type { ComponentProps, Ref } from "react";
+import { cn } from "../../lib/cn";
+import { MENU_POPUP } from "./motion";
 
 type PopupProps = ComponentProps<typeof BasePopover.Popup>;
 type PositionerProps = Pick<
@@ -21,6 +23,7 @@ function PopoverPopup({
   align = "start",
   sideOffset = 4,
   collisionPadding = 8,
+  className,
   ...popup
 }: PopoverPopupProps) {
   return (
@@ -33,7 +36,7 @@ function PopoverPopup({
         sideOffset={sideOffset}
         collisionPadding={collisionPadding}
       >
-        <BasePopover.Popup {...popup} />
+        <BasePopover.Popup {...popup} className={cn(MENU_POPUP, className)} />
       </BasePopover.Positioner>
     </BasePopover.Portal>
   );

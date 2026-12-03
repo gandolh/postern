@@ -38,6 +38,7 @@ import { visibleNodes } from "../labels/visibility";
 import { useLabels } from "../labels/useLabels";
 import { formatRoute, SYSTEM_VIEWS, type Route, type SystemView } from "./router";
 import { NavSkeleton } from "./states";
+import { PRESS } from "../components/ui/motion";
 
 const SYSTEM_ICONS: Record<SystemView, LucideIcon> = {
   inbox: Inbox,
@@ -116,7 +117,7 @@ export function Nav({ route, mode, onNavigate }: NavProps) {
     >
       <button
         type="button"
-        className="mb-3 inline-flex h-12 cursor-pointer items-center gap-3 self-start rounded-lg bg-accent pr-6 pl-5 text-md font-bold text-on-accent shadow-sm transition-[background-color,box-shadow] duration-(--duration-fast) ease-out hover:bg-accent-hover hover:shadow-md in-data-[nav=rail]:w-13 in-data-[nav=rail]:justify-center in-data-[nav=rail]:self-center in-data-[nav=rail]:p-0"
+        className={`mb-3 inline-flex h-12 cursor-pointer items-center gap-3 self-start rounded-lg bg-accent pr-6 pl-5 text-md font-bold text-on-accent shadow-sm transition-[scale,background-color,box-shadow] ease-out ${PRESS} hover:bg-accent-hover hover:shadow-md in-data-[nav=rail]:w-13 in-data-[nav=rail]:justify-center in-data-[nav=rail]:self-center in-data-[nav=rail]:p-0`}
         onClick={() => compose.open()}
         title={rail ? "Compose" : undefined}
       >

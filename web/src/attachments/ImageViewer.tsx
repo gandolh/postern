@@ -40,6 +40,7 @@ export function ImageViewer({ part, onClose }: { part: AttachmentRef; onClose: (
 
   return (
     <Modal
+      still
       className="flex h-[min(48rem,calc(100dvh-3rem))] w-[min(72rem,calc(100vw-2rem))] flex-col rounded-xl border border-border bg-surface-raised p-0 text-text shadow-lg"
       onClose={onClose}
     >

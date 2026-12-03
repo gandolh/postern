@@ -1,5 +1,7 @@
 import { Toast } from "@base-ui/react/toast";
 import { X } from "lucide-react";
+import { cn } from "../../lib/cn";
+import { TOAST_ROOT } from "./motion";
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 
 export interface ToastAction {
@@ -37,7 +39,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <Toast.Provider limit={1} timeout={DEFAULT_TOAST_DURATION}>
       <ToastApiProvider>{children}</ToastApiProvider>
       <Toast.Portal>
-        <Toast.Viewport className="fixed bottom-6 left-6 z-popup max-sm:right-2 max-sm:bottom-2 max-sm:left-2 max-sm:[body:has([data-compose-fab])_&]:bottom-[calc(5rem+env(safe-area-inset-bottom,0px))]">
+        <Toast.Viewport className="fixed bottom-6 left-6 z-popup grid max-sm:right-2 max-sm:bottom-2 max-sm:left-2 max-sm:[body:has([data-compose-fab])_&]:bottom-[calc(5rem+env(safe-area-inset-bottom,0px))]">
           <ToastList />
         </Toast.Viewport>
       </Toast.Portal>
@@ -82,7 +84,10 @@ function ToastList() {
     <Toast.Root
       key={toast.id}
       toast={toast}
-      className="flex min-h-12 max-w-[min(36rem,calc(100vw-3rem))] items-center gap-1 rounded-md bg-inverse py-1 pr-1 pl-4 text-on-inverse shadow-lg motion-safe:animate-toast-in [&_:focus-visible]:outline-inverse-accent"
+      className={cn(
+        "col-start-1 row-start-1 flex min-h-12 max-w-[min(36rem,calc(100vw-3rem))] items-center gap-1 rounded-md bg-inverse py-1 pr-1 pl-4 text-on-inverse shadow-lg [&_:focus-visible]:outline-inverse-accent",
+        TOAST_ROOT,
+      )}
     >
       <Toast.Title render={<p />} className="flex-[1_1_auto] pr-3" />
       <Toast.Action className="min-h-9 flex-none cursor-pointer rounded-sm bg-transparent px-3 font-bold text-inverse-accent hover:bg-on-inverse/12" />

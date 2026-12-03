@@ -38,7 +38,7 @@ export function AccountMenu() {
           positionerClassName="z-overlay"
           align="end"
           sideOffset={8}
-          className="flex w-[min(20rem,calc(100vw-1rem))] flex-col items-center gap-1 rounded-xl border border-border bg-surface-raised px-4 pt-6 pb-4 text-center shadow-lg motion-safe:animate-pop"
+          className="flex w-[min(20rem,calc(100vw-1rem))] flex-col items-center gap-1 rounded-xl border border-border bg-surface-raised px-4 pt-6 pb-4 text-center shadow-lg"
           onBlur={(event) => {
             const next = event.relatedTarget as Node | null;
             if (next && !event.currentTarget.contains(next) && !buttonRef.current?.contains(next)) setOpen(false);
