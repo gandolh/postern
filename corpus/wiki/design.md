@@ -1,6 +1,6 @@
 ---
 summary: How Postern looks and behaves. Gmail's familiar layout (top bar with search, left navigation with Compose, conversation list, reading pane, floating composer) in Postern's own visual identity, never Google's colours, logo or wordmark. The visual system of 2026-10-20 as redesigned on 2026-11-13, "The reading desk" - a limestone canvas with the list and the reader as two islands, patina accent, light and dark hex values and the contrast table (a script measures it), Atkinson Hyperlegible Next and Mono, lucide icons, three-line rows in three densities, the phone's bottom bar - plus the settings it supports and the motion and accessibility targets. Read before any UI brief; impeccable works within it.
-updated: 2026-11-13
+updated: 2026-12-03
 ---
 
 # Design
@@ -163,7 +163,12 @@ message, and opening it opens the whole conversation at that message.
 - **Motion:** short and functional; none under `prefers-reduced-motion`. Widened
   on 2026-12-03 from "composer open, toast" to every overlay (dialogs, menus,
   popovers, toasts, the compose window's close) and the pressed state of
-  buttons; the principle is unchanged. The durations and curves are in
-  [overlays.md](overlays.md), "Motion".
+  buttons, then to the list and the reading pane: a message slides in and out
+  where it fills the screen, the pane and a new folder fade in, a row that
+  leaves collapses while the rows below glide, a row that arrives fades down,
+  the star pops and the pull indicator eases back. The principle is unchanged.
+  The overlays' durations and curves are in [overlays.md](overlays.md),
+  "Motion"; the list's are in
+  [brief 10's outcome](../briefs/done/10-opening-mail-leaving-the-list-and-refresh.md).
 - **Performance:** the inbox shows within a second on a warm cache, and
   scrolling 10,000 conversations stays smooth (a virtualised list).

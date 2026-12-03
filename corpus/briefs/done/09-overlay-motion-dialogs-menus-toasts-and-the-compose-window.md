@@ -19,7 +19,7 @@ Today's motion in Postern, from the code ([index.css](../../../web/src/styles/in
 - The navigation drawer ([NavDrawer.tsx](../../../web/src/components/ui/NavDrawer.tsx)) already uses Base UI's `data-starting-style` and `data-ending-style` for its enter and exit, including the backdrop. It is the model for this brief.
 - No enter or exit at all: [Modal.tsx](../../../web/src/components/ui/Modal.tsx) and its confirm dialogs, [Menu.tsx](../../../web/src/components/ui/Menu.tsx), [Popover.tsx](../../../web/src/components/ui/Popover.tsx), the toast's exit, and the compose window's close and minimise.
 
-This is the brief for overlays. [Brief 10](../todo/10-opening-mail-leaving-the-list-and-refresh.md) is the list, the reading pane and the rows. Premise check: the app has swipe gestures and a pull-to-refresh already (`useListGestures.tsx`); this brief leaves them alone.
+This is the brief for overlays. [Brief 10](10-opening-mail-leaving-the-list-and-refresh.md) is the list, the reading pane and the rows. Premise check: the app has swipe gestures and a pull-to-refresh already (`useListGestures.tsx`); this brief leaves them alone.
 
 ## Decisions
 

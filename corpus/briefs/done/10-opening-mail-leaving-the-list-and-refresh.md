@@ -83,3 +83,30 @@ After the build, from the vps-deploy checkout: `node cli.ts postern deploy` (Pos
 ## Owner decisions
 
 Asked 2026-12-02 (owner): "Satchel looks good but kind of plain. ... Keep the main layout as it is. Improve on interactions transitions and animations. ... Same for postern." The owner delegated the sources and the moments. The controller's calls: which moments, the durations and easings, the borrowed apps, the ghost-row and FLIP method for the virtualised list, and the back-gesture fallback.
+
+## Outcome (2026-12-03)
+
+Built in `5fe689f`. The helpers are in `web/src/lib/motion.ts`: `motionOk`, `canTransition`, `withTransition`, `skipTransition`, `flip`, `rowChanges`, `collapse`, `appear`, `fadeIn`, `pop` and `retract`. Each does nothing when `motionOk()` is false. New tokens in `index.css`, zeroed under reduced motion: `--duration-pane` 140 ms, `--duration-row` 180, `--duration-slide-back` 220, `--duration-slide` 260 and `--ease-slide` (`cubic-bezier(0.32, 0.72, 0, 1)`). The slide's keyframes and the View Transition rules are at the end of `index.css`; the router (`web/src/shell/router.ts`) starts the transition and shows the old screen until the browser has captured it.
+
+**Checked by hand** in desktop Chromium at 1280x800 and at 390x844 with touch, reduced motion off and on. The app ran on the stub desk with a scratch copy that keeps archive, delete and star changes and can deliver new mail; no mail server, as Docker was not running. Durations and easings were read from `getAnimations()`, the View Transition pseudo-elements and a hook on `Element.animate`.
+- **1 Open and back.** At 1280 with no split and at 390: opening by click or tap, Enter and Forward slides the message in (260 ms, `--ease-slide`; the list moves 24% left and dims to 0.7). Back by the Back link, `u`, archiving inside the message and `page.goBack()` slides it out (220 ms). At 1280 only the main area moves; the nav and the top bar hold still. Toasts and the docked compose window stay out of the slide.
+- **2 Beside the list**, pane right and pane below: the new content fades in, 140 ms ease-out, on the first open and on the next one.
+- **3 Folder switch:** the list fades in, 120 ms, once its rows arrive; the skeleton does not move.
+- **4 A row leaves.** Keyboard archive, toolbar delete, and Delete forever in Spam (four rows: the second, then the last). At the top of the inbox and with the list scrolled 2,000 px down, the copy collapses at the row's own place (180 ms ease-in), the rows below glide up (200 ms ease-out) and the scroll position stays. A swipe on the phone moves only the rows below, with no copy.
+- **5 A row arrives.** Undo (at the top and scrolled) and new mail picked up when the window regains focus: the row fades down from -8 px (180 ms) and the rows below glide down (200 ms). New mail brought by the Refresh button or by pull to refresh moves no row. New mail that lands above the rendered rows while scrolled moves nothing.
+- **6 Star** (click and tap): on, the icon goes 1 to 1.25 to 1 in 200 ms ease-out while the colour and fill fade in 120 ms. Off, only the colour and fill fade.
+- **7 Refresh:** after a pull, the indicator eases back in 160 ms ease-out.
+- **8 Not animated:** the selection checkboxes, the density and reading pane settings and the return to the list after them, scrolling, and the skeleton ran no animation. For search suggestions, typing in the search box ran no animation, but the stub showed no suggestion list. This brief did not touch them.
+- **Reduced motion on**, both widths: none of the above ran an animation; every change happened at once and worked. With `startViewTransition` removed, open and back were instant and worked.
+- **Layout:** the boxes of every element in the main area, and screenshots with a conversation open and with none (pane right and below), match the code before this brief exactly.
+
+**Not checked:** Android Chrome, including the back gesture: an owner step after the deploy. When the browser reports that it already animated a back (`hasUAVisualTransition`), the router does not slide again. The recorded fallback is `SLIDE_ON_HISTORY` in `web/src/shell/router.ts`: set to `false`, Back and Forward become instant and opening still slides. The menu's Archive and Delete go through the same store path as the toolbar, but were not checked separately.
+
+**Differences from the brief.**
+- Moments 2 and 3 fade the new content in rather than crossfading old and new. The old content is gone at the commit, and a View Transition there would also capture open overlays and animate the skeleton.
+- The leaving row's copy collapses in `height` as well as opacity. It is a copy outside the list's flow, so no real row changes size.
+- `flip(before, after)` takes two maps of row places instead of `flip(rows, update)`, because React commits the store's update. The list records the rendered rows' places on every commit and compares the last two. Places come from `offsetTop` plus any glide in flight rather than from `getBoundingClientRect`, so a running glide or a swipe's transform does not count as a move.
+- The row motion skips a change when the scroll position moved between the two commits, when it happened above the rendered rows, and during a refresh the user asked for. At the very end of a scrolled list the browser pulls the scroll up a row after a removal, so that removal is instant.
+- The reading pane's content sits in a new `h-full` wrapper in `web/src/shell/MainArea.tsx`, the fade's target. The layout check above found no change.
+- "The list row's selection keeps its colour fade": the row had no colour transition before this brief and has none now.
+- `mobile/ComposeButton.tsx` (the phone's Compose button) still has no pressed state; no moment here reaches it.

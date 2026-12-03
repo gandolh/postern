@@ -132,6 +132,13 @@ Things only the owner can do, collected from the briefs as they finished.
   compose window enter and leave, buttons have a pressed state, nothing moves under reduced motion
   ([overlays.md](overlays.md), "Motion"). Owner step: after the deploy, open a dialog, a menu and the compose window
   on the Android phone and say whether it feels right.
+- **List and reading pane motion** (2026-12-03). Built, local on `main`, not deployed: a message slides in and out
+  on a phone or with no split, the pane and a new folder fade in, a row that leaves collapses while the rows below
+  glide, new mail and Undo fade in, the star pops, the pull indicator eases back; nothing moves under reduced motion
+  ([brief 10](../briefs/done/10-opening-mail-leaving-the-list-and-refresh.md)). Owner step: after the deploy, on the
+  Android phone open mails, go back with the back gesture, archive a few, Undo and pull to refresh, and say whether
+  it feels right, too much or too little. If the back gesture slides twice or flickers, the brief's outcome names
+  the one-line fallback.
 - **AI tells in the UI text and look** (2026-12-01). Researched, nothing changed: 15 Change, 3 Owner and 20 Keep
   findings for the words, none to change in the look. Owner step: read [ai-tells.md](ai-tells.md) and give the go (or
   not) on [the todo](../todos/unslop-the-ui.md).
