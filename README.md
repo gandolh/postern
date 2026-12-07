@@ -6,7 +6,7 @@ A webmail for the owner's own domain that looks and works like Gmail, talking JM
   <img src="docs/images/hero.webp" width="100%" alt="Postern on a desktop: the navigation with Compose and labels on the left, the Inbox as three-line rows in the middle, and the conversation 'Saturday plans' open in the reading pane on the right">
 </p>
 
-**Status:** Personal project, live at the root of its own host, `postern.<domain>`, since 2026-11-02; the owner's smoke test passed on 2026-11-05. The redesign in these pictures, "The reading desk" (2026-11-13), is on `main` and waits for the owner's next deploy. It has 1,321 unit and integration tests, a 54-test browser suite against a local Stalwart, and 73 browser checks that need no mail server. A postern is the small side gate in a castle wall.
+**Status:** Personal project, live at the root of its own host, `postern.<domain>`, since 2026-11-02; the owner's smoke test passed on 2026-11-05. The redesign in these pictures, "The reading desk" (2026-11-13), is on `main` and waits for the owner's next deploy, with what came after it: Enter and Tab that wait for the phone keyboard to finish a word (2026-11-24) and motion for the overlays, dialogs, list rows, and a message sliding in on phones (2026-12-03). Those changes leave a still frame as it was; the images were checked against `main` on 2026-12-07. It has 1,321 unit and integration tests, a 54-test browser suite against a local Stalwart, and 73 browser checks that need no mail server. A postern is the small side gate in a castle wall.
 
 ## What it does
 

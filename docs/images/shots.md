@@ -15,3 +15,13 @@ PNG to WebP with `ffmpeg -i <file>.png -c:v libwebp -quality 82 <file>.webp`.
 | phone-conversation.webp | "Saturday plans" on a phone, the newest message open | `/#inbox/<thread of "Saturday plans">`, scrolled to the top | iPhone 14 (Playwright device) | 2026-11-16 |
 
 `desk.threadBySubject("<text>")` returns the thread id for a route.
+
+## Checked 2026-12-07
+
+All five were taken again from `main` with the same steps and compared. Hero and both phone shots came out byte-identical to the files here, and the composer and invite card matched apart from the text typed into the composer, so the files were kept. The motion added on 2026-12-03 changes how screens move, not how a settled screen looks.
+
+Notes from that run:
+
+- Wait with the desk's own checks from [web/e2e/desk/screens.ts](../../web/e2e/desk/screens.ts) (a list row, or `[data-conversation-page]` with an expanded message), not for network idle, which the stubbed app never reaches.
+- A temporary `*.desk.ts` file beside `shots.desk.ts` can use `openDesk` and the config's preview server; delete it after. Where the Chromium that `@playwright/test` expects is missing, `launchOptions: { executablePath: "/opt/pw-browsers/chromium" }` in that file worked.
+- In the composer, the To field is the first input in `dialog[open]`, and the body is the element labelled "Message body".
