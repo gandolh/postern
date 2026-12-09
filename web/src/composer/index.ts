@@ -1,11 +1,5 @@
-export {
-  ComposerProvider,
-  useCompose,
-  useComposerStore,
-  type ComposeApi,
-  type ComposeMode,
-  type ComposeOptions,
-} from "./compose";
+export { ComposerProvider, useCompose, useComposerStore, type ComposeApi } from "./compose";
+export type { ComposeMode, ComposeOptions } from "./types";
 export { ComposerHost } from "./ComposerHost";
 export { getComposer } from "./registry";
 export {

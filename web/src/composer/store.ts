@@ -20,7 +20,7 @@ import {
 } from "../send/schedule";
 import { submitDraft, type Submitted } from "../send/submit";
 import { getUndoSendDelay } from "../send/undoDelay";
-import type { ComposeOptions } from "./compose";
+import type { ComposeOptions } from "./types";
 import type { RecipientSource } from "./recipients";
 import { ComposeSession, type ComposeSnapshot, type Placement, type SessionDeps } from "./session";
 

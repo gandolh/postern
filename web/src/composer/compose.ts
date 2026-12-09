@@ -1,4 +1,3 @@
-import type { EmailAddress, Id } from "@postern/jmap";
 import { createContext, createElement, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { onBeforeSignOut, useAccount, useJmap } from "../auth";
 import { useLabelsStore } from "../labels/useLabels";
@@ -7,21 +6,7 @@ import { useToast } from "../components/ui/Toast";
 import { recipientSource } from "./recipients";
 import { setActiveComposer } from "./registry";
 import { ComposerStore } from "./store";
-
-export type ComposeMode = "new" | "reply" | "replyAll" | "forward";
-
-export interface ComposeOptions {
-  mode?: ComposeMode;
-  emailId?: Id;
-  threadId?: Id;
-  draftId?: Id;
-  to?: EmailAddress[];
-  cc?: EmailAddress[];
-  bcc?: EmailAddress[];
-  subject?: string;
-  body?: string;
-  display?: "docked" | "fullscreen" | "inline";
-}
+import type { ComposeOptions } from "./types";
 
 export interface ComposeApi {
   open(options?: ComposeOptions): void;

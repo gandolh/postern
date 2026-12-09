@@ -1,5 +1,5 @@
 import { getActiveConversation } from "../conversation/registry";
-import type { ComposeMode, ComposeOptions } from "./compose";
+import type { ComposeMode, ComposeOptions } from "./types";
 import { getComposer } from "./registry";
 
 export const COMPOSER_ATTR = "data-compose-key";

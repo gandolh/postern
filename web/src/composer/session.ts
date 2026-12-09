@@ -28,7 +28,7 @@ import { Autosaver, type SaveStatus } from "../send/autosave";
 import { destroyDrafts, htmlBody, loadComposeSource, plainBody, saveDraft } from "../send/drafts";
 import { explainSaveError, explainUploadError } from "../send/errors";
 import { uploadFile, type UploadFileOptions } from "../send/upload";
-import type { ComposeMode, ComposeOptions } from "./compose";
+import type { ComposeMode, ComposeOptions } from "./types";
 import { sanitizeForEditor } from "./editor/sanitize";
 import { serializeEditor, type SerializedBody } from "./editor/serialize";
 
