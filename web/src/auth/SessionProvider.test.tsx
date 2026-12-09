@@ -338,8 +338,9 @@ describe("the signed-in session", () => {
   });
 
   it("signs out after the idle timeout, and input keeps the session alive", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
     const server = fakeStalwart();
-    const user = userEvent.setup();
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     render(
       <SessionProvider fetch={server.fetch} idleTimeoutMs={400}>
         <App />
@@ -348,13 +349,16 @@ describe("the signed-in session", () => {
     await signIn(user);
     await screen.findByText("Signed in as alice@postern.test");
     for (let i = 0; i < 8; i++) {
-      await new Promise((r) => setTimeout(r, 100));
+      await act(async () => {
+        vi.advanceTimersByTime(100);
+      });
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "j" }));
     }
     expect(screen.getByText("Signed in as alice@postern.test")).toBeTruthy();
-    expect((await screen.findByRole("status", {}, { timeout: 2000 })).textContent).toMatch(
-      /signed out after a long time without activity/,
-    );
+    await act(async () => {
+      vi.advanceTimersByTime(500);
+    });
+    expect((await screen.findByRole("status")).textContent).toMatch(/signed out after a long time without activity/);
     expect(screen.getByRole("heading", { name: "Sign in" })).toBeTruthy();
   });
 });
