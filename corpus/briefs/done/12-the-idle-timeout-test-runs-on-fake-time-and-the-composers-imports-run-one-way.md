@@ -71,3 +71,12 @@ All settled, none open. The controller's calls:
 
 - From the vps-deploy checkout: `node cli.ts postern deploy` (web only; the bundle changes with no visible effect, so
   it can wait for the next deploy).
+
+## Outcome (2026-12-09)
+
+Done. `ComposeMode` and `ComposeOptions` moved to the leaf `web/src/composer/types.ts`; `store`, `session` and `shortcuts`
+import it there, and `compose` imports `store` and `registry` with nothing importing `compose` back. `no-circular` is the
+preset's `error` (the repo's override is gone) and `depcruise` finds no violation in 406 modules; no cycle outside the
+composer turned up. The idle timeout test runs on `vi.useFakeTimers({ shouldAdvanceTime: true })`; it passed 20 of 20
+runs with four busy loops on the CPU. The composer tests pass unchanged. The todo "the rules and flags left lowered for
+now" had only this item, so it is closed too.

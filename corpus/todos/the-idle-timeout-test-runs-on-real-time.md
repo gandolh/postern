@@ -5,7 +5,7 @@ status: promoted
 tags: [web, tests]
 ---
 
-Promoted 2026-12-09 to [brief 12](../briefs/todo/12-the-idle-timeout-test-runs-on-fake-time-and-the-composers-imports-run-one-way.md).
+Promoted 2026-12-09 to [brief 12](../briefs/done/12-the-idle-timeout-test-runs-on-fake-time-and-the-composers-imports-run-one-way.md).
 
 # The idle timeout test runs on real time
 

@@ -724,3 +724,7 @@ Opening a message where it fills the screen slides it in over the list and Back 
 ## [2026-12-03] brief | Brief 11 done: every dialog leaves as it enters
 
 Confirmations, Show original, the composer's questions, Schedule send, Snooze and Session expired stay mounted and take `open`, so the 120 ms exit plays on close; `useLastPresent` keeps the last value for the exit where the parent clears it. Checked in desktop Chromium at 1280 and 390 with touch for Show original, Block sender, discard and Schedule send; the rest rely on the shared components. See [briefs/done/11-every-dialog-leaves-as-it-enters.md](briefs/done/11-every-dialog-leaves-as-it-enters.md) and [wiki/overlays.md](wiki/overlays.md).
+
+## [2026-12-09] brief | Brief 12 done: the idle timeout test on fake time, the composer's imports one way
+
+The idle timeout test uses fake timers (20 of 20 under CPU load). The composer's shared types live in `web/src/composer/types.ts`, the cycle is gone and `no-circular` is an error again. See [briefs/done/12-the-idle-timeout-test-runs-on-fake-time-and-the-composers-imports-run-one-way.md](briefs/done/12-the-idle-timeout-test-runs-on-fake-time-and-the-composers-imports-run-one-way.md).
