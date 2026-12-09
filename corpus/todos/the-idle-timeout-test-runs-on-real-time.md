@@ -1,3 +1,12 @@
+---
+title: The idle timeout test runs on real time
+created: 2026-12-03
+status: promoted
+tags: [web, tests]
+---
+
+Promoted 2026-12-09 to [brief 12](../briefs/todo/12-the-idle-timeout-test-runs-on-fake-time-and-the-composers-imports-run-one-way.md).
+
 # The idle timeout test runs on real time
 
 Captured 2026-12-03. `web/src/auth/SessionProvider.test.tsx`, "signs out after the idle timeout, and input keeps the
