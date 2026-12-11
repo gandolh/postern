@@ -1,8 +1,10 @@
 ---
 title: Unslop Postern's UI text and look
 created: 2026-12-01
-status: open
+status: dropped
 ---
+
+**Dropped 2026-12-11:** Postern was retired on 2026-12-10, so the pass was never filed.
 
 The findings and the reasons are in [the wiki page](../wiki/ai-tells.md). This todo waits for the owner's go on it and
 on its four owner calls. No brief is filed yet. Quoted strings keep the source's apostrophes and entities.
