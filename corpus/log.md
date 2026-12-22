@@ -728,3 +728,7 @@ Confirmations, Show original, the composer's questions, Schedule send, Snooze an
 ## [2026-12-09] brief | Brief 12 done: the idle timeout test on fake time, the composer's imports one way
 
 The idle timeout test uses fake timers (20 of 20 under CPU load). The composer's shared types live in `web/src/composer/types.ts`, the cycle is gone and `no-circular` is an error again. See [briefs/done/12-the-idle-timeout-test-runs-on-fake-time-and-the-composers-imports-run-one-way.md](briefs/done/12-the-idle-timeout-test-runs-on-fake-time-and-the-composers-imports-run-one-way.md).
+
+## 2026-12-22 — security | Vite 8.3.8
+
+From . GHSA-p4f5-76q4-ffq7 (critical): a dev server reachable from the network could be made to run code. Only the dev server and the build use Vite, so nothing needs a deploy. `npm run check` and the build pass.

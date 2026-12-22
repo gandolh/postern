@@ -68,10 +68,10 @@ means a script running in any estate app on the shared origin
 - **No revocation:** a token copied before sign-out keeps working until it
   expires. `tokens.spec.ts` asserts this, so a Stalwart that gains
   revocation shows up.
-- `npm audit` (2026-10-20, after 2026-10-20): one moderate advisory in Vite
-  8.2.2's dev server (`launch-editor` on Windows, GHSA-698v-4r3x-3vcv). Dev
-  only, never shipped, and the estate pins Vite 8.2.2; left until the house
-  stack moves.
+- `npm audit` (2026-12-22): nothing left in Vite. 8.3.8 fixes the dev
+  server's `launch-editor` advisory found on 2026-10-20 (GHSA-698v-4r3x-3vcv)
+  and GHSA-p4f5-76q4-ffq7. Other dev tools have open advisories, `cross-spawn`
+  on Windows (critical) among them.
 
 ## Fixed after 2026-10-20 (each with a test)
 
