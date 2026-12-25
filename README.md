@@ -6,7 +6,7 @@ A webmail for the owner's own domain that looks and works like Gmail, talking JM
   <img src="docs/images/hero.webp" width="100%" alt="Postern on a desktop: the navigation with Compose and labels on the left, the Inbox as three-line rows in the middle, and the conversation 'Saturday plans' open in the reading pane on the right">
 </p>
 
-**Status:** Personal project, live at the root of its own host, `postern.<domain>`, since 2026-11-02; the owner's smoke test passed on 2026-11-05. The redesign in these pictures, "The reading desk" (2026-11-13), is on `main` and waits for the owner's next deploy, with what came after it: Enter and Tab that wait for the phone keyboard to finish a word (2026-11-24) and motion for the overlays, dialogs, list rows, and a message sliding in on phones (2026-12-03). Those changes leave a still frame as it was; the images were checked against `main` on 2026-12-07. It has 1,321 unit and integration tests, a 54-test browser suite against a local Stalwart, and 73 browser checks that need no mail server. A postern is the small side gate in a castle wall.
+**Status:** Retired on 2026-12-10. It worked: it ran at the root of its own host from 2026-11-02, and the owner's smoke test passed on 2026-11-05. The redesign in these pictures, "The reading desk" (2026-11-13), and the motion added on 2026-12-03 are on `main`; the project wiki records no deploy of them. No new work is planned, and the code still builds and runs locally. The images match `main` on 2026-12-25. It has 1,345 unit and integration tests, a 54-test browser suite against a local Stalwart, and 73 browser checks that need no mail server. A postern is the small side gate in a castle wall.
 
 ## What it does
 
@@ -30,7 +30,7 @@ All of them show the test mailbox from `dev/seed/`, with made-up people. How eac
 
 ## How it works
 
-Three parts. `jmap/` is a typed JMAP client with no React. `web/` is the React app, built by Vite into static files. `dev/` runs a local Stalwart with test accounts and seeded mail. In production the browser loads the app from the root of `postern.<domain>`, and Caddy forwards `/webmail-api` on the same host to Stalwart, so there is no cross-origin request.
+Three parts. `jmap/` is a typed JMAP client with no React. `web/` is the React app, built by Vite into static files. `dev/` runs a local Stalwart with test accounts and seeded mail. When it was deployed, the browser loaded the app from the root of `postern.<domain>`, and Caddy forwarded `/webmail-api` on the same host to Stalwart, so there is no cross-origin request.
 
 ```mermaid
 flowchart LR

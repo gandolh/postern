@@ -4,7 +4,7 @@ How to run Postern against a local mail server, check it, and build it. The [mai
 
 ## Prerequisites
 
-- Node 24 and npm (`engines` in `package.json` asks for 24 or later).
+- Node 24 and npm (`engines` in `package.json` asks for 24 or later). On Node 26 the app and the build work, but the component tests need `NODE_OPTIONS=--no-experimental-webstorage`, because Node's own `localStorage` hides the test environment's.
 - Docker, for the local Stalwart in `dev/`. Its ports are bound to `127.0.0.1`.
 - Never develop against a real mailbox. Everything local lives on `postern.test`.
 

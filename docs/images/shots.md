@@ -16,6 +16,10 @@ PNG to WebP with `ffmpeg -i <file>.png -c:v libwebp -quality 82 <file>.webp`.
 
 `desk.threadBySubject("<text>")` returns the thread id for a route.
 
+## Checked 2026-12-25
+
+All five were taken again from `main` with the same steps, on Node 24. They matched, apart from the text typed into the composer, so the files were kept. One trap: with Playwright's emulated @2x, a newer Chromium draws the sandboxed mail frame at half size, so the text in the invite shot is cut. `args: ["--disable-features=IsolateSandboxedIframes"]` in `launchOptions` draws it whole; at @1x it is whole without the flag.
+
 ## Checked 2026-12-07
 
 All five were taken again from `main` with the same steps and compared. Hero and both phone shots came out byte-identical to the files here, and the composer and invite card matched apart from the text typed into the composer, so the files were kept. The motion added on 2026-12-03 changes how screens move, not how a settled screen looks.

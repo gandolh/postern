@@ -5,7 +5,7 @@ Start with the [main README](../README.md). This folder holds what it links to.
 | File | What it covers |
 |---|---|
 | [getting-started.md](getting-started.md) | The local Stalwart, running the app, the checks, the browser suites and the build |
-| [deploy.md](deploy.md) | How the owner deploys through `vps-deploy`, and what is live |
+| [deploy.md](deploy.md) | How the owner deployed it through `vps-deploy` until it was retired |
 | [images/](images/shots.md) | The screenshots in the README, and how each was taken |
 
 Going deeper:
