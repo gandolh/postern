@@ -39,7 +39,7 @@ A webmail client for Stalwart, built on JMAP: a plain-TypeScript client (`jmap/`
 - **No backend of our own.** Postern is static files plus Stalwart. A feature that seems to need a
   server is a decision to bring to the owner first.
 - **No CI.** Don't add GitHub Actions, runners or other GitHub-specific automation.
-- **No pushes.** Commit locally. The owner pushes.
+- **Builders commit locally.** Pushing is the controller's job, after a secret scan.
 - **Deploys, git hooks and `npm link` are owner steps.** Write the exact commands down and hand them over.
 - **Never test against the real mailbox.** Development and tests use the local Stalwart in `dev/`.
 
